@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "restore": {
+    "D:\\Работа\\И --- И ---\\Пробы 1\\конструктор-1 25.10.2026\\Фаза 6\\58+\\58.3.4\\Решение\\BUDcad_2.2\\BUDcad_2.2.csproj": {}
+  },
+  "projects": {
+    "D:\\Работа\\И --- И ---\\Пробы 1\\конструктор-1 25.10.2026\\Фаза 6\\58+\\58.3.4\\Решение\\BUDcad_2.2\\BUDcad_2.2.csproj": {
+      "version": "2.3.56",
+      "restore": {
+        "projectUniqueName": "D:\\Работа\\И --- И ---\\Пробы 1\\конструктор-1 25.10.2026\\Фаза 6\\58+\\58.3.4\\Решение\\BUDcad_2.2\\BUDcad_2.2.csproj",
+        "projectName": "BUDcad_2.2",
+        "projectPath": "D:\\Работа\\И --- И ---\\Пробы 1\\конструктор-1 25.10.2026\\Фаза 6\\58+\\58.3.4\\Решение\\BUDcad_2.2\\BUDcad_2.2.csproj",
+        "packagesPath": "C:\\Users\\пк\\.nuget\\packages\\",
+        "outputPath": "D:\\Работа\\И --- И ---\\Пробы 1\\конструктор-1 25.10.2026\\Фаза 6\\58+\\58.3.4\\Решение\\BUDcad_2.2\\obj\\",
+        "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
+        "configFilePaths": [
+          "C:\\Users\\пк\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0-windows"
+        ],
+        "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0-windows": {
+            "framework": "net8.0-windows7.0",
+            "targetAlias": "net8.0-windows",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        },
+        "SdkAnalysisLevel": "10.0.400"
+      },
+      "frameworks": {
+        "net8.0-windows": {
+          "framework": "net8.0-windows7.0",
+          "targetAlias": "net8.0-windows",
+          "dependencies": {
+            "Microsoft.Data.Sqlite": {
+              "target": "Package",
+              "version": "[8.0.33, )"
+            },
+            "NModbus": {
+              "target": "Package",
+              "version": "[3.0.83, )"
+            },
+            "NModbus.Serial": {
+              "target": "Package",
+              "version": "[3.0.83, )"
+            },
+            "OPCFoundation.NetStandard.Opc.Ua": {
+              "target": "Package",
+              "version": "[1.4.372.107, )"
+            },
+            "OPCFoundation.NetStandard.Opc.Ua.Client": {
+              "target": "Package",
+              "version": "[1.4.372.107, )"
+            },
+            "ScottPlot.WinForms": {
+              "target": "Package",
+              "version": "[5.0.56, )"
+            },
+            "SkiaSharp": {
+              "target": "Package",
+              "version": "[3.119.4, )"
+            },
+            "SkiaSharp.NativeAssets.Win32": {
+              "target": "Package",
+              "version": "[3.119.4, )"
+            },
+            "System.IO.Ports": {
+              "target": "Package",
+              "version": "[8.0.0, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            },
+            "Microsoft.WindowsDesktop.App.WindowsForms": {
+              "privateAssets": "none"
+            }
+          },
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.404/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    }
+  }
+}

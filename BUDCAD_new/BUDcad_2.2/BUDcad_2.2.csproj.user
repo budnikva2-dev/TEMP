@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup />
+  <ItemGroup>
+    <Compile Update="ActivationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ArmatureEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="BendPointForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="CanvasControl.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="CanvasControl_Add.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="ColumnMonitorWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ComponentLibraryForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="CompositionForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ConnectionPropertiesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="DigitalTwinForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="DisplaySettingsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="FlashForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="FurnaceEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="HeatExchangerPortsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="HydraulicsSettingsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="InspectorPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="MainFormResults.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="MainFormTabs.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="NozzleEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="NozzleListForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="NozzleMapForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ObjectPropertiesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PhaseCompositionForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PidTunerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PinchGridWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PinchImportWizard.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PinchStudio.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="PumpPortsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="QuickArmatureForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ReactorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="SensorChartDockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="TerminalMethodWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="TerminalParamsWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+</Project>

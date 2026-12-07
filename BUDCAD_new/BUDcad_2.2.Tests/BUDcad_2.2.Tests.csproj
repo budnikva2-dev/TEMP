@@ -1,0 +1,155 @@
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>BUDcad_2.2.Tests</AssemblyName>
+    <RootNamespace>TechScheme.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);TESTS</DefineConstants>
+    <!-- v58.3.2 (В2): runner-конфигурация xUnit как None+CopyToOutputDirectory —
+         parallelizeTestCollections=false устраняет флакеры параллельных коллекций
+         (SessionLog/ComponentLibrary/FlashEngine — глобальное статическое состояние).
+         v58.3.4 (Д-5-ФИКС): <None> перенесён из PropertyGroup в ItemGroup — в r58.3.2/3.3
+         элемент стоял внутри PropertyGroup, MSBuild давал MSB4066 и сборка падала. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+        <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+        <Compile Include="R34AnalyticTests.cs" />
+        <Compile Include="R35AnalyticTests.cs" />
+        <Compile Include="BMethodTests.cs" />
+    <Compile Include="OfflineGuardTests.cs" />
+    <Compile Include="V22V3_ThemeTests.cs" />
+    <Compile Include="V22V4_GradientsTests.cs" />
+    <Compile Include="V22V5_FlowTests.cs" />
+    <Compile Include="V23W12_DimaFixTests.cs" />
+    <Compile Include="V23W12_AnomFix.cs" />
+    <Compile Include="V23W13_TankFixTests.cs" />
+    <Compile Include="V23W14_FurnaceDiagTests.cs" />
+    <Compile Include="W15HxSemanticsTests.cs" />
+    <Compile Include="W17StagPressureTests.cs" />
+    <Compile Include="W18StagDampingAirClampTests.cs" />
+    <Compile Include="V22V6_AnalyticsTests.cs" />
+    <Compile Include="V22V7_ZoomTests.cs" />
+    <Compile Include="V22V8_SpriteTests.cs" />
+    <Compile Include="V23W1_FormThemeTests.cs" />
+    <Compile Include="V23W2_UiPolishTests.cs" />
+    <Compile Include="V23W3_GlowTests.cs" />
+    <Compile Include="V23W4_MiniMapTests.cs" />
+    <Compile Include="V23W40_FormKitTests.cs" />
+    <Compile Include="V23W5_TileTests.cs" />
+    <Compile Include="V23W6_SwatchTests.cs" />
+    <Compile Include="V23W7_IconTests.cs" />
+    <Compile Include="V23W8_StatusTests.cs" />
+    <Compile Include="V23W9_ExportTests.cs" />
+    <Compile Include="V23W10_SkiaTests.cs" />
+    <Compile Include="V23W11_MainWindowTests.cs" />
+    <Compile Include="V22V1_ThemeTests.cs" />
+    <Compile Include="ColumnEngineTests.cs" />
+    <Compile Include="TerminalTests.cs" />
+    <Compile Include="FittingListTests.cs" />
+    <Compile Include="FlashModelTests.cs" />
+    <Compile Include="FlashEtalonV55Tests.cs" />
+    <Compile Include="FlashEtalonV54Tests.cs" />
+    <Compile Include="FurnaceCloneTests.cs" />
+    <Compile Include="FurnaceHeatTests.cs" />
+    <Compile Include="GgaSolverTests.cs" />
+    <Compile Include="HeatLossTests.cs" />
+    <Compile Include="PipeInventoryTests.cs" />
+    <Compile Include="Sprint1InterfaceTests.cs" />
+    <Compile Include="Sprint2ConservatismTests.cs" />
+    <Compile Include="AuditFixProbeTests.cs" />
+    <Compile Include="IntegrationProbeTests.cs" />
+    <Compile Include="IntegrationProbeV45Tests.cs" />
+    <Compile Include="IntegrationProbeV46Tests.cs" />
+    <Compile Include="IntegrationProbeV47Tests.cs" />
+    <Compile Include="IntegrationProbeV48Tests.cs" />
+    <Compile Include="IntegrationProbeV49Tests.cs" />
+    <Compile Include="IntegrationProbeV50Tests.cs" />
+    <Compile Include="IntegrationProbeV51Tests.cs" />
+    <Compile Include="IntegrationProbeV52Tests.cs" />
+    <Compile Include="IntegrationProbeV53Tests.cs" />
+    <Compile Include="IntegrationProbeV552Tests.cs" />
+    <Compile Include="IntegrationProbeV553Tests.cs" />
+    <Compile Include="IntegrationProbeV554Tests.cs" />
+    <Compile Include="IntegrationProbeV555Tests.cs" />
+    <Compile Include="IntegrationProbeV556Tests.cs" Condition="$(OS)==Windows_NT" />
+    <Compile Include="IntegrationProbeV557Tests.cs" />
+    <Compile Include="IntegrationProbeV558Tests.cs" />
+    <Compile Include="IntegrationProbeV559Tests.cs" />
+    <Compile Include="IntegrationProbeV5510Tests.cs" />
+    <Compile Include="IntegrationProbeV5511Tests.cs" />
+    <Compile Include="IntegrationProbeV5512Tests.cs" />
+    <Compile Include="IntegrationProbeV5513Tests.cs" />
+    <Compile Include="IntegrationProbeV5514Tests.cs" />
+    <Compile Include="IntegrationProbeV5515Tests.cs" />
+    <Compile Include="IntegrationProbeV5516Tests.cs" />
+    <Compile Include="IntegrationProbeV5517Tests.cs" />
+    <Compile Include="IntegrationProbeV551Tests.cs" />
+    <Compile Include="PumpNetworkProbeTests.cs" />
+    <Compile Include="PumpSwitchTests.cs" />
+        <Compile Include="SmokeV74Tests.cs" /> <!-- v82: сухой смоук 26 сценариев -->
+        <Compile Include="ConvergenceSemanticsTests.cs" /> <!-- v84 (КП2.1-В2): семантика сходимости -->
+        <Compile Include="PsatGateTests.cs" /> <!-- v85 (КП2.1-В8): гейт Psat + extended Antoine -->
+        <Compile Include="NistConstantsGateTests.cs" /> <!-- v86 (В8-наполнение): самопроверка NIST-констант -->
+        <Compile Include="WaterIapwsSaturationTests.cs" /> <!-- v87 (К3): IF97-кривая воды -->
+        <Compile Include="ArmatureConsistencyTests.cs" /> <!-- v88 (Э1-Э3): семантика закрытия арматуры -->
+        <Compile Include="DipprFormTests.cs" /> <!-- v89 (К3): механизм DIPPR 801 -->
+        <Compile Include="ValidatorIndependenceTests.cs" /> <!-- v90 (Э7): независимая диагностика портов -->
+    <Compile Include="SceneCloneTests.cs" />
+    <Compile Include="W20StabilityTests.cs" /> <!-- w20: анти-разнос -->
+    <Compile Include="W19ActivityTrackerTests.cs" /> <!-- w19: трекер активности -->
+    <Compile Include="SensorAlarmTests.cs" />
+    <Compile Include="R37ConvergenceTests.cs" /> <!-- R37: Э13/Э14 -->
+    <Compile Include="R37JacobianTests.cs" /> <!-- R37: Э13/Э14 -->
+    <Compile Include="R38OverflowTests.cs" /> <!-- R38: Э15/Э15b/Э16/Э17 + Э12-усиление -->
+    <Compile Include="HenGoldenTests.cs" /> <!-- Сп1 (TASK_6): golden-эталоны сетчатой, 3 сцены × 3 уровня -->
+    <Compile Include="PinchMappingTests.cs" /> <!-- Сп2 (TASK_10): маппинг импорта, шкала 5/10%, карточка целей -->
+    <Compile Include="WorkspaceTabTests.cs" /> <!-- Сп3 (TASK_13): сериализация UiActiveTab, дефолты старых проектов, кольцо журнала, текстовый отчёт -->
+    <!-- r57-ФИКС-3 (QA, перенос из недоставленной правки r56): файлы созданы в r54/r55, но НЕ были
+         включены в csproj — 5 тестов (агрегация Э12, вода через ТО) не выполнялись в прогоне.
+         После включения полный счёт: 520 → 525 тестов. -->
+    <Compile Include="E12AggTests.cs" /> <!-- r54 (TASK_16): агрегация Э12-сообщений ≤1/60 подряд-тиков -->
+    <Compile Include="IntegrationProbeT17Tests.cs" />
+    <Compile Include="R57Block2Tests.cs" />
+    <Compile Include="R57KernelEditorTests.cs" />
+    <Compile Include="R58KernelV2Tests.cs" /> <!-- TASK_20 этап 5: A/B-регрессия V1/V2, детерминизм, реестр массы -->
+    <Compile Include="SpAInvariantTests.cs" /> <!-- v58.5.3: инварианты СП-А -->
+    <Compile Include="SchemeLinterTests.cs" />        <!-- v58.8.3: TASK_12, не были подключены -->
+    <Compile Include="HenSynthesisTests.cs" />        <!-- v58.8.3 -->
+    <Compile Include="HybEventKitTests.cs" />         <!-- v58.8.3 -->
+    <Compile Include="SparseKit2Tests.cs" />          <!-- v58.8.3 -->
+    <Compile Include="SceneCalibratorTests.cs" />     <!-- v58.8.3 -->
+    <Compile Include="TankStationInvariantTests.cs" /><!-- v58.8.3 -->
+    <Compile Include="NozzleWindowBenchTests.cs" /> <!-- v58.9.1: стенд окна штуцера (Category=Bench) -->
+    <Compile Include="ApparatusMassBalanceBenchTests.cs" /> <!-- BUDcad 2.3: стенд массового баланса аппарата (Category=Bench) -->
+    <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
+    <Compile Include="R57KlicheImportTests.cs" /> <!-- R57 (ТЗ сверка 1): импорт клешё на реконструированном xlsx заказчика --> <!-- R57 (ТЗ Блок 2): ядро V1 (идентичность) + Undo/Redo + буфер обмена --> <!-- R57 (ТЗ Блок 2): эталоны ТО CP≠, метрика дисбаланса, перелив, инерция ТО --> <!-- r55 (TASK_17): вода через ТО — водяной слой с первого тика -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" /> <!-- v2.3-w10: эталоны Skia в песочнице -->
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BUDcad_2.2\BUDcad_2.2.csproj" />
+  </ItemGroup>
+
+  <!-- Сп1 (TASK_6, §3.4): golden-эталоны сетчатой — копируются в выходной каталог -->
+  <ItemGroup>
+    <Content Include="Etalons/Hen/**/*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
+
+

@@ -1,0 +1,514 @@
+
+// Новое: логин+пароль (облачная проверка Supabase), мастер-код в поле логина,
+// ежедневный код — в поле логина (без пароля), защита от перевода времени
+// (OfflineGuard: журнал входов bc2core.idx рядом с exe / LocalApplicationData).
+// Замена ActivаtionForm v1-линии зафиксирована по команде владельца («зафиксируй изменения»).
+// Ключ Supabase (publishable) — установлен владельцем в этой фиксации.
+// Supabase REST: apps -> users (logins_left--), login_history.
+// Пометка AI-ассистента (не трогать без команды владельца):
+//  (а) пароль передаётся в GET-запросе (виден в логах сервера) — кандидат на RPC/POST;
+//  (б) publishable-ключ в исходнике — RLS-политика таблицы users обязана запрещать
+//      SELECT чужих строк и UPDATE logins_left всем, кроме сервисного ключа;
+//  (в) OfflineGuard — XOR+Base64 (маскировка, не криптография) — осознанно.
+// =====================================================================
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Windows.Forms;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace TechScheme
+{
+    public class ActivationForm : Form
+    {
+        private Button _btnOk;
+        private TextBox _txtLogin;
+        private TextBox _txtPassword;
+        private Button _btnEye;
+        private bool _isPasswordVisible = false;
+
+        private const string Salt = "BUDcad_Secret_Salt_2026";
+        private const string MasterCode = "1661";
+
+        // --- НАСТРОЙКИ SUPABASE ДЛЯ BUDcad ---
+        private const string SupabaseUrl = "https://pdlmdezhujnuvjvjtxuw.supabase.co/rest/v1/";
+        private const string SupabaseKey = "sb_publishable_w8KcrbubAxFcol3BiMIDnA_QL0vUNLy";
+        private const string AppCode = "001";
+
+        private static readonly Color BgColor = Color.FromArgb(245, 247, 250);
+        private static readonly Color TextColorDark = Color.FromArgb(30, 35, 45);
+        private static readonly Color TextColorGray = Color.FromArgb(120, 130, 145);
+        private static readonly Color AccentColor = Color.FromArgb(0, 150, 136);
+
+        public ActivationForm()
+        {
+            Text = "BUDcad 2.2 (" + MainForm.AppVersion + ") — Активация"; // w21r
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(800, 540);
+            FormBorderStyle = FormBorderStyle.None;
+            BackColor = BgColor;
+            Font = new Font("Segoe UI", 10f);
+            DoubleBuffered = true;
+
+            this.Paint += ActivationForm_Paint;
+
+            var lblTitle = new Label
+            {
+                Text = "BUDcad 2.2 (" + MainForm.AppVersion + ")",
+                Font = new Font("Segoe UI", 26f, FontStyle.Bold),
+                ForeColor = AccentColor,
+                AutoSize = true,
+                Location = new Point(70, 60)
+            };
+
+            var lblSubtitle = new Label
+            {
+                Text = "Инженерный симулятор технологических схем",
+                Font = new Font("Segoe UI", 14f, FontStyle.Regular),
+                ForeColor = TextColorDark,
+                AutoSize = true,
+                Location = new Point(73, 110)
+            };
+
+            var lblDescription = new Label
+            {
+                Text = "Построение 3D-схем, гидравлика, фазовое равновесие (PR EOS),\nдинамическая симуляция, ПИД-регулирование и Digital Twin.",
+                Font = new Font("Segoe UI", 11f, FontStyle.Regular),
+                ForeColor = TextColorGray,
+                AutoSize = true,
+                Location = new Point(73, 150)
+            };
+
+            var divider = new Panel
+            {
+                Location = new Point(70, 220),
+                Width = 660,
+                Height = 2,
+                BackColor = Color.FromArgb(220, 225, 230)
+            };
+
+            // --- БЛОК ЛОГИНА ---
+            var lblLogin = new Label
+            {
+                Text = "Логин (или мастер-код / ежедневный код):",
+                Font = new Font("Segoe UI", 10f, FontStyle.Regular),
+                ForeColor = TextColorGray,
+                AutoSize = true,
+                Location = new Point(70, 240)
+            };
+
+            _txtLogin = new TextBox
+            {
+                Location = new Point(70, 265),
+                Width = 410,
+                Height = 34,
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                TextAlign = HorizontalAlignment.Center,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            // --- БЛОК ПАРОЛЯ ---
+            var lblPassword = new Label
+            {
+                Text = "Пароль:",
+                Font = new Font("Segoe UI", 10f, FontStyle.Regular),
+                ForeColor = TextColorGray,
+                AutoSize = true,
+                Location = new Point(70, 310)
+            };
+
+            _txtPassword = new TextBox
+            {
+                Location = new Point(70, 335),
+                Width = 370,
+                Height = 34,
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                TextAlign = HorizontalAlignment.Center,
+                PasswordChar = '●',
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            _btnEye = new Button
+            {
+                Location = new Point(440, 335),
+                Width = 40,
+                Height = 32,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI Emoji", 12f),
+                Text = "👁",
+                Cursor = Cursors.Hand
+            };
+            _btnEye.FlatAppearance.BorderColor = Color.FromArgb(200, 205, 210);
+            _btnEye.Click += (s, e) =>
+            {
+                _isPasswordVisible = !_isPasswordVisible;
+                _txtPassword.PasswordChar = _isPasswordVisible ? '\0' : '●';
+                _btnEye.BackColor = _isPasswordVisible ? Color.FromArgb(230, 240, 250) : Color.White;
+            };
+
+            // --- КНОПКА ВОЙТИ ---
+            _btnOk = new Button
+            {
+                Text = "Войти",
+                Location = new Point(70, 385),
+                Width = 410,
+                Height = 40,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = AccentColor,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _btnOk.FlatAppearance.BorderSize = 0;
+            _btnOk.Click += (s, e) => CheckCode();
+
+            _btnOk.MouseEnter += (s, e) => _btnOk.BackColor = ControlPaint.Dark(AccentColor, 0.1f);
+            _btnOk.MouseLeave += (s, e) => _btnOk.BackColor = AccentColor;
+
+            var lblFooter = new Label
+            {
+                Text = "Ежедневный код уточните у разработчика: BudnikVA2@yandex.ru\nс пометкой «BUDcad 2.2» в теме письма.",
+                Font = new Font("Segoe UI", 11f, FontStyle.Italic),
+                ForeColor = TextColorGray,
+                AutoSize = true,
+                Location = new Point(70, 445)
+            };
+
+            var btnClose = new Button
+            {
+                Text = "✕",
+                Location = new Point(750, 15),
+                Width = 32,
+                Height = 32,
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = TextColorGray,
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
+
+            Controls.Add(lblTitle);
+            Controls.Add(lblSubtitle);
+            Controls.Add(lblDescription);
+            Controls.Add(divider);
+            Controls.Add(lblLogin);
+            Controls.Add(_txtLogin);
+            Controls.Add(lblPassword);
+            Controls.Add(_txtPassword);
+            Controls.Add(_btnEye);
+            Controls.Add(_btnOk);
+            Controls.Add(lblFooter);
+            Controls.Add(btnClose);
+
+            AcceptButton = _btnOk;
+        }
+
+        private const string CodeAlphabet = "0123456789DFGJLNQRSUVWZ";
+
+        private string GenerateDailyCode(int dayOffset = 0)
+        {
+            string dateStr = DateTime.Now.AddDays(dayOffset).ToString("yyyyMMdd");
+            using (var md5 = MD5.Create())
+            {
+                byte[] inputBytes = Encoding.ASCII.GetBytes(dateStr + Salt);
+                byte[] hashBytes = md5.ComputeHash(inputBytes);
+
+                var sb = new System.Text.StringBuilder(8);
+                for (int i = 0; i < 8; i++)
+                    sb.Append(CodeAlphabet[hashBytes[i] % CodeAlphabet.Length]);
+                return sb.ToString();
+            }
+        }
+
+        private void ActivationForm_Paint(object sender, PaintEventArgs e)
+        {
+            using (var path = new GraphicsPath())
+            {
+                int radius = 12;
+                path.AddArc(0, 0, radius, radius, 180, 90);
+                path.AddArc(Width - radius, 0, radius, radius, 270, 90);
+                path.AddArc(Width - radius, Height - radius, radius, radius, 0, 90);
+                path.AddArc(0, Height - radius, radius, radius, 90, 90);
+                path.CloseAllFigures();
+
+                var oldRegion91 = this.Region;
+                this.Region = new Region(path);
+                oldRegion91?.Dispose();
+
+                using (var pen = new Pen(Color.FromArgb(200, 205, 210), 1f))
+                {
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    e.Graphics.DrawPath(pen, path);
+                }
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left)
+            {
+                ReleaseCapture();
+                SendMessage(Handle, 0xA1, 0x2, 0);
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern int SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool ReleaseCapture();
+
+        // --- ГЛАВНЫЙ МЕТОД ПРОВЕРКИ ---
+        private async void CheckCode()
+        {
+            string login = _txtLogin.Text.Trim();
+            string password = _txtPassword.Text.Trim();
+
+            // 1. МАСТЕР-КОД
+            // 1. МАСТЕР-КОД — w22: принимается в любом из двух полей (замечание владельца 21:31):
+            // раньше — только в поле логина при пустом пароле, иначе уходило в облачную проверку
+            if ((login == MasterCode && string.IsNullOrEmpty(password))
+                || (password == MasterCode && string.IsNullOrEmpty(login)))
+            {
+                OfflineGuard.SaveLoginDate(); // <--- ЗАПИСЬ В ЖУРНАЛ
+                _ = WriteCodeLoginHistoryAsync("вход мастер-кодом"); // w49: фиксация и кодового входа
+                DialogResult = DialogResult.OK;
+                Close();
+                return;
+            }
+
+            // 2. ЗАЩИТА ОТ СМЕНЫ ВРЕМЕНИ
+            if (OfflineGuard.IsTimeRolledBack())
+            {
+                MessageBox.Show(this, "Доступ заблокирован.\nВы уже входили в будущем, либо системное время было изменено назад.\nПожалуйста, восстановите правильное время.",
+                    "Защита от изменения времени", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // 3. ЕЖЕДНЕВНЫЙ КОД
+            if (string.IsNullOrEmpty(password) && login == GenerateDailyCode())
+            {
+                OfflineGuard.SaveLoginDate(); // <--- ЗАПИСЬ В ЖУРНАЛ
+                _ = WriteCodeLoginHistoryAsync("вход по дневному коду"); // w49: фиксация и кодового входа
+                DialogResult = DialogResult.OK;
+                Close();
+                return;
+            }
+
+            // 4. ЛОГИН И ПАРОЛЬ ЧЕРЕЗ ОБЛАКО (Supabase)
+            if (!string.IsNullOrEmpty(login) && !string.IsNullOrEmpty(password))
+            {
+                _btnOk.Enabled = false;
+                _btnOk.Text = "Проверка...";
+
+                bool isValid = await CheckSupabaseLoginAsync(login, password);
+
+                _btnOk.Enabled = true;
+                _btnOk.Text = "Войти";
+
+                if (isValid)
+                {
+                    OfflineGuard.SaveLoginDate(); // <--- ЗАПИСЬ В ЖУРНАЛ
+                    DialogResult = DialogResult.OK;
+                    Close();
+                    return;
+                }
+                else
+                {
+                    MessageBox.Show(this, "Неверный логин/пароль, нет интернета или закончились входы.",
+                        "Ошибка активации", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+
+            MessageBox.Show(this, "Неверные данные для входа.", "Ошибка активации", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        // w49: фиксация входа по дневному/мастер-коду в Supabase login_history —
+        // запись без пользователя (user_id null) со статусом типа входа. Fire-and-forget:
+        // окно закрывается, не дожидаясь сети; сбои (в т.ч. запрет вставки с null user_id)
+        // видны в log.txt по строке «АКТИВАЦИЯ: login_history (код) → HTTP …».
+        private async Task WriteCodeLoginHistoryAsync(string statusMsg)
+        {
+            try
+            {
+                using var client = new HttpClient();
+                client.Timeout = TimeSpan.FromSeconds(10);
+                client.DefaultRequestHeaders.Add("apikey", SupabaseKey);
+                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {SupabaseKey}");
+                var req = new HttpRequestMessage(HttpMethod.Post, $"{SupabaseUrl}login_history");
+                req.Content = new StringContent($"{{\"user_id\": null, \"status\": \"{statusMsg}\"}}", Encoding.UTF8, "application/json");
+                var res = await client.SendAsync(req);
+                if (!res.IsSuccessStatusCode)
+                    SessionLog.Write($"АКТИВАЦИЯ: login_history (код) → HTTP {(int)res.StatusCode} «{statusMsg}»");
+            }
+            catch (Exception exW49)
+            {
+                SessionLog.Write("АКТИВАЦИЯ: login_history (код) не отправлен: " + exW49.Message);
+            }
+        }
+
+        // --- МЕТОД ЗАПРОСА К SUPABASE ---
+        private async Task<bool> CheckSupabaseLoginAsync(string username, string password)
+        {
+            using var client = new HttpClient();
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.Add("apikey", SupabaseKey);
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {SupabaseKey}");
+
+            try
+            {
+                var appRes = await client.GetAsync($"{SupabaseUrl}apps?app_code=eq.{AppCode}&select=id");
+                if (!appRes.IsSuccessStatusCode) return false;
+
+                var appJson = await appRes.Content.ReadAsStringAsync();
+                using var docApp = JsonDocument.Parse(appJson);
+                if (docApp.RootElement.GetArrayLength() == 0) return false;
+                int appId = docApp.RootElement[0].GetProperty("id").GetInt32();
+
+                var userUrl = $"{SupabaseUrl}users?app_id=eq.{appId}&username=eq.{username}&password=eq.{password}&select=*";
+                var userRes = await client.GetAsync(userUrl);
+                if (!userRes.IsSuccessStatusCode) return false;
+
+                var userJson = await userRes.Content.ReadAsStringAsync();
+                using var docUser = JsonDocument.Parse(userJson);
+                if (docUser.RootElement.GetArrayLength() == 0) return false;
+
+                var userElement = docUser.RootElement[0];
+                int userId = userElement.GetProperty("id").GetInt32();
+                int loginsLeft = userElement.GetProperty("logins_left").GetInt32();
+
+                if (loginsLeft <= 0) return false;
+
+                var patchReq = new HttpRequestMessage(new HttpMethod("PATCH"), $"{SupabaseUrl}users?id=eq.{userId}");
+                patchReq.Content = new StringContent("{\"logins_left\": " + (loginsLeft - 1) + "}", Encoding.UTF8, "application/json");
+                var patchRes = await client.SendAsync(patchReq);
+
+                if (!patchRes.IsSuccessStatusCode) return false;
+
+                string statusMsg = loginsLeft == 1 ? "Использован последний вход" : "Успешный вход";
+                var historyReq = new HttpRequestMessage(HttpMethod.Post, $"{SupabaseUrl}login_history");
+                historyReq.Content = new StringContent($"{{\"user_id\": {userId}, \"status\": \"{statusMsg}\"}}", Encoding.UTF8, "application/json");
+                await client.SendAsync(historyReq);
+                ActivityTracker.SetUser(userId); // w19: трекер активности привязан к пользователю
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
+    // --- КЛАСС ЗАЩИТЫ И ЖУРНАЛИРОВАНИЯ ВХОДОВ (ФАЙЛ В APPDATA) ---
+    public static class OfflineGuard
+    {
+        // Имя «служебного кэша» — выглядит как внутренний файл движка
+        private const string FileName = "bc2core.idx";
+        private const string SecretKey = "BUDcad_Super_Secret_2026";
+
+        private static string GetFilePath()
+        {
+            // 1) Пробуем папку рядом с исполняемым файлом
+            try
+            {
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+
+                // Проверяем, что реально имеем право писать
+                string probe = System.IO.Path.Combine(exeDir, "bc2_write_test.tmp");
+                System.IO.File.WriteAllText(probe, "1");
+                System.IO.File.Delete(probe);
+
+                return System.IO.Path.Combine(exeDir, FileName);
+            }
+            catch (Exception exDir5832) { SessionLog.Write("АКТИВАЦИЯ: запись рядом с exe недоступна (" + exDir5832.Message + ") — используется %LOCALAPPDATA%"); } // v58.3.2 (С2): пустой catch логируется, фолбэк сохранён
+
+            // 2) Фолбэк — пользовательская папка (всегда доступна)
+            return System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BUDcad_2.1", FileName);
+        }
+
+        public static bool IsTimeRolledBack()
+        {
+            try
+            {
+                string filePath = GetFilePath();
+                if (!System.IO.File.Exists(filePath)) return false;
+
+                string decryptedLog = Unprotect(System.IO.File.ReadAllText(filePath));
+                if (string.IsNullOrEmpty(decryptedLog)) return false;
+
+                var dates = decryptedLog.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                DateTime maxDate = DateTime.MinValue;
+
+                foreach (var d in dates)
+                {
+                    if (DateTime.TryParseExact(d, "yyyyMMdd", null,
+                        System.Globalization.DateTimeStyles.None, out DateTime parsed))
+                    {
+                        if (parsed > maxDate) maxDate = parsed;
+                    }
+                }
+
+                return DateTime.Now.Date < maxDate.Date;
+            }
+            catch { return false; }
+        }
+
+        public static void SaveLoginDate()
+        {
+            try
+            {
+                string filePath = GetFilePath();
+                string dir = System.IO.Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir))
+                    System.IO.Directory.CreateDirectory(dir);
+
+                string decryptedLog = "";
+                if (System.IO.File.Exists(filePath))
+                    decryptedLog = Unprotect(System.IO.File.ReadAllText(filePath));
+
+                string todayStr = DateTime.Now.ToString("yyyyMMdd");
+                string newLog = decryptedLog + todayStr + ",";
+
+                var list = newLog.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+                if (list.Count > 50) list = list.Skip(list.Count - 50).ToList();
+
+                string finalLog = string.Join(",", list) + ",";
+                System.IO.File.WriteAllText(filePath, Protect(finalLog));
+            }
+            catch (Exception exLog5832) { SessionLog.Write("АКТИВАЦИЯ: журнал активации не обновлён (" + exLog5832.Message + ")"); } // v58.3.2 (С2): пустой catch логируется — диагностика «почему откат времени не зафиксирован»
+        }
+
+        private static string Protect(string text)
+        {
+            byte[] textBytes = Encoding.UTF8.GetBytes(text);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(SecretKey);
+            for (int i = 0; i < textBytes.Length; i++)
+                textBytes[i] = (byte)(textBytes[i] ^ keyBytes[i % keyBytes.Length]);
+            return Convert.ToBase64String(textBytes);
+        }
+
+        private static string Unprotect(string protectedText)
+        {
+            byte[] textBytes = Convert.FromBase64String(protectedText);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(SecretKey);
+            for (int i = 0; i < textBytes.Length; i++)
+                textBytes[i] = (byte)(textBytes[i] ^ keyBytes[i % keyBytes.Length]);
+            return Encoding.UTF8.GetString(textBytes);
+        }
+    }
+
+}
+
+
