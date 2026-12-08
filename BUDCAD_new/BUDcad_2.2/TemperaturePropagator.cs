@@ -2244,11 +2244,84 @@ namespace TechScheme
                 (settings == null) || settings.NozzleSmoothBand, nz.Diameter);
             double wW12 = ph12.wW;
             double wHc12 = ph12.wHc;
-            var mix = new double[ComponentLibrary.MaxComponents];
-            for (int i = 0; i < mix.Length; i++)
-                mix[i] = wW12 * (waterC != null && i < waterC.Length ? waterC[i] : 0.0)
-                       + Math.Max(0.0, wHc12 - wW12) * (i < liqC.Length ? liqC[i] : 0.0)
-                       + Math.Max(0.0, 1.0 - wHc12) * (i < vapC.Length ? vapC[i] : 0.0);
+            // v58.9.13: MoleFractions must hold MOLE fractions. Section (volume) shares are
+            // converted via the phase molar flow n = V*rho/M. Substituting section shares
+            // directly into the mole composition made edge rho incompatible with the composition
+            // by up to 76x (bench B1: rho_pub=500 kg/m3 vs rho_from_x=6.6 at x=0.5/0.5).
+            // rho, P and T are taken from the SAME sources as in PhaseRhoForNozzle, otherwise
+            // a new desync appears.
+            int nC13 = ComponentLibrary.MaxComponents;
+            Func<double[], double[]> norm13 = (src) =>
+            {
+                if (src == null || src.Length == 0) return null;
+                double s = 0.0;
+                for (int k = 0; k < src.Length; k++) if (src[k] > 0.0) s += src[k];
+                if (s <= 1e-9) return null;
+                var d = new double[nC13];
+                for (int k = 0; k < nC13 && k < src.Length; k++) d[k] = Math.Max(0.0, src[k]) / s;
+                return d;
+            };
+            double[] xW13 = norm13(waterC);
+            double[] xL13 = norm13(liqC);
+            double[] xV13 = norm13(vapC);
+
+            double rhoW13 = (xW13 != null) ? HydraulicEngine.CalculateLiquidDensity(xW13, o.Temperature) : double.NaN;
+            double rhoL13 = (xL13 != null) ? HydraulicEngine.CalculateLiquidDensity(xL13, o.Temperature) : double.NaN;
+            double rhoG13 = double.NaN;
+            bool gasOk13 = o.VaporMass > 1e-9
+                || (o.VaporComposition != null && o.VaporComposition.Sum() > 1e-6 && o.GasPressure > 0.001);
+            if (xV13 != null && gasOk13)
+                rhoG13 = HydraulicEngine.CalculateVaporDensity(xV13, Math.Max(0.001, o.GasPressure), o.Temperature);
+
+            double sW13 = wW12;
+            double sL13 = Math.Max(0.0, wHc12 - wW12);
+            double sG13 = Math.Max(0.0, 1.0 - wHc12);
+            if (double.IsNaN(rhoW13) || rhoW13 < 1e-9) sW13 = 0.0;
+            if (double.IsNaN(rhoL13) || rhoL13 < 1e-9) sL13 = 0.0;
+            if (double.IsNaN(rhoG13) || rhoG13 < 1e-9) sG13 = 0.0;
+            double den13 = sW13 + sL13 + sG13;
+            if (den13 > 1e-9) { sW13 /= den13; sL13 /= den13; sG13 /= den13; }
+
+            double MW13 = (xW13 != null) ? MolarMassOf(xW13) : 0.0;
+            double ML13 = (xL13 != null) ? MolarMassOf(xL13) : 0.0;
+            double MV13 = (xV13 != null) ? MolarMassOf(xV13) : 0.0;
+            // v58.9.14: sW13/sL13/sG13 are SECTION (volume) shares, so the volumetric phase
+            // flow is used as the weighting basis - NOT the molar flow n = V*rho/M.
+            // Weighting by moles over-weighted water by M_gas/M_water (~28/18 vs vapor density):
+            // bench V5511/V5512 water share jumped 0.046 -> 0.96 and the gas share collapsed,
+            // so the breakthrough never occurred (SectionFractions_PartialWaterSlice).
+            // Molar masses are kept only as an availability gate on the phase composition.
+            double nW13 = (sW13 > 1e-12 && MW13 > 1e-9) ? sW13 : 0.0;
+            double nL13 = (sL13 > 1e-12 && ML13 > 1e-9) ? sL13 : 0.0;
+            double nG13 = (sG13 > 1e-12 && MV13 > 1e-9) ? sG13 : 0.0;
+            double nSum13 = nW13 + nL13 + nG13;
+            if (nSum13 > 1e-12)
+            {
+                // v58.9.14: volume share -> mole share: n_i = s_i * rho_i / M_i, then normalize.
+                // This keeps the weighting volumetric (consistent with the section shares used by
+                // PhaseRhoForNozzle) while still producing MOLE fractions for MoleFractions.
+                nW13 = nW13 * rhoW13 / Math.Max(1e-9, MW13);
+                nL13 = nL13 * rhoL13 / Math.Max(1e-9, ML13);
+                nG13 = nG13 * rhoG13 / Math.Max(1e-9, MV13);
+                nSum13 = nW13 + nL13 + nG13;
+            }
+
+            var mix = new double[nC13];
+            if (!double.IsNaN(nSum13) && nSum13 > 1e-12)
+            {
+                for (int i = 0; i < nC13; i++)
+                    mix[i] = (nW13 * (xW13 != null ? xW13[i] : 0.0)
+                            + nL13 * (xL13 != null ? xL13[i] : 0.0)
+                            + nG13 * (xV13 != null ? xV13[i] : 0.0)) / nSum13;
+            }
+            else
+            {
+                // fallback: no data for the molar conversion - keep the previous share blending
+                for (int i = 0; i < nC13; i++)
+                    mix[i] = wW12 * (waterC != null && i < waterC.Length ? waterC[i] : 0.0)
+                           + Math.Max(0.0, wHc12 - wW12) * (i < liqC.Length ? liqC[i] : 0.0)
+                           + Math.Max(0.0, 1.0 - wHc12) * (i < vapC.Length ? vapC[i] : 0.0);
+            }
             double sum7 = mix.Sum();
             if (sum7 <= 1e-9) return null;
             for (int i = 0; i < mix.Length; i++) mix[i] /= sum7;

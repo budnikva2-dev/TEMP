@@ -936,7 +936,7 @@ namespace TechScheme
             if (PropertyCache.TryGet(key, out cached)) return cached;
             double mw = 0; int maxC = Math.Min(ComponentLibrary.MaxComponents, moleFractions.Length);
             for (int i = 0; i < maxC; i++) if (i < ComponentLibrary.Items.Count && moleFractions[i] > 0) mw += moleFractions[i] * ComponentLibrary.Items[i].MolarMass;
-            double P = pBar * 1e5; double T = Math.Max(1.0, tC + 273.15); if (mw < 1) mw = 100;
+            double P = (Math.Max(0.0, pBar) + 1.01325) * 1e5; double T = Math.Max(1.0, tC + 273.15); if (mw < 1) mw = 100;
             double rho = (P * mw / 1000.0) / (8.314 * T);
             PropertyCache.Put(key, rho);
             return rho;
