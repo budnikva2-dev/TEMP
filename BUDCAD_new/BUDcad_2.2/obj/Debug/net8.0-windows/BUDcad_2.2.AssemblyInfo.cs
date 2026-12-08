@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BUDcad_2.2")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("2.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("2.3.56+f8f3aceff59a7cec78abc1bcfb2de5f7f7ba6f0a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("2.3.56+92f530d72dcd785b2aa25a3deb471c1acb328176")]
 [assembly: System.Reflection.AssemblyProductAttribute("BUDcad_2.2")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BUDcad_2.2")]
 [assembly: System.Reflection.AssemblyVersionAttribute("2.2.0.0")]
