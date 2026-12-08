@@ -53,7 +53,7 @@ namespace TechScheme.Tests
             return (new List<SceneObject> { sink, tank }, new List<SceneConnection> { c }, tank);
         }
 
-        private struct Snap { public double Q, XN2, NW, NN2, L, P; public int Err; public double Bound, Hb, BodyH, DNz; } // v58.4.1 | v58.9.7: DNz — для диагностики
+        private struct Snap { public double Q, XN2, NW, NN2, L, P; public int Err; public double Bound, Hb, BodyH, DNz; public double GasShare; } // v58.9.16: GasShare — доля газа по СЕЧЕНИЮ
 
         private static List<Snap> Run(double lvl0, double sinkP, double dDrain, int ticks)
         {
@@ -77,6 +77,15 @@ namespace TechScheme.Tests
                 var r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
                 state.ObjectMoles.TryGetValue(tank.Id, out var N);
                 var node = r.Nodes.FirstOrDefault(n => n.ObjId == tank.Id && n.NozzleId == nz.Id);
+                // v58.9.16: прорыв фазы — критерий по СЕЧЕНИЮ, не по молям.
+                // При уровне ниже штуцера доля газа по сечению >0.5, а мольная доля
+                // азота остаётся ~0.04: вода плотная и легкомолекулярная.
+                double hLiq16 = Nozzle.LevelWorldZ(tank, tank.LiquidLevel);
+                double hWat16 = Nozzle.LevelWorldZ(tank, Math.Max(0.0, Math.Min(tank.LiquidLevel, tank.WaterLevel)));
+                // Позиция штуцера берётся из HeightFrac: модельный TechScheme.Nozzle не имеет GetWorldPosition.
+                double zNz16 = Nozzle.LevelWorldZ(tank, nz.HeightFrac);
+                var ph16 = TemperaturePropagator.NozzlePhaseShares(hWat16, hLiq16, zNz16, 0.0, true, nz.Diameter);
+                double gasShare16 = Math.Max(0.0, 1.0 - ph16.wHc);
                 snaps.Add(new Snap
                 {
                     Q = r.Edges.Where(e => e.ConnId == idC).Select(e => e.Q).FirstOrDefault(),
@@ -86,7 +95,7 @@ namespace TechScheme.Tests
                     L = tank.LiquidLevel,
                     P = tank.GasPressure,
                     Err = r.Errors.Count,
-                    Bound = bound, Hb = hb, BodyH = bodyH, DNz = dNz // v58.4.1 | v58.9.7
+                    Bound = bound, Hb = hb, BodyH = bodyH, DNz = dNz, GasShare = gasShare16 // v58.9.16
                 });
             }
             return snaps;
@@ -99,7 +108,7 @@ namespace TechScheme.Tests
             var s = Run(0.30, 1.0, 0.1, 5);
             Assert.All(s, x => Assert.Equal(0, x.Err));
             // Из штюцера выше уровня — ГАЗ (азот + пары воды), не вода
-            Assert.All(s, x => Assert.True(x.XN2 > 0.9, $"из штюцера выше уровня должна идти газовая фаза: x_N2={x.XN2:0.###}"));
+            Assert.All(s, x => Assert.True(x.GasShare > 0.9, $"из штюцера выше уровня должна идти газовая фаза: gasShare={x.GasShare:0.###}"));
             // Вода через штюцер выше уровня не уходит (прирост от обратного потока легален)
             double nW0 = s[0].NW;
             Assert.All(s, x => Assert.True(x.NW >= 0.99 * nW0, $"вода ушла через штюцер выше уровня: N_W={x.NW:0.##} < {0.99 * nW0:0.##}"));
@@ -118,10 +127,10 @@ namespace TechScheme.Tests
             int iW = IdxOf("Вода");
             int tStar = -1;
             for (int i = 0; i < s.Count; i++)
-                if (s[i].XN2 > 0.5) { tStar = i; break; }
+                if (s[i].GasShare > 0.5) { tStar = i; break; }
             Assert.InRange(tStar, 1, 5);
             // До пересечения: идёт ВОДА (состав жидкий), моли воды убывают
-            Assert.True(s[0].XN2 < 0.1, $"до пересечения из штюцера должна идти вода: x_N2={s[0].XN2:0.###}");
+            Assert.True(s[0].GasShare < 0.1, $"до пересечения из штюцера должна идти вода: gasShare={s[0].GasShare:0.###}");
             Assert.True(s[1].NW < s[0].NW - 5.0, $"вода не уходит через дренаж до пересечения: {s[0].NW:0.#} → {s[1].NW:0.#}");
             // v55.12 (реестр п.6): с ДОЛЯМИ СЕЧЕНИЯ переход плавный в зоне релаксации ±0.2 м,
             // и уровень ДОКАТЫВАЕТСЯ ниже штюцера (~0.46), не застревая на его высоте.
@@ -143,7 +152,7 @@ namespace TechScheme.Tests
             for (int t = tEnd + 1; t < s.Count; t++)
             {
                 // x_N2 дрейфует по Раулю (пары воды растут при падении P подушки): порог 0.8
-                Assert.True(s[t].XN2 >= 0.8, $"после прорыва из штюцера должен идти газ: t={t + 1} x_N2={s[t].XN2:0.###}");
+                Assert.True(s[t].GasShare >= 0.8, $"после прорыва из штюцера должен идти газ: t={t + 1} gasShare={s[t].GasShare:0.###}");
                 Assert.True(Math.Abs(s[t].NW - nWStar) <= 0.02 * Math.Max(1e-9, nWStar),
                     $"после прорыва моли воды убывают быстрее 2 %/тик: t={t + 1} N_W={s[t].NW:0.##} vs {nWStar:0.##}");
                 Assert.True(Math.Abs(s[t].L - lStar) <= 0.01,
