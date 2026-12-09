@@ -1,12 +1,37 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "D:\\\u0420\u0430\u0431\u043E\u0442\u0430\\\u0418 --- \u0418 ---\\\u0420\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0438 GITHUB\\CRM1\\TEMP\\BUDCAD_new\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}|BUDcad_2.2\\BUDcad_2.2.csproj|d:\\\u0440\u0430\u0431\u043E\u0442\u0430\\\u0438 --- \u0438 ---\\\u0440\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0438 github\\crm1\\temp\\budcad_new\\budcad_2.2\\hydraulicengine.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}|BUDcad_2.2\\BUDcad_2.2.csproj|solutionrelative:budcad_2.2\\hydraulicengine.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
       "VerticalTabListWidth": 256,
-      "DocumentGroups": []
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "HydraulicEngine.cs",
+              "DocumentMoniker": "D:\\\u0420\u0430\u0431\u043E\u0442\u0430\\\u0418 --- \u0418 ---\\\u0420\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0438 GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\HydraulicEngine.cs",
+              "RelativeDocumentMoniker": "BUDcad_2.2\\HydraulicEngine.cs",
+              "ToolTip": "D:\\\u0420\u0430\u0431\u043E\u0442\u0430\\\u0418 --- \u0418 ---\\\u0420\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0438 GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\HydraulicEngine.cs",
+              "RelativeToolTip": "BUDcad_2.2\\HydraulicEngine.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAQwOULAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T06:57:02.846Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1536,9 +1536,9 @@ namespace TechScheme
                     {
                         // отдача: газ не выдувается ниже P_приёмника; приём: изотермическое сжатие подушки
                         double nMin87 = pOther87 * 100.0 * vG87 / (8.314 * tK87);
-                        double qOut87 = Math.Max(0.0, nGas87 - nMin87) * 8.314 * tK87 / (pKPa87 * dt87);
+                        double qOut87 = Math.Max(0.0, nGas87 - nMin87) * 8.314 * tK87 / ((pKPa87 + 101.325) * dt87);
                         double dP87 = pOther87 - pKPa87 / 100.0;
-                        double qIn87 = (dP87 > 0) ? vG87 * dP87 / Math.Max(0.05, pKPa87 / 100.0) / dt87 : 0.0;
+                        double qIn87 = (dP87 > 0) ? vG87 * dP87 / Math.Max(0.05, (pKPa87 + 101.325) / 100.0) / dt87 : 0.0;
                         limit87 = Math.Max(qOut87, qIn87);
                     }
                     if (idx87 == e87.IndexA) isAt87 = true;
