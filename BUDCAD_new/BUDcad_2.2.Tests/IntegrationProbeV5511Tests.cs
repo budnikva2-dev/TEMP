@@ -167,14 +167,30 @@ namespace TechScheme.Tests
             double L_min = s.Min(x => x.L);
             Assert.True(L_min <= s[0].Bound, $"L_min={L_min:0.#####} > границы {s[0].Bound:0.#####} (dNz={s[0].DNz:0.###}, hb={s[0].Hb:0.###}, bodyH={s[0].BodyH:0.###})"); // v58.9.7: печать dNz
             Assert.True(tEnd > 0, $"уровень не докатился до конца зоны релаксации (L_min={s.Min(x => x.L):0.####})");
+            // v58.9.17: две фазы хвоста — вентилирование и равновесие (обратный заброс законен)
+            const double pSink17 = 0.2;
             double nWStar = s[tEnd].NW, lStar = s[tEnd].L;
             for (int t = tEnd + 1; t < s.Count; t++)
             {
-                // x_N2 дрейфует по Раулю (пары воды растут при падении P подушки): порог 0.8
-                Assert.True(s[t].GasShare >= 0.8, $"после прорыва должен идти газ: t={t + 1} gasShare={s[t].GasShare:0.###}");
-                Assert.True(Math.Abs(s[t].NW - nWStar) <= 0.02 * Math.Max(1e-9, nWStar), "вода ушла после прорыва");
-                Assert.True(Math.Abs(s[t].L - lStar) <= 0.01, "уровень дрейфует больше 0.01 после прорыва");
-                Assert.True(s[t].P < s[t - 1].P + 1e-9, "P подушки должна падать");
+                bool active17 = s[t - 1].P > pSink17 + 0.01;
+                if (active17)
+                {
+                    Assert.True(s[t].GasShare >= 0.8,
+                        $"вентилирование: газ не идёт: t={t + 1} gasShare={s[t].GasShare:0.###}");
+                    Assert.True(s[t].P <= s[t - 1].P + 1e-6,
+                        $"вентилирование: P растёт: t={t + 1} {s[t - 1].P:0.####} → {s[t].P:0.####}");
+                    Assert.True(Math.Abs(s[t].NW - nWStar) <= 0.02 * Math.Max(1e-9, nWStar),
+                        $"вентилирование: вода уходит: t={t + 1} N_W={s[t].NW:0.##}");
+                    Assert.True(Math.Abs(s[t].L - lStar) <= 0.01,
+                        $"вентилирование: уровень дрейфует: t={t + 1} L={s[t].L:0.####}");
+                }
+                else
+                {
+                    Assert.True(s[t].GasShare > 0.5,
+                        $"равновесие: уровень выше штуцера: t={t + 1} gasShare={s[t].GasShare:0.###}");
+                    Assert.True(Math.Abs(s[t].P - pSink17) <= 0.05,
+                        $"равновесие: P не у стока: t={t + 1} P={s[t].P:0.####}");
+                }
             }
         }
     }

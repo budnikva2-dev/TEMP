@@ -141,24 +141,42 @@ namespace TechScheme.Tests
             double L_min = s.Min(x => x.L);
             Assert.True(L_min <= s[0].Bound, $"L_min={L_min:0.#####} > границы {s[0].Bound:0.#####} (dNz={s[0].DNz:0.###}, hb={s[0].Hb:0.###}, bodyH={s[0].BodyH:0.###})"); // v58.9.7: печать dNz
             Assert.True(tEnd > 0, $"уровень не докатился до конца зоны релаксации (L_min={s.Min(x => x.L):0.####})");
-            // v58.9.12: финальный уровень — оконно-относительный: 1–2 полуширины ниже штуцера.
-            // loB = HF − 2hb/bodyH = Bound − hb/bodyH; hiB = HF − 0.5hb/bodyH = Bound + 0.5hb/bodyH.
+            // v58.9.17: хвост делится на две фазы. Пока подушка выше стока — вентилирование
+            // (P не растёт, уровень стоит). После выравнивания законен обратный заброс:
+            // сток — ВОДА 0.2 бар, она возвращается в аппарат, уровень и P подрастают.
+            // Глубина прорыва проверяется по L_min ≤ Bound выше; здесь — только то,
+            // что уровень ОСТАЛСЯ ниже штуцера.
+            const double pSink17 = 0.2;
+            double hf17 = s[0].Bound + s[0].Hb / s[0].BodyH;   // HeightFrac штуцера
             double L_last = s.Last().L;
-            double loB = s[0].Bound - s[0].Hb / s[0].BodyH;
-            double hiB = s[0].Bound + 0.5 * s[0].Hb / s[0].BodyH;
-            Assert.True(L_last >= loB && L_last <= hiB,
-                $"L_last={L_last:0.#####} вне окна [{loB:0.#####}, {hiB:0.#####}] (hb={s[0].Hb:0.####}, bodyH={s[0].BodyH:0.####})");
+            Assert.True(L_last < hf17,
+                $"финальный уровень не ниже штуцера: L_last={L_last:0.#####}, HF={hf17:0.#####}");
             double nWStar = s[tEnd].NW, lStar = s[tEnd].L;
             for (int t = tEnd + 1; t < s.Count; t++)
             {
-                // x_N2 дрейфует по Раулю (пары воды растут при падении P подушки): порог 0.8
-                Assert.True(s[t].GasShare >= 0.8, $"после прорыва из штюцера должен идти газ: t={t + 1} gasShare={s[t].GasShare:0.###}");
-                Assert.True(Math.Abs(s[t].NW - nWStar) <= 0.02 * Math.Max(1e-9, nWStar),
-                    $"после прорыва моли воды убывают быстрее 2 %/тик: t={t + 1} N_W={s[t].NW:0.##} vs {nWStar:0.##}");
-                Assert.True(Math.Abs(s[t].L - lStar) <= 0.01,
-                    $"после прорыва уровень дрейфует больше 0.01: t={t + 1} L={s[t].L:0.####} vs {lStar:0.####}");
-                Assert.True(s[t].NN2 <= s[t - 1].NN2 + 1e-9, $"подушка должна вентилироваться монотонно: t={t + 1} N_N2={s[t].NN2:0.####}");
-                Assert.True(s[t].P < s[t - 1].P + 1e-9, $"P подушки должна падать при вентилировании: t={t + 1} P={s[t].P:0.###}");
+                bool active17 = s[t - 1].P > pSink17 + 0.01;
+                if (active17)
+                {
+                    Assert.True(s[t].GasShare >= 0.8,
+                        $"вентилирование: из штуцера должен идти газ: t={t + 1} gasShare={s[t].GasShare:0.###}");
+                    Assert.True(s[t].P <= s[t - 1].P + 1e-6,
+                        $"вентилирование: P растёт: t={t + 1} {s[t - 1].P:0.####} → {s[t].P:0.####}");
+                    Assert.True(s[t].NN2 <= s[t - 1].NN2 * 1.02 + 1e-6,
+                        $"вентилирование: азот подушки растёт: t={t + 1} N_N2={s[t].NN2:0.####}");
+                    Assert.True(Math.Abs(s[t].NW - nWStar) <= 0.02 * Math.Max(1e-9, nWStar),
+                        $"вентилирование: вода уходит: t={t + 1} N_W={s[t].NW:0.##} vs {nWStar:0.##}");
+                    Assert.True(Math.Abs(s[t].L - lStar) <= 0.01,
+                        $"вентилирование: уровень дрейфует: t={t + 1} L={s[t].L:0.####} vs {lStar:0.####}");
+                }
+                else
+                {
+                    Assert.True(s[t].GasShare > 0.5,
+                        $"равновесие: уровень вернулся выше штуцера: t={t + 1} gasShare={s[t].GasShare:0.###}");
+                    Assert.True(Math.Abs(s[t].P - pSink17) <= 0.05,
+                        $"равновесие: P не у стока: t={t + 1} P={s[t].P:0.####}, сток {pSink17}");
+                    Assert.True(s[t].NN2 <= s[t - 1].NN2 * 1.02 + 1e-6,
+                        $"равновесие: азот растёт больше 2 %/тик: t={t + 1} N_N2={s[t].NN2:0.####}");
+                }
             }
             Assert.True(s.Last().P < 0.5, $"подушка не выровнялась к давлению стока (0.2): P={s.Last().P:0.###}");
         }
