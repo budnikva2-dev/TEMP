@@ -522,7 +522,7 @@ namespace TechScheme.Tests
                             if (rhoG > 1e-9) denC += xCorrG * mg / rhoG;
                             double rhoCorr = (denC > 1e-300) ? numC / denC : double.NaN;
                             double ratioCorr = (rhoCorr > 1e-12) ? rhoEdge / rhoCorr : double.NaN;
-                            if (t >= 4985 && t <= 5040) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "B1_rho_vs_bal.txt"), $"t={t} balW={balW:0.########} balG={balG:0.########} GwOut={GwOut:0.######} GgOut={GgOut:0.######} rhoEdge={rhoEdge:0.###} rhoCorr={rhoCorr:0.###} ratioCorr={ratioCorr:0.######}\n"); } catch { } } // v58.9.43 TEMP-DIAG
+                            if ((t >= 4985 && t <= 5040) || (t >= 24505 && t <= 24545)) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "B1_rho_vs_bal.txt"), $"t={t} balW={balW:0.########} balG={balG:0.########} GwOut={GwOut:0.######} GgOut={GgOut:0.######} qOut={qOutS:0.########} lvl={sep.LiquidLevel:0.######} dLvl={dLevel:0.########} wW={wW:0.######} rhoEdge={rhoEdge:0.###} ratioCorr={ratioCorr:0.######}\n"); } catch { } } // v58.9.44 TEMP-DIAG
 
                             if (!double.IsNaN(ratioCorr) && ratioCorr > 0.0)
                             {

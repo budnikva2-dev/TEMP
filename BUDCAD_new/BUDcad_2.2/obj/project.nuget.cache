@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "2NEP89t0WJU=",
+  "dgSpecHash": "PjW6ybWZN9I=",
   "success": true,
   "projectFilePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\BUDcad_2.2.csproj",
   "expectedPackageFiles": [
@@ -111,7 +111,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\BUDcad_2.2.csproj",
       "libraryId": "OPCFoundation.NetStandard.Opc.Ua",
       "targetGraphs": [
-        "net8.0-windows7.0"
+        "net8.0-windows"
       ]
     },
     {
@@ -123,7 +123,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\BUDcad_2.2.csproj",
       "libraryId": "OPCFoundation.NetStandard.Opc.Ua",
       "targetGraphs": [
-        "net8.0-windows7.0"
+        "net8.0-windows"
       ]
     },
     {
@@ -135,7 +135,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\BUDcad_2.2.csproj",
       "libraryId": "OpenTK",
       "targetGraphs": [
-        "net8.0-windows7.0"
+        "net8.0-windows"
       ]
     },
     {
@@ -147,7 +147,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2\\BUDcad_2.2.csproj",
       "libraryId": "OpenTK.GLControl",
       "targetGraphs": [
-        "net8.0-windows7.0"
+        "net8.0-windows"
       ]
     }
   ]
