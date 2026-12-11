@@ -1052,7 +1052,7 @@ namespace TechScheme
                                 if (kClampW57 < kLimW51) kLimW51 = kClampW57;
                             }
                             // w51-ит.6 (телеметрия оттока): сигнатура звена «моле-отток при Q>0»
-                            if (s2 == 0) SessionLog.Write($"CELL-ТЕЛЕМ [out] «{obj.Name}»: qOut={outVol:0.####} molOutL={molOutL2:0.####} molOutG={molOutG2:0.####} molOutW={molOutW2:0.####} N={N.Sum():0.####} mL={obj.LiquidMass:0.###} lvl={obj.LiquidLevel:0.###}");
+                            if (s2 == 0) SessionLog.Write($"CELL-ТЕЛЕМ [out] «{obj.Name}»: qOut={outVol:0.####} molOutL={molOutL2:0.####} molOutG={molOutG2:0.####} molOutW={molOutW2:0.####} kL={kLimL51:0.####} kG={kLimG51:0.####} kW={kLimW51:0.####} N={N.Sum():0.####} mL={obj.LiquidMass:0.###} lvl={obj.LiquidLevel:0.#####}"); // v58.9.39
                             if (kLimW51 < 1.0 || kLimL51 < 1.0 || kLimG51 < 1.0)
                             {
                                 double clippedHere51 = (1.0 - kLimL51) * molOutL2 * dts2 + (1.0 - kLimG51) * molOutG2 * dts2 + (1.0 - kLimW51) * molOutW2 * dts2;
@@ -1074,15 +1074,112 @@ namespace TechScheme
                                     res.Edges[f51l.edgeIdx].Q = f51l.qSgn * kE51;
                                 }
                             }
+                            // v58.9.23: лимит перескока считается в самой ёмкости по ТЕКУЩЕМУ состоянию.
+                            // Столб над штуцером обнуляется, когда уровень уходит ниже штуцера, — поэтому
+                            // лимит берётся ПОСЛЕ подшага и пересчитывается на каждой итерации урезания.
+                            const double padStepFrac59 = 0.5; // доля остаточного перепада за подшаг
+                            double RecvLimit59()
+                            {
+                                double lim = double.NaN;
+                                foreach (var f59 in outFlows2)
+                                {
+                                    if (f59.edgeIdx < 0) continue;
+                                    var e59 = res.Edges[f59.edgeIdx];
+                                    int other59 = -1;
+                                    if (e59.IndexA >= 0 && res.Nodes[e59.IndexA].ObjId == obj.Id) other59 = e59.IndexB;
+                                    else if (e59.IndexB >= 0 && res.Nodes[e59.IndexB].ObjId == obj.Id) other59 = e59.IndexA;
+                                    if (other59 < 0)
+                                    {
+                                        for (int k59 = 0; k59 < res.Nodes.Count; k59++)
+                                        {
+                                            var nk59 = res.Nodes[k59];
+                                            if (nk59 == null || nk59.ObjId == obj.Id) continue;
+                                            if (nk59.Key == e59.NodeAKey || nk59.Key == e59.NodeBKey) { other59 = k59; break; }
+                                        }
+                                    }
+                                    if (other59 < 0 || other59 >= res.Nodes.Count) continue;
+                                    double pN59 = res.Nodes[other59].Pressure;
+                                    if (double.IsNaN(pN59)) continue;
+                                    // v58.9.29: лимит в базисе решателя. dP = (P_n - P_far) + rho_линии*g*(z_n - z_far),
+                                    // P_n = P_g + столб. Равновесие: P_g = P_far - столб - rho_линии*g*(z_n - z_far).
+                                    double zFar59 = (Math.Abs(e59.Za - f59.z) <= Math.Abs(e59.Zb - f59.z)) ? e59.Zb : e59.Za;
+                                    double g59 = (settings != null && settings.Gravity > 1e-6) ? settings.Gravity : 9.81;
+                                    double rhoLine59 = (e59.Density > 1e-6) ? e59.Density : 0.0;
+                                    double pEq59 = pN59 - HydraulicEngine.HydrostaticColumn(obj, f59.z) - rhoLine59 * g59 * (f59.z - zFar59) / 1e5;
+                                    if (double.IsNaN(lim) || pEq59 > lim) lim = pEq59;
+                                }
+                                return lim;
+                            }
+                            double[] N0_59 = (double[])N.Clone();
+                            double pPad0_59 = obj.GasPressure;
+                            double lvl0_59 = obj.LiquidLevel;
                             for (int i = 0; i < maxC; i++)
                             {
                                 double nNew2 = N[i] + dts2 * (moleInLiq[i] + moleInGas[i]) - dts2 * molOutL2 * xL2[i] - dts2 * molOutG2 * yG2[i] - dts2 * molOutW2 * xW2[i];
-                                    if (nNew2 < 0.0) clippedSum50 += -nNew2; // w50: аудит M1 — создание массы клампом (кмоль)
+                                    if (nNew2 < 0.0) clippedSum50 += -nNew2; // w50: аудит M1
                                 N[i] = Math.Max(0.0, nNew2);
                             }
-                            // split подшага: фазы/уровень/P — для следующего подшага (кламп уровня 5 %/тик ÷ K);
-                            // flash на подшагах недоступен (считается позже по xCell) — fallback xNow
-                            ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0)); // R34 (P0-2): в статике — равновесие мгновенно (relax — остаточная доля n_prev: 0 → n=n_eq); кламп уровня снят
+                            // split подшага (кламп уровня 5 %/тик ÷ K); flash на подшагах недоступен — fallback xNow
+                            ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+                            // v58.9.23: лимит — ПОСЛЕ подшага, по текущему столбу. Если подушка ниже лимита —
+                            // урезаем отток (приток не трогаем) до доли остаточного перепада; альфа только убывает,
+                            // при альфа=0 подшаг без оттока. Сеть не пересчитываем.
+                            double pRecv59 = RecvLimit59();
+                            double alphaUsed59 = 1.0; bool limitFired59 = false;
+                            if (!double.IsNaN(pRecv59) && obj.GasPressure < pRecv59 && obj.GasPressure < pPad0_59 - 1e-9) // v58.9.27: режем только то, что опустил сам подшаг
+                            {
+                                limitFired59 = true;
+                                double[] inD59 = new double[maxC], outD59 = new double[maxC];
+                                for (int i = 0; i < maxC; i++)
+                                {
+                                    inD59[i] = dts2 * (moleInLiq[i] + moleInGas[i]);
+                                    outD59[i] = dts2 * (molOutL2 * xL2[i] + molOutG2 * yG2[i] + molOutW2 * xW2[i]);
+                                }
+                                double alpha59 = 1.0;
+                                for (int it59 = 0; it59 < 5; it59++)
+                                {
+                                    double lim59 = RecvLimit59();
+                                    if (double.IsNaN(lim59)) break;
+                                    double pTarget59 = lim59 + padStepFrac59 * Math.Max(0.0, pPad0_59 - lim59);
+                                    if (obj.GasPressure >= pTarget59 - 1e-6) break;
+                                    double den59 = pPad0_59 - obj.GasPressure;
+                                    double aNew59 = (den59 > 1e-9) ? alpha59 * (pPad0_59 - pTarget59) / den59 : 0.0;
+                                    alpha59 = Math.Max(0.0, Math.Min(alpha59, aNew59));
+                                    for (int i = 0; i < maxC; i++)
+                                        N[i] = Math.Max(0.0, N0_59[i] + inD59[i] - alpha59 * outD59[i]);
+                                    obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;
+                                    ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+                                    if (alpha59 <= 1e-9) break;
+                                }
+                                double limF59 = RecvLimit59();
+                                if (!double.IsNaN(limF59) && obj.GasPressure < limF59) // страховка: подшаг без оттока
+                                {
+                                    alpha59 = 0.0;
+                                    for (int i = 0; i < maxC; i++) N[i] = Math.Max(0.0, N0_59[i] + inD59[i]);
+                                    obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;
+                                    ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+                                }
+                                alphaUsed59 = alpha59;
+                                pRecv59 = RecvLimit59();
+                                for (int f59i = 0; f59i < outFlows2.Count; f59i++)
+                                {
+                                    var f59l = outFlows2[f59i];
+                                    if (f59l.edgeIdx < 0) continue;
+                                    double volE59 = perVL51[f59i] + perVG51[f59i] + perVW51[f59i];
+                                    double kE59 = (volE59 > 1e-15) ? Math.Max(0.0, Math.Min(1.0,
+                                        (perVL51[f59i] * kLimL51 + perVG51[f59i] * kLimG51 + perVW51[f59i] * kLimW51) / volE59)) : 1.0;
+                                    res.Edges[f59l.edgeIdx].Q = f59l.qSgn * kE59 * alphaUsed59;
+                                }
+                            }
+                            // v58.9.23 TEMP-DIAG
+                            if (simMode)
+                            {
+                                double z059 = (outFlows2.Count > 0) ? outFlows2[0].z : 0.0;
+                                double q059 = (outFlows2.Count > 0) ? outFlows2[0].qAbs : 0.0;
+                                string s59 = $"PADLIM «{obj.Name}» t={(state != null ? state.TickCount : -1)} s2={s2}: L={obj.LiquidLevel:0.#####} WL={obj.WaterLevel:0.#####} hW={hWaterS2:0.####} hL={hLiqS2:0.####} z0={z059:0.####} q0={q059:0.######} VW={outVolWS2:0.######} VL={outVolLiqS2:0.######} VG={outVolGasS2:0.######} P0={pPad0_59:0.######} Pпосле={obj.GasPressure:0.######} Pпр={(double.IsNaN(pRecv59) ? -999.0 : pRecv59):0.######} отсечка={(limitFired59 ? 1 : 0)} альфа={alphaUsed59:0.###}";
+                                SessionLog.Write(s59);
+                                Console.WriteLine(s59);
+                            }
                         }
                         substepped2 = substeps2 > 1;
                         xCell = NormalizeMoles(N);
@@ -1748,7 +1845,12 @@ namespace TechScheme
                     // (штюцер заполнен содержимым сосуда). Инициализация из фазного состава текущего
                     // тика «стирала» лаг сглаживания на первом тике пересечения уровня со штюцером.
                     state.CellCompositions.TryGetValue(obj.Id, out var cellC9);
-                    xOld9 = (cellC9 != null && cellC9.Sum() > 1e-9) ? (double[])cellC9.Clone()
+                    // v58.9.40: содержимое штуцера при первом появлении — по ФАЗЕ, в которой он стоит.
+                    // Погружённый заполнен содержимым сосуда (лаг v55.10 сохранён, проверяет V559).
+                    // Штуцер в газовой зоне заполнен газом: иначе мольный рычаг воды (~1350x)
+                    // занижает N2 до 0.08 вместо 0.968 (замер V53 Nozzle_Phase_By_Height_Elevated).
+                    bool nzInGas9 = nz9 != null && nz9.HeightFrac > obj.LiquidLevel;
+                    xOld9 = (!nzInGas9 && cellC9 != null && cellC9.Sum() > 1e-9) ? (double[])cellC9.Clone()
                           : ((xPhase9 != null) ? (double[])xPhase9.Clone() : null);
                 }
                 if (xIn9 != null && qIn9 > 0 && xOld9 != null)

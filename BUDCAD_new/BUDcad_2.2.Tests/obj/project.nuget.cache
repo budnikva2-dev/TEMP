@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "BD4Hzs2+E1g=",
+  "dgSpecHash": "bBN7xQRIipw=",
   "success": true,
   "projectFilePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2.Tests\\BUDcad_2.2.Tests.csproj",
   "expectedPackageFiles": [
@@ -126,7 +126,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2.Tests\\BUDcad_2.2.Tests.csproj",
       "libraryId": "OpenTK",
       "targetGraphs": [
-        "net8.0-windows"
+        "net8.0-windows7.0"
       ]
     },
     {
@@ -138,7 +138,7 @@
       "filePath": "D:\\Работа\\И --- И ---\\Репозитории GITHUB\\CRM1\\TEMP\\BUDCAD_new\\BUDcad_2.2.Tests\\BUDcad_2.2.Tests.csproj",
       "libraryId": "OpenTK.GLControl",
       "targetGraphs": [
-        "net8.0-windows"
+        "net8.0-windows7.0"
       ]
     }
   ]

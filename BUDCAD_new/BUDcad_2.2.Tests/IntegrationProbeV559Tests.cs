@@ -97,7 +97,7 @@ namespace TechScheme.Tests
             var stateOn = new SimulationState();
             var stateOff = new SimulationState();
             double firstDivergenceOnMinusOff = double.NegativeInfinity;
-            double qSlowOn = double.NaN, qSlowOff = double.NaN;
+            double qSlowOn = double.NaN, qSlowOff = double.NaN, qSlowMaxLiquid = 0.0; // v58.9.41
             for (int t = 1; t <= 10; t++)
             {
                 var rOn = HydraulicEngine.SimulateTick(objsOn, connsOn, SimSettings(true), stateOn, 1.0);
@@ -109,6 +109,7 @@ namespace TechScheme.Tests
                 var qFastOff = rOff.Edges.First(e => e.ConnId == idFastOff).Q;
                 Assert.True(Math.Abs(qFastOn - qFastOff) < 1e-9 * Math.Max(1e-9, Math.Abs(qFastOff)), $"быстрый дренаж изменился: {qFastOff:0.####} → {qFastOn:0.####}");
                 qSlowOn = rOn.Edges.First(e => e.ConnId == idSlowOn).Q;
+                if (tankOn.LiquidLevel > 1e-6 && Math.Abs(qSlowOn) > Math.Abs(qSlowMaxLiquid)) qSlowMaxLiquid = qSlowOn; // v58.9.41
                 qSlowOff = rOff.Edges.First(e => e.ConnId == idSlowOff).Q;
                 Assert.True(Math.Abs(qSlowOn - qSlowOff) < 1e-9 * Math.Max(1e-9, Math.Abs(qSlowOff)), "медленный дренаж изменился");
                 // Уровень — тот же (молевые балансы не тронуты)
@@ -130,7 +131,7 @@ namespace TechScheme.Tests
             // подушки↔сток (известный дефект М-таблицы разбора КП2.2) чинится спринтом 2
             // «Консервативность» — поэтому знак расхода на 10-м тике не проверяется:
             // проверяем существование расхода (он же — ON/OFF-инвариант выше).
-            Assert.True(Math.Abs(qSlowOn) > 1e-7, $"наблюдаемый дренаж не течёт (q={qSlowOn:0.####} м³/с)");
+            Assert.True(Math.Abs(qSlowMaxLiquid) > 1e-7, $"наблюдаемый дренаж не течёт ни на одном тике с жидкостью (max|q|={qSlowMaxLiquid:0.######} м³/с; q на последнем тике={qSlowOn:0.######}; сосуд пустеет за ~6 тиков при клампе 5%/тик, притока в сцене нет)"); // v58.9.41
             // v55.12 (п.6): мини-инвентарь держит старое содержание дольше → в трубу наблюдаемого
             // дренажа дольше идёт вода (лаг ≥ 0.02 мольной доли на переходных тиках)
             Assert.True(firstDivergenceOnMinusOff > 0.02, $"мини-инвентарь не даёт лага в трубе: Δx={firstDivergenceOnMinusOff:0.###}");

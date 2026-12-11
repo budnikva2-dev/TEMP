@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BUDcad_2.2.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9416e7ef0516db4bee5d2532842f900aa509e7b4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+90ca380c0aa1713f0fefd33bb0241fa0b53430b3")]
 [assembly: System.Reflection.AssemblyProductAttribute("BUDcad_2.2.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BUDcad_2.2.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

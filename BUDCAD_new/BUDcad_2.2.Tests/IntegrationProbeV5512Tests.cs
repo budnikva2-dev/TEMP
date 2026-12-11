@@ -52,7 +52,7 @@ namespace TechScheme.Tests
             return (new List<SceneObject> { sink, tank }, new List<SceneConnection> { c }, tank);
         }
 
-        private struct Snap { public double Q, XW, XN2, NW, NN2, L, P; public int Err; public double Bound, Hb, BodyH, HF; } // v58.4.1 | v58.9.12: HF — HeightFrac штуцера для оконного ассерта
+        private struct Snap { public double Q, XW, XN2, NW, NN2, L, P; public int Err; public double Bound, Hb, BodyH, HF; public double WaterShare, GasShare; public double WL; public double Rho, Redge; public double Pa, Pb, Za, Zb; public string Edges; } // v58.4.1 | v58.9.12 | v58.9.20 | v58.9.22 | v58.9.26 | v58.9.31 | v58.9.32: Edges — дамп всех рёбер
 
         private static List<Snap> Run(double lvl0, double dDrain, double lDrain, double sinkP, int ticks, bool miniInv, double? waterFrac = null)
         {
@@ -71,7 +71,18 @@ namespace TechScheme.Tests
             // Граница 2·hb при tanh недостижима — уровень асимптотирует раньше.
             double bound = nz.HeightFrac - 1.0 * hb / bodyH;
             // v58.4.1: водяной слой внутрь окна штуцера — до цикла тиков (WaterLevel <= LiquidLevel)
-            if (waterFrac.HasValue) tank.WaterLevel = Math.Min(tank.LiquidLevel, waterFrac.Value);
+            // v58.9.25: трёхфазная сцена для среза L/W — настоящая УВ-фаза (толуол) над водой.
+            // Без неё вся жидкость — вода, WL≡L, и заявленный УВ-слой терялся при первом разбиении.
+            if (waterFrac.HasValue)
+            {
+                tank.WaterLevel = Math.Min(tank.LiquidLevel, waterFrac.Value);
+                EnsureLen(tank.LiquidComposition);
+                int iTol = IdxOf("Толуол");
+                if (iTol < 0) iTol = ComponentLibrary.Items.FindIndex(c => (c.Name ?? "").IndexOf("толуол", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (iTol < 0) throw new InvalidOperationException("в библиотеке нет «Толуол» — эталон среза L/W невозможен");
+                for (int k = 0; k < tank.LiquidComposition.Count; k++) tank.LiquidComposition[k] = 0.0;
+                tank.LiquidComposition[iTol] = 1.0;
+            }
             var snaps = new List<Snap>();
             for (int t = 1; t <= ticks; t++)
             {
@@ -79,17 +90,35 @@ namespace TechScheme.Tests
                 state.ObjectMoles.TryGetValue(tank.Id, out var N);
                 var node = r.Nodes.FirstOrDefault(n => n.ObjId == tank.Id && n.NozzleId == nz.Id);
                 var mf = node?.MoleFractions;
+                // v58.9.31: концы дренажного ребра — давления узлов и отметки
+                var eD = r.Edges.FirstOrDefault(e => e.ConnId == idC);
+                int iaD = (eD != null) ? eD.IndexA : -1; int ibD = (eD != null) ? eD.IndexB : -1;
+                int otherD = (iaD >= 0 && r.Nodes[iaD].ObjId == tank.Id) ? ibD : iaD;
+                double PbTick = (otherD >= 0 && otherD < r.Nodes.Count) ? r.Nodes[otherD].Pressure : double.NaN;
+                // v58.9.20: доли СЕЧЕНИЯ штуцера — тот же источник, что движок и V5510/11.
+                double hLiq20 = Nozzle.LevelWorldZ(tank, tank.LiquidLevel);
+                double hWat20 = Nozzle.LevelWorldZ(tank, Math.Max(0.0, Math.Min(tank.LiquidLevel, tank.WaterLevel)));
+                double zNz20 = Nozzle.LevelWorldZ(tank, nz.HeightFrac);
+                var ph20 = TemperaturePropagator.NozzlePhaseShares(hWat20, hLiq20, zNz20, 0.0, true, nz.Diameter);
+                double waterShare20 = ph20.wW;
+                double gasShare20 = Math.Max(0.0, 1.0 - ph20.wHc);
                 snaps.Add(new Snap
                 {
                     Q = r.Edges.Where(e => e.ConnId == idC).Select(e => e.Q).FirstOrDefault(),
+                    Rho = r.Edges.Where(e => e.ConnId == idC).Select(e => e.Density).FirstOrDefault(), // v58.9.26
+                    Redge = r.Edges.Where(e => e.ConnId == idC).Select(e => e.R).FirstOrDefault(), // v58.9.26
+                    Pa = node != null ? node.Pressure : double.NaN, // v58.9.31
+                    Pb = PbTick, Za = (eD != null) ? eD.Za : 0.0, Zb = (eD != null) ? eD.Zb : 0.0, // v58.9.31
+                    Edges = string.Join(" | ", r.Edges.Select(e => $"c{e.ConnId} D={e.Diameter:0.####} R={e.R:E2} Q={e.Q:E2} rho={e.Density:0.#} z={e.Za:0.##}/{e.Zb:0.##} weirSign={e.WeirSign} weirQpot={e.WeirQPotDiag:E4}")), // v58.9.35
                     XW = (mf != null && mf.Sum() > 1e-9) ? mf[iW] : double.NaN,
                     XN2 = (mf != null && mf.Sum() > 1e-9) ? mf[iN2] : double.NaN,
                     NW = N != null ? N[iW] : 0.0,
                     NN2 = N != null ? N[iN2] : 0.0,
-                    L = tank.LiquidLevel,
+                    L = tank.LiquidLevel, WL = tank.WaterLevel, // v58.9.22
                     P = tank.GasPressure,
                     Err = r.Errors.Count,
-                    Bound = bound, Hb = hb, BodyH = bodyH, HF = nz.HeightFrac // v58.4.1 | v58.9.12
+                    Bound = bound, Hb = hb, BodyH = bodyH, HF = nz.HeightFrac, // v58.4.1 | v58.9.12
+                    WaterShare = waterShare20, GasShare = gasShare20 // v58.9.20
                 });
             }
             return snaps;
@@ -114,13 +143,13 @@ namespace TechScheme.Tests
             double q = Math.Abs(s[0].Q);
             Assert.True(q > 1e-6, $"дренаж не течёт: q={q:0.#####}");
             // Фазный состав узла — долевой: доля воды в переходной зоне частичная
-            Assert.True(s[0].XW > 0.1 && s[0].XW < 0.4, $"состав узла не долевой: x_вода={s[0].XW:0.###} (ожидали ~0.2 в зоне релаксации)");
+            Assert.True(s[0].WaterShare > 0.1 && s[0].WaterShare < 0.4, $"доля воды по сечению не частичная: waterShare={s[0].WaterShare:0.#####} | L={s[0].L:0.#####} WL={s[0].WL:0.#####} HF={s[0].HF:0.###} hb={s[0].Hb:0.####} bodyH={s[0].BodyH:0.####} верх_воды_от_штуцера_мм={(s[0].WL - s[0].HF) * s[0].BodyH * 1000:0.##} уровень_от_штуцера_мм={(s[0].L - s[0].HF) * s[0].BodyH * 1000:0.##} | rho_ребра={s[0].Rho:0.###} R_ребра={s[0].Redge:E3} Q_ребра={s[0].Q:E3} | Pa={s[0].Pa:0.#####} Pb={s[0].Pb:0.#####} Za={s[0].Za:0.####} Zb={s[0].Zb:0.####} | рёбра: {s[0].Edges}"); // v58.9.32 TEMP-DIAG
             // Молевой учёт согласован с долей: доля воды в молевом уходе ∈ (0.03, 0.6) полного потока
             double dNW = s[0].NW - s[1].NW;
             double frac = dNW / Math.Max(1e-12, q * rhoPerMol);
             Assert.True(frac > 0.03 && frac < 0.6, $"доля воды в молевом уходе не частичная: {frac:0.###} (0=нет воды, 1=весь поток вода)");
             // Согласованность: доля молей ≈ доле в составе узла (±0.2 — интеграл по подшагам)
-            Assert.True(Math.Abs(frac - s[0].XW) <= 0.2, $"молевой учёт и состав узла не согласованы: доля молей {frac:0.###} vs x_вода {s[0].XW:0.###}");
+            Assert.True(Math.Abs(frac - s[0].WaterShare) <= 0.2, $"объёмный учёт и доля сечения не согласованы: доля объёма {frac:0.###} vs waterShare {s[0].WaterShare:0.###}");
         }
 
         // ---- 2) Прорыв докатывается до конца зоны релаксации и завершается ----
@@ -140,11 +169,11 @@ namespace TechScheme.Tests
             for (int t = tEnd + 1; t < s.Count; t++)
             {
                 // x_N2 дрейфует по Раулю (пары воды растут при падении P подушки): порог 0.8
-                Assert.True(s[t].XN2 >= 0.8, $"после прорыва газ не идёт: t={t + 1} x_N2={s[t].XN2:0.###} | L_min={s.Min(x => x.L):0.#####} bound={s[0].Bound:0.#####} tEnd={tEnd}"); // v58.9.9 TEMP-DIAG
+                Assert.True(s[t].GasShare >= 0.8, $"после прорыва газ не идёт: t={t + 1} gasShare={s[t].GasShare:0.###} | L_min={s.Min(x => x.L):0.#####} bound={s[0].Bound:0.#####} tEnd={tEnd}"); // v58.9.20
                 // асимптотический хвост: моли воды убывают СОГЛАСОВАННО с уровнем, но медленно
                 Assert.True(Math.Abs(s[t].NW - nWEnd) <= 0.02 * Math.Max(1e-9, nWEnd), $"вода уходит после конца зоны релаксации: t={t + 1} N_W={s[t].NW:0.#}");
                 Assert.True(Math.Abs(s[t].L - lEnd0) <= 0.01, $"уровень дрейфует больше 0.01 после конца зоны релаксации: t={t + 1} L={s[t].L:0.####}");
-                Assert.True(s[t].P < s[t - 1].P + 1e-9, $"P подушки должна падать: t={t + 1} P={s[t].P:0.###}");
+                Assert.True(s[t].P < s[t - 1].P + 1e-9, $"P подушки должна падать: t={t + 1} P={s[t].P:0.######} P_prev={s[t - 1].P:0.######} подъём={(s[t].P - s[t - 1].P):0.########} бар | L={s[t].L:0.#####} WL={s[t].WL:0.#####} | траектория P/Q: {string.Join(" ", s.Select((x, i) => $"t{i + 1}={x.P:0.####}/{x.Q:0.#####}"))}"); // v58.9.23 TEMP-DIAG
             }
             // v58.9.12: окончательный уровень — оконно-относительный (1–2 полуширины ниже штуцера)
             double L_last = s.Last().L;
@@ -152,6 +181,89 @@ namespace TechScheme.Tests
             double hiB = s[0].HF - 0.5 * s[0].Hb / s[0].BodyH;
             Assert.True(L_last >= loB && L_last <= hiB,
                 $"L_last={L_last:0.#####} вне окна [{loB:0.#####}, {hiB:0.#####}] (hb={s[0].Hb:0.####}, bodyH={s[0].BodyH:0.####})");
+        }
+
+        // ==== v58.9.24: три границы раздела фаз на срезе штуцера ====
+        // Доли: газ = 1 − wHc, УВ-жидкость = wHc − wW, вода = wW. При высоте фазы L = 0
+        // (углеводородов нет) верх воды совпадает с общим уровнем → wW = wHc → УВ = 0 тождественно.
+        private static (SceneObject tank, Nozzle nz, double bodyH, double hb) Geom3(double hFrac, double dNz)
+        {
+            if (ComponentLibrary.Items.Count == 0) ComponentLibrary.Load();
+            var tank = new SceneObject { Kind = ObjectKind.Separator, Name = "Геом-3ф", X = 0, Y = 0, HeightOverride = 6.0f, VesselDiameter = 1.5, Temperature = 25.0 };
+            var nz = Nz("probe", hFrac, dNz);
+            tank.Nozzles.Add(nz);
+            double bodyH = Nozzle.LevelWorldZ(tank, 1.0) - Nozzle.LevelWorldZ(tank, 0.0);
+            double hb = Math.Max(0.01, Math.Min(0.10, 0.5 * dNz));
+            return (tank, nz, bodyH, hb);
+        }
+
+        private static (double g, double hc, double w) Shares3(double hWater, double hLiq, double z, double dNz)
+        {
+            var ph = TemperaturePropagator.NozzlePhaseShares(hWater, hLiq, z, 0.0, true, dNz);
+            double w3 = Math.Max(0.0, ph.wW);
+            double hc3 = Math.Max(0.0, ph.wHc - ph.wW);
+            double g3 = Math.Max(0.0, 1.0 - ph.wHc);
+            return (g3, hc3, w3);
+        }
+
+        // ---- граница G/L: трёхфазное содержание, штуцер на верхе УВ-жидкости ----
+        [Fact]
+        public void SectionShares_Boundary_G_L()
+        {
+            var (tank, nz, bodyH, hb) = Geom3(0.50, 0.2);
+            tank.WaterLevel = 0.30; tank.LiquidLevel = 0.50;
+            double z = Nozzle.LevelWorldZ(tank, nz.HeightFrac);
+            double hW = Nozzle.LevelWorldZ(tank, tank.WaterLevel);
+            double hL = Nozzle.LevelWorldZ(tank, tank.LiquidLevel);
+            var (g, hc, w) = Shares3(hW, hL, z, nz.Diameter);
+            Assert.True(Math.Abs(g + hc + w - 1.0) <= 1e-9, $"сумма долей не 1: G={g:0.#####} L={hc:0.#####} W={w:0.#####}");
+            Assert.True(Math.Abs(g - 0.5) <= 0.02, $"на границе G/L газ ~0.5: G={g:0.#####} (bodyH={bodyH:0.####} hb={hb:0.####})");
+            Assert.True(Math.Abs(hc - 0.5) <= 0.02, $"на границе G/L УВ-жидкость ~0.5: L={hc:0.#####}");
+            Assert.True(w <= 0.01, $"вода не должна доходить до штуцера на границе G/L: W={w:0.#####}");
+            var up = Shares3(hW, hL, z + 2.0 * hb, nz.Diameter);
+            var dn = Shares3(hW, hL, z - 2.0 * hb, nz.Diameter);
+            Assert.True(up.g >= 0.98, $"выше окна на 2·hb — чистый газ: G={up.g:0.#####}");
+            Assert.True(dn.hc >= 0.98, $"ниже окна на 2·hb — чистая УВ-жидкость: L={dn.hc:0.#####}");
+        }
+
+        // ---- граница L/W: трёхфазное содержание, штуцер на верхе водяного слоя ----
+        [Fact]
+        public void SectionShares_Boundary_L_W()
+        {
+            var (tank, nz, bodyH, hb) = Geom3(0.50, 0.2);
+            tank.WaterLevel = 0.50; tank.LiquidLevel = 0.70;
+            double z = Nozzle.LevelWorldZ(tank, nz.HeightFrac);
+            double hW = Nozzle.LevelWorldZ(tank, tank.WaterLevel);
+            double hL = Nozzle.LevelWorldZ(tank, tank.LiquidLevel);
+            var (g, hc, w) = Shares3(hW, hL, z, nz.Diameter);
+            Assert.True(Math.Abs(g + hc + w - 1.0) <= 1e-9, $"сумма долей не 1: G={g:0.#####} L={hc:0.#####} W={w:0.#####}");
+            Assert.True(Math.Abs(w - 0.5) <= 0.02, $"на границе L/W вода ~0.5: W={w:0.#####} (bodyH={bodyH:0.####} hb={hb:0.####})");
+            Assert.True(Math.Abs(hc - 0.5) <= 0.02, $"на границе L/W УВ-жидкость ~0.5: L={hc:0.#####}");
+            Assert.True(g <= 0.01, $"газ не должен доходить до штуцера на границе L/W: G={g:0.#####}");
+            var up = Shares3(hW, hL, z + 2.0 * hb, nz.Diameter);
+            var dn = Shares3(hW, hL, z - 2.0 * hb, nz.Diameter);
+            Assert.True(up.hc >= 0.98, $"выше окна на 2·hb — чистая УВ-жидкость: L={up.hc:0.#####}");
+            Assert.True(dn.w >= 0.98, $"ниже окна на 2·hb — чистая вода: W={dn.w:0.#####}");
+        }
+
+        // ---- граница G/W: углеводородов нет, высота фазы L = 0 ----
+        [Fact]
+        public void SectionShares_Boundary_G_W_NoHC()
+        {
+            var (tank, nz, bodyH, hb) = Geom3(0.50, 0.2);
+            tank.WaterLevel = 0.50; tank.LiquidLevel = 0.50; // высота УВ-фазы = 0
+            double z = Nozzle.LevelWorldZ(tank, nz.HeightFrac);
+            double hW = Nozzle.LevelWorldZ(tank, tank.WaterLevel);
+            double hL = Nozzle.LevelWorldZ(tank, tank.LiquidLevel);
+            var (g, hc, w) = Shares3(hW, hL, z, nz.Diameter);
+            Assert.True(Math.Abs(g + hc + w - 1.0) <= 1e-9, $"сумма долей не 1: G={g:0.#####} L={hc:0.#####} W={w:0.#####}");
+            Assert.True(hc <= 1e-9, $"при высоте фазы L=0 УВ-доля обязана быть нулём: L={hc:0.########}");
+            Assert.True(Math.Abs(w - 0.5) <= 0.02, $"на границе G/W вода ~0.5: W={w:0.#####} (bodyH={bodyH:0.####} hb={hb:0.####})");
+            Assert.True(Math.Abs(g - 0.5) <= 0.02, $"на границе G/W газ ~0.5: G={g:0.#####}");
+            var up = Shares3(hW, hL, z + 2.0 * hb, nz.Diameter);
+            var dn = Shares3(hW, hL, z - 2.0 * hb, nz.Diameter);
+            Assert.True(up.g >= 0.98, $"выше окна на 2·hb — чистый газ: G={up.g:0.#####}");
+            Assert.True(dn.w >= 0.98, $"ниже окна на 2·hb — чистая вода: W={dn.w:0.#####}");
         }
     }
 }

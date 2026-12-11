@@ -1090,6 +1090,7 @@ namespace TechScheme
                 if (res.Errors.Count > 0) return res;
                 state.CachedSpec = spec; state.CachedFingerprint = fp; state.HxSkippedCache = res.HxSkipped;
                 dynTick = NetworkDynState.From(spec); state.CachedDyn = dynTick; // v65 (этап 3)
+                RefreshDynamicBoundaryConditions(spec, objects, settings, connections, dynTick); // v58.9.30 (Д1): пересчёт R/rho до решателя и на первом тике
             }
 
             // v84 (КП2.1-В2): снимок масс ёмкостей ДО шага — критерий равновесия меряет изменение за тик.
@@ -2538,6 +2539,12 @@ namespace TechScheme
                     // Цепь «избыток→pot→гейт→WeirQ→книга» замыкается в первом же тике полноты.
                     double hExcW38 = Math.Max(0.0, Nozzle.LevelWorldZ(oW38, Math.Max(0.0, Math.Min(1.0, oW38.LiquidLevel))) - zTopW38)
                                      + (state.OverflowHeadM.TryGetValue(oW38.Id, out var hh38) ? hh38 : 0.0);
+                    // v58.9.36 (Д1): водослив — только у КРОМКИ КОРПУСА. Штуцер в стенке
+                    // не кромка перелива: напор над ним уже в давлении узла, водосливный
+                    // член списывал его второй раз (кромка pi*D против устья D_шт, в 94 раза).
+                    double zRim36 = Nozzle.LevelWorldZ(oW38, 1.0);
+                    double bodyH36 = Math.Max(1e-6, zRim36 - Nozzle.LevelWorldZ(oW38, 0.0));
+                    if (zTopW38 < zRim36 - 0.05 * bodyH36) continue;
                     if (hExcW38 <= 1e-6) continue;
                     if (hExcW38 > 0.5)
                     {

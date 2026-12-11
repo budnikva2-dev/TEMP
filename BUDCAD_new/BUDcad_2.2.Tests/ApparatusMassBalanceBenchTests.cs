@@ -522,6 +522,7 @@ namespace TechScheme.Tests
                             if (rhoG > 1e-9) denC += xCorrG * mg / rhoG;
                             double rhoCorr = (denC > 1e-300) ? numC / denC : double.NaN;
                             double ratioCorr = (rhoCorr > 1e-12) ? rhoEdge / rhoCorr : double.NaN;
+                            if (t >= 4985 && t <= 5040) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "B1_rho_vs_bal.txt"), $"t={t} balW={balW:0.########} balG={balG:0.########} GwOut={GwOut:0.######} GgOut={GgOut:0.######} rhoEdge={rhoEdge:0.###} rhoCorr={rhoCorr:0.###} ratioCorr={ratioCorr:0.######}\n"); } catch { } } // v58.9.43 TEMP-DIAG
 
                             if (!double.IsNaN(ratioCorr) && ratioCorr > 0.0)
                             {
@@ -795,9 +796,9 @@ namespace TechScheme.Tests
                 }
                 /// <summary>Compact one-line form for the assertion message.</summary>
                 public string Compact() =>
-                    "med=" + Median.ToString("0.#####", Inv) +
-                    " avg=" + Mean.ToString("0.#####", Inv) +
-                    " max=" + Max.ToString("0.#####", Inv) +
+                    "med=" + Median.ToString("0.########", Inv) +
+                    " avg=" + Mean.ToString("0.########", Inv) +
+                    " max=" + Max.ToString("0.########", Inv) +
                     " @" + MaxTick.ToString(Inv) +
                     " >1e-3:" + Above1e3.ToString(Inv) +
                     " >1e-6:" + Above1e6.ToString(Inv);
