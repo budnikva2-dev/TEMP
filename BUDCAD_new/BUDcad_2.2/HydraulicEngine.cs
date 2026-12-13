@@ -892,6 +892,14 @@ namespace TechScheme
         public static double BuildMsTotal;
         public static void ResetBuildStats() { NetworkBuilds = 0; BuildMsTotal = 0.0; }
 
+        // v58.9.130: релаксация показания датчика, первый порядок по ВРЕМЕНИ.
+        // alpha = 1 - exp(-dt/tau) — физическое время не зависит от шага.
+        public static double RelaxSensorValue(double prev, double raw, double dt, double tau)
+        {
+            if (double.IsNaN(prev) || tau <= 0.0 || dt <= 0.0) return raw;
+            return prev + (raw - prev) * (1.0 - Math.Exp(-dt / tau));
+        }
+
         public static double CalculateDensity(double[] moleFractions, double tC, double pBar, bool? usePR = null)
         {
             if (double.IsNaN(tC)) tC = 20.0; if (double.IsNaN(pBar) || pBar <= 0) pBar = 1.0;

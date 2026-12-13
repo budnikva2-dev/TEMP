@@ -99,6 +99,7 @@ namespace TechScheme
         // Состояние симуляции сохраняется — иначе давление газа и релаксация сбрасываются (ревью п.3.3)
         public double? GasPressure { get; set; }
         public double? RelaxedValue { get; set; }
+        public double? SensorTauSeconds { get; set; }   // v58.9.130
         public int SensorType { get; set; }
         public List<double> SensorHistory { get; set; }
         // v25: алармы датчика (null = граница отключена)

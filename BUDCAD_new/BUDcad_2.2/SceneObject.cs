@@ -88,6 +88,10 @@ namespace TechScheme
         public int SensorPipeConnId { get; set; } = 0;
         public double SensorPipeT { get; set; } = 0.5;
         public double RelaxedValue { get; set; } = double.NaN;
+        // v58.9.130: постоянная времени релаксации датчика, с.
+        // 5.485 воспроизводит прежний фильтр (alpha=1/6 на тик) при шаге 1 с.
+        // 0 = фильтр выключен, показания сырые.
+        public double SensorTauSeconds { get; set; } = 5.485;
 
         // === v25: алармы датчика =================================================
         /// <summary>Нижняя граница аларма (NaN — отключена). Значение НИЖЕ границы → авария.</summary>

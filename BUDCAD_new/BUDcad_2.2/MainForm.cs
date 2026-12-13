@@ -19,7 +19,7 @@ namespace TechScheme
         /// <summary>Единая метка версии для палитры сайдбара и формы активации (З149):
         /// версия поднимается правкой владельца, дата фиксирована. Значение AppVersion
         /// (журнал/Справка) не используется — метки больше не расходятся.</summary>
-        public const string AppVersionStamp = "v58.9.129 от 14.12.2026";
+        public const string AppVersionStamp = "v58.9.130 от 14.12.2026";
         public const string AppVersion = "2.3.0-w49"; // w35: анти-OOM защита рендера: корень «висит/улетела» — OutOfMemoryException в DrawSelection КАЖДЫЙ кадр (GDI+ на NaN/Inf в координатах/радиусе выделенного объекта или вида). Сан-чеки: DrawSelection, DrawObject, Unproject (маркер NaN при вырожденном виде), ZoomAt (отклонение зума), StepZoomAnimation (пан не уводится), кламп координат новых объектов ±2000 м; журнал «ЗАЩИТА РЕНДЕРА» 1/с // w34: фит считает масштаб по экранному вертикальному габариту (в 3D вертикаль сжата в 0,5 — раньше схема занимала полканвы «масштаб улетел»); телеметрия FIT с фактической паной и размером канвы; журнал VIEW всех изменений вида (Restore/Reset/ZoomAt/RotateAround) — источник любого «улёта» виден в log.txt // w33: фит при загрузке отложен до первого кадра с реальным размером канвы (уход «масштаб улетел» при автозагрузке на старте) + телеметрия FIT в log.txt; мини-карта в ориентации канвы (поворот на yaw, top — без) // w32: сетка Light приглушена (alpha 55/72); минор отключён в обоих видах — единая частота клеток; мини-карта: вьюпорт-полигон обрезан клипом (уход «поле расползается по канве»); превью плиток в 3D-виде (уход «сплющенных эллипсов» в палитре) // w31: FitAllObjects по МИРОВОМУ bbox (гарантия «схема в кадре» при любом yaw — уходит «камера бесконечно отдалилась»), fit ВСЕГДА при загрузке, в 3D сетка без минора и с дальностью x3 (убрана «ткань» у горизонта) // w30: кэш градиентов убран совсем (новая кисть на вызов, как в 2.1) — исключение set_WrapMode исключено конструктивно; плотность сетки: минор только при клетке >= 6 px, major прореживание при < 2 px // w29: та же болезнь на градиентных кистях — using в DrawEjector и диспоз при переполнении кэша градиентов убраны; «Parameter is not valid» на set_WrapMode исчезает // w28: КОРЕНЬ «Parameter is not valid» — перья ThemeManager-кэша диспозировались через using (сетка/оси/линейка/поток); шторм перерисовок при ShowGrid=true и был «зависанием 120 с» // w27: LOG_miss и log.txt в корне рядом с exe; замер времени загрузки; лог факта настроек отображения // w26: перерисовка после настроек отображения восстановлена (склейка №3), сетка Light заметная, телеметрия загрузки в log.txt // w25: исключение рендера печатается в лог формы (диагностика «нет сетки/зависло») // w24: КОРЕНЬ «белого листа» — Controls.Add(_canvas) был закомментирован слиянием строк (канва не добавлялась на форму); превью плиток без выносок («тите симу» = «запустите симуляцию» из выноски) // w23: FitAllObjects (белый лист при загрузке старых сохранений — вид подгоняется под сцену), меню «Подогнать под схему», версия в сайдбаре прижата вниз // w22: счётчики после загрузки, страховка рендера, плитки 78x96, мастер-код в любом поле // w22: правки по скрину владельца 21:31 — счётчики после загрузки, страховка вида/рендера, плитки 78x96, превью без текста, мастер-код в любом поле // w21: подпись «Расч. терминал» в выноске/имени (замечание Димы 11:12) // w21: подпись «Расч. терминал» в выноске/имени (замечание Димы 11:12) // w20: P0 — анти-разнос (кламп Q), пауза со стоп-кадром // w19: трекер активности (поминутно, пуш 5 мин, оцифрованные категории) // w18: f8+124+127 — фаза штюцера в выноске («фаза: газ» при штюцере над уровнем); демпфер застойного насоса (P всаса = источник); ζ горелки FurnaceConfig.FuelNozzleZeta (R += LocalResistanceToR, поле в редакторе печи); кламп воздуха по потребности сгорания (λ=1,2)
 
         // v49 (оформление п.7): какой проект открыт — в заголовке окна
@@ -54,6 +54,7 @@ namespace TechScheme
         private ToolStripStatusLabel _statusAlarms;
         private ToolStripMenuItem _simMenuItem;
         private Label _simLabel;
+        private double _lastSensorTime130 = double.NaN; // v58.9.130: время прошлого тика для шага релаксации датчика
         private Button _pauseButton; // w20: пауза симуляции (стоп-кадр)
         private bool _simPaused;     // w20: флаг паузы
         private bool _simRunning;
@@ -775,6 +776,7 @@ private void Log(string message)
             }
 
             SessionLog.ResetSteadyState(); // v53 (аудит 3.3): дельты стационарки — от НОВОГО сценария, не от предыдущего
+            _lastSensorTime130 = double.NaN; // v58.9.130: новый сценарий — шаг не накоплен
             foreach (var o in _canvas.Objects.Where(x => x.Kind == ObjectKind.Sensor))
             {
                 o.SensorHistory.Clear();
@@ -953,7 +955,13 @@ private void Log(string message)
                         MessageBox.Show(this, "Симуляция остановлена по ошибке валидации:\n• " + TranslateHydraulicMessage(result.Errors[0]), AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
-                    UpdateSensorHistories();
+                    // v58.9.130: фактический шаг тика — разность накопленного времени симуляции.
+                    // Первый тик после сброса — номинальный шаг профиля.
+                    double dt130 = double.IsNaN(_lastSensorTime130)
+                        ? SimTickProfile.DefaultTickSeconds
+                        : Math.Max(1e-6, applied.StateTime - _lastSensorTime130);
+                    _lastSensorTime130 = applied.StateTime;
+                    UpdateSensorHistories(dt130);
                     if (_inspectorHost != null && _inspectorHost.Visible) _inspector.RefreshValues(); // P4: live-значения
                     LogDedup(result.Warnings.Take(2).Select(x => "СИМУЛЯЦИЯ: " + TranslateHydraulicMessage(x)));
                     SessionLog.OnTick(result, applied.StateTime); // v42: избирательная печать тика
@@ -1069,7 +1077,7 @@ private void Log(string message)
             }
         }
 
-        private void UpdateSensorHistories()
+        private void UpdateSensorHistories(double dt130)
         {
             if (_canvas.HydraulicResult == null) return;
             foreach (var o in _canvas.Objects.Where(x => x.Kind == ObjectKind.Sensor))
@@ -1089,11 +1097,9 @@ private void Log(string message)
                 if (o.SensorType == SensorType.Flow) rawVal = Math.Max(0.0, Math.Min(100000.0, rawVal));
                 if (o.SensorType == SensorType.Density) rawVal = Math.Max(0.1, Math.Min(3000.0, rawVal));
 
-                // 3. Применяем формулу релаксации (без Rate Limit)
-                if (double.IsNaN(o.RelaxedValue))
-                    o.RelaxedValue = rawVal;
-                else
-                    o.RelaxedValue = (o.RelaxedValue + rawVal * 0.2) / 1.2;
+                // v58.9.130: единый фильтр по времени, tau задаётся на датчике.
+                o.RelaxedValue = HydraulicEngine.RelaxSensorValue(
+                    o.RelaxedValue, rawVal, dt130, o.SensorTauSeconds);
 
                 o.SensorHistory.Add(o.RelaxedValue);
                 if (o.SensorHistory.Count > 200) o.SensorHistory.RemoveAt(0);
@@ -1691,6 +1697,7 @@ private void Log(string message)
         {
             if (_canvas.HydraulicResult == null && FlashResults.Count == 0) return;
             _canvas.HydraulicResult = null; FlashResults.Clear();
+            _lastSensorTime130 = double.NaN; // v58.9.130: результаты сброшены — шаг не накоплен
 
             foreach (var o in _canvas.Objects.Where(x => x.Kind == ObjectKind.Sensor))
             {
@@ -1922,6 +1929,7 @@ private void Log(string message)
                     HcLevel = o.HcLevel,
                     GasPressure = double.IsNaN(o.GasPressure) ? (double?)null : o.GasPressure,
                     RelaxedValue = double.IsNaN(o.RelaxedValue) ? (double?)null : o.RelaxedValue,
+                SensorTauSeconds = o.SensorTauSeconds,
                     SensorType = (int)o.SensorType,
                     SensorHistory = new List<double>(o.SensorHistory),
                     // v25: алармы (NaN → null — граница отключена)
@@ -2143,6 +2151,7 @@ private void Log(string message)
                         HcLevel = od.HcLevel,
                         GasPressure = od.GasPressure ?? 1.0,
                         RelaxedValue = od.RelaxedValue ?? double.NaN,
+                SensorTauSeconds = od.SensorTauSeconds ?? 5.485,
                         SensorType = (SensorType)od.SensorType,
                         SensorHistory = od.SensorHistory ?? new List<double>(),
                         // v25: алармы
