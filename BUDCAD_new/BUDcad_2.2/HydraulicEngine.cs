@@ -2453,8 +2453,14 @@ namespace TechScheme
                 if (po.Kind == ObjectKind.Compressor)
                 {
                     var nzIn74 = po.Nozzles.FirstOrDefault(n => n != null && n.Role == NozzleRole.PumpIn);
+                    // v58.9.129 (П9е): резолв по id ИЛИ по имени порта — как в сборке сети
+                    // (:2263-2264). Иначе загруженный проект с несовпавшим именем порта
+                    // (MainForm:2260-2264 молча оставляет id=0) даёт SuctionBeta=NaN,
+                    // и запрет жидкости через компрессор не срабатывает.
                     var cIn74 = (nzIn74 != null)
-                        ? connections.FirstOrDefault(c => c != null && c.ToId == po.Id && c.ToNozzleId == nzIn74.Id)
+                        ? (connections.FirstOrDefault(c => c != null && c.ToId == po.Id && c.ToNozzleId == nzIn74.Id)
+                           ?? connections.FirstOrDefault(c => c != null && c.ToId == po.Id
+                                && !string.IsNullOrEmpty(c.ToPort) && c.ToPort == nzIn74.Name))
                         : connections.FirstOrDefault(c => c != null && c.ToId == po.Id);
                     SceneObject src74 = (cIn74 != null) ? objects.FirstOrDefault(x => x != null && x.Id == cIn74.FromId) : null;
                     if (src74 != null && src74.Composition != null && src74.Composition.Sum() > 1e-9)

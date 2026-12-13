@@ -131,6 +131,7 @@
     <Compile Include="MassBalanceInvariantTests.cs" /> <!-- v58.9.46: инварианты материального баланса (П1ж, П5е) -->
     <Compile Include="TrappedHxPressureP6aTests.cs" /> <!-- ПРАВКА 90 (П6а): защемлённое давление сторон ТО -->
     <Compile Include="EjectorP8Tests.cs" /> <!-- ПРАВКА 90 (П8б/в): пускатель/знак/K=0.2/противодавление -->
+    <Compile Include="P9ePortNameResolveTests.cs" /> <!-- ПРАВКА 91 (v58.9.129): резолв линии всаса по id ИЛИ имени порта -->
     <Compile Include="HxFillInertiaP6bTests.cs" /> <!-- ПРАВКА 90 (П6б): инерция наполнения ТО -->
     <Compile Include="HeatLossSetFlagBlock6Tests.cs" /> <!-- ПРАВКА 90 (Блок 6): признак «задано явно» HeatLossCoeff -->
     <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->

@@ -97,7 +97,7 @@ namespace TechScheme
             // версия поднимается правкой владельца, дата фиксирована (правило владельца).
             var lblVersion = new Label
             {
-                Text = "v58.9.128 от 14.12.2026",
+                Text = "v58.9.129 от 14.12.2026",
                 Font = new Font("Segoe UI", 9f, FontStyle.Regular),
                 ForeColor = TextColorGray,
                 AutoSize = true,
