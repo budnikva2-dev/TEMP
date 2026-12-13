@@ -128,6 +128,7 @@
     <Compile Include="TankStationInvariantTests.cs" /><!-- v58.8.3 -->
     <Compile Include="NozzleWindowBenchTests.cs" /> <!-- v58.9.1: стенд окна штуцера (Category=Bench) -->
     <Compile Include="ApparatusMassBalanceBenchTests.cs" /> <!-- BUDcad 2.3: стенд массового баланса аппарата (Category=Bench) -->
+    <Compile Include="MassBalanceInvariantTests.cs" /> <!-- v58.9.46: инварианты материального баланса (П1ж, П5е) -->
     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
     <Compile Include="R57KlicheImportTests.cs" /> <!-- R57 (ТЗ сверка 1): импорт клешё на реконструированном xlsx заказчика --> <!-- R57 (ТЗ Блок 2): ядро V1 (идентичность) + Undo/Redo + буфер обмена --> <!-- R57 (ТЗ Блок 2): эталоны ТО CP≠, метрика дисбаланса, перелив, инерция ТО --> <!-- r55 (TASK_17): вода через ТО — водяной слой с первого тика -->
   </ItemGroup>

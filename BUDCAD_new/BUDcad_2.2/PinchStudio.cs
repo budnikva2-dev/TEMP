@@ -829,6 +829,8 @@ namespace TechScheme
                 using (var pen = new Pen(HotColor, 2.6f)) g.DrawLines(pen, pts.ToArray());
                 foreach (var p in pts)
                     using (var br = new SolidBrush(HotColor)) g.FillEllipse(br, p.X - 2.5f, p.Y - 2.5f, 5, 5);
+                // v58.9.71 (Дима Оформление-1): направление потоков — горячая кривая читается сверху вниз (охлаждение)
+                DrawCurveArrows(g, pts, HotColor);
             }
 
             // Холодная композитная кривая (с выравниванием по пинчу)
@@ -840,6 +842,11 @@ namespace TechScheme
                 using (var pen = new Pen(ColdColor, 2.6f)) g.DrawLines(pen, pts.ToArray());
                 foreach (var p in pts)
                     using (var br = new SolidBrush(ColdColor)) g.FillEllipse(br, p.X - 2.5f, p.Y - 2.5f, 5, 5);
+                // v58.9.71 (Дима Оформление-1): направление потоков — холодная кривая читается снизу вверх (нагрев).
+                // Точки хранятся по возрастанию T, поэтому рисуем стрелки по обратному порядку сегментов.
+                var reversed = new List<PointF>(pts);
+                reversed.Reverse();
+                DrawCurveArrows(g, reversed, ColdColor);
             }
 
             // Пинч: сдвинутые оси — одна линия; фактические — две (пинч гор / пинч хол)
@@ -874,10 +881,73 @@ namespace TechScheme
             using (var f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
             {
                 using (var pen = new Pen(HotColor, 3f)) { g.DrawLine(pen, area.Left + 8, area.Top + 10, area.Left + 34, area.Top + 10); }
-                g.DrawString("горячая", f, new SolidBrush(HotColor), area.Left + 40, area.Top + 3);
+                // v58.9.71 (Дима Оформление-1): в легенде указано направление каждой кривой — словами,
+                // чтобы ось Y не инвертировать (низкие T остаются внизу, высокие вверху).
+                g.DrawString("горячая ↓ охлаждается (сверху вниз)", f, new SolidBrush(HotColor), area.Left + 40, area.Top + 3);
                 using (var pen = new Pen(ColdColor, 3f)) { g.DrawLine(pen, area.Left + 8, area.Top + 28, area.Left + 34, area.Top + 28); }
-                g.DrawString("холодная", f, new SolidBrush(ColdColor), area.Left + 40, area.Top + 21);
+                g.DrawString("холодная ↑ нагревается (снизу вверх)", f, new SolidBrush(ColdColor), area.Left + 40, area.Top + 21);
             }
+        }
+
+        /// <summary>
+        /// v58.9.71 (Дима Оформление-1): рисует стрелки направления вдоль ломаной композитной кривой.
+        /// Нужен, чтобы направление движения потока читалось без инверсии оси Y (низкие T остаются внизу).
+        /// Порядок точек задаёт направление: горячая передаётся по возрастанию T (сверху вниз),
+        /// холодная — в обратном порядке (снизу вверх).
+        /// </summary>
+        /// <param name="g">Контекст отрисовки панели графика.</param>
+        /// <param name="pts">Точки ломаной в порядке отрисовки стрелок; должно быть не менее двух.</param>
+        /// <param name="color">Цвет стрелки — совпадает с цветом соответствующей кривой.</param>
+        private static void DrawCurveArrows(Graphics g, List<PointF> pts, Color color)
+        {
+            if (pts == null || pts.Count < 2) return;
+            // Три стрелки на равных долях длины ломаной — достаточно для чтения направления на любой форме кривой.
+            double[] fractions = { 0.2, 0.5, 0.8 };
+            foreach (var frac in fractions)
+            {
+                double target = TotalLength(pts) * frac;
+                PointF from = pts[0], to = pts[pts.Count - 1];
+                double acc = 0;
+                for (int i = 0; i < pts.Count - 1; i++)
+                {
+                    double seg = Distance(pts[i], pts[i + 1]);
+                    if (seg <= 0) continue;
+                    if (acc + seg >= target)
+                    {
+                        // Стрелку центрируем по точке разреза, чтобы она не вылезала на соседние сегменты.
+                        double t = (target - acc) / seg;
+                        const double halfSpan = 0.15; // доля сегмента в каждую сторону от центра стрелки
+                        double lo = Math.Max(0, t - halfSpan), hi = Math.Min(1, t + halfSpan);
+                        from = Lerp(pts[i], pts[i + 1], lo);
+                        to = Lerp(pts[i], pts[i + 1], hi);
+                        break;
+                    }
+                    acc += seg;
+                }
+                using (var pen = new Pen(color, 2.2f) { EndCap = LineCap.ArrowAnchor })
+                    g.DrawLine(pen, from, to);
+            }
+        }
+
+        /// <summary>Длина ломаной в пикселях — база для равномерной расстановки стрелок.</summary>
+        private static double TotalLength(List<PointF> pts)
+        {
+            double sum = 0;
+            for (int i = 0; i < pts.Count - 1; i++) sum += Distance(pts[i], pts[i + 1]);
+            return sum;
+        }
+
+        /// <summary>Расстояние между двумя точками в пикселях.</summary>
+        private static double Distance(PointF a, PointF b)
+        {
+            double dx = a.X - b.X, dy = a.Y - b.Y;
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>Линейная интерполяция точки на сегменте; t = 0 — начало, t = 1 — конец.</summary>
+        private static PointF Lerp(PointF a, PointF b, double t)
+        {
+            return new PointF((float)(a.X + (b.X - a.X) * t), (float)(a.Y + (b.Y - a.Y) * t));
         }
 
         /// <summary>

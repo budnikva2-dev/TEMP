@@ -61,6 +61,11 @@ namespace TechScheme
         public double PumpMinHeadPct = 1.0;
         // v55.7 (реестр п.23): NPSH — опция кривой требуемого подпора NPSHr(Q) = Base + K·Q² (м, Q в м³/ч).
         // Доступный подпор NPSHa = (p_всаса − Psat)/(ρ·g), м. NPSHa < NPSHr — подача гасится фактором NPSHa/NPSHr.
+        // v58.9.74 (Дима П9е): газовая машина и фаза среды на всасе.
+        // GasMachine — компрессор/эжектор; SuctionBeta — доля пара на всасе
+        // по штатному flash (K = Psat(T)/P). NaN — фаза неизвестна, запрет не applies.
+        public bool GasMachine;
+        public double SuctionBeta = double.NaN;
         public bool PumpNpshtEnabled;
         public double PumpNpshtBaseM = 2.0;
         public double PumpNpshtCurveK = 0.05;
@@ -245,6 +250,12 @@ namespace TechScheme
         // R38 (В.3): решённая доля водослива со знаком (наружу из ёмкости) и значение гейта
         // приёмника (0..1) — книга перелива и Э15 читают оба.
         public double WeirQ; public double WeirGate; public int WeirSign;
+        // v58.9.88: интеграл фактического переноса за тик — ОТДЕЛЬНО от транспортных
+        // Q/Density/MoleFractions. Транспортные поля питают смешение состава ниже
+        // по потоку; их подмена меняла давление подушки в хвосте дренажа.
+        // TickVol — вытесненный объём за тик, м3; TickMass — списанная масса, кг/компонент.
+        public double TickVol;
+        public double[] TickMass;
     }
 
     public class HxResult
@@ -279,6 +290,13 @@ namespace TechScheme
         public bool IsStale;
         public double SolveMs; // v45: время решения — для Log_miss
         public Dictionary<int, HxResult> HxResults = new Dictionary<int, HxResult>(); public Dictionary<int, string> HxSkipped = new Dictionary<int, string>();
+        // v58.9.87: интеграл фактического переноса за тик по индексу ребра.
+        // Заполняется в подшагах ёмкости ПОСЛЕ всех урезаний, публикуется в конце
+        // Propagate. Результат создаётся заново каждый тик — обнуление не нужно.
+        // v58.9.99: diagnostics — total moles clipped by Math.Max(0, nNew) per tick across all capacities
+        public double ClippedMolesTotal;
+        public Dictionary<int, double> TickTransferVol = new Dictionary<int, double>();
+        public Dictionary<int, double[]> TickTransferMass = new Dictionary<int, double[]>();
         public Dictionary<int, FurnaceCalcResult> FurnaceResults = new Dictionary<int, FurnaceCalcResult>();
 
         // v36: словари-кэш вместо O(N)-поиска — FindNode/FindEdge дергаются многократно
@@ -376,7 +394,11 @@ namespace TechScheme
         /// статика остаётся только как дефолт вне тика (UI-вызовы) — основа будущей
         /// многопоточности без гонок мутации глобального флага.</summary>
         public bool UsePR = false;
-        public bool AddNoise = true;
+        // v58.9.104 (С-1, В-6): состояние детерминировано по умолчанию.
+        // Шум в состоянии возбуждает ложную динамику (дрейф 0.2…0.45 %,
+        // 238…269 смен знака за 400 тиков; немонотонность нагрева 0.01 К).
+        // Живость приборов возвращается шумом в ОТОБРАЖЕНИИ, не в интеграторе.
+        public bool AddNoise = false;
         public double NoiseAmplitude = 0.005;
 
         /// <summary>v71 (реестр п.30, C4): тепловая ИНЕРЦИЯ стенок ёмкостей — опция,
@@ -646,6 +668,7 @@ namespace TechScheme
                 double conv;
                 double pBar = double.IsNaN(node.Pressure) ? 1.0 : node.Pressure;
                 double tC = double.IsNaN(node.Temperature) ? 20.0 : node.Temperature;
+                if (rx.RatePerHour > 0) continue; // v58.9.92: реакции со скоростью 1/ч считаются мольным путём, долевой их не трогает
                 if (!ExpressionCompiler.TryEvaluate(rx.Equation, flowM3h, pBar, tC, node.MoleFractions, out conv))
                     conv = ExpressionCompiler.EvaluateCompat(rx.Equation, flowM3h, pBar, tC, node.MoleFractions);
                 conv = Math.Max(0, Math.Min(rx.XMax, conv));
@@ -736,6 +759,7 @@ namespace TechScheme
                 // изотермическое поведение (совместимость со старыми проектами).
                 foreach (var rx in reactor.Reactions)
                 {
+                    if (rx.RatePerHour > 0) continue; // v58.9.90: реакции со скоростью в 1/ч обрабатываются отдельно после цикла
                     if (rx.FromIndex < 0 || rx.FromIndex >= maxC || rx.ToIndex < 0 || rx.ToIndex >= maxC) continue;
                     double nFrom = (rx.FromIndex < N.Length) ? Math.Max(0.0, N[rx.FromIndex]) : 0.0;
                     if (nFrom <= 1e-12) continue;
@@ -806,6 +830,21 @@ namespace TechScheme
                         }
                     }
                 }
+            }
+
+            // v58.9.90: реакции со скоростью RatePerHour [1/ч] — один раз за тик, не по подшагам.
+            // X_шаг = 1 - exp(-k · dtSec / 3600) — конверсия пропорциональна времени, не числу тиков.
+            foreach (var rx in reactor.Reactions)
+            {
+                if (rx.RatePerHour <= 0) continue;
+                if (rx.FromIndex < 0 || rx.FromIndex >= maxC || rx.ToIndex < 0 || rx.ToIndex >= maxC) continue;
+                double nFrom90 = (rx.FromIndex < N.Length) ? Math.Max(0.0, N[rx.FromIndex]) : 0.0;
+                if (nFrom90 <= 1e-12) continue;
+                double frac90 = 1.0 - Math.Exp(-rx.RatePerHour * dtSec / 3600.0);
+                double ext90 = nFrom90 * frac90;
+                N[rx.FromIndex] = Math.Max(0.0, N[rx.FromIndex] - ext90);
+                N[rx.ToIndex] = Math.Max(0.0, N[rx.ToIndex] + ext90 * (rx.NuTo / Math.Max(1e-9, rx.NuFrom)));
+                if (rx.DHr != 0.0) tC += rx.DHr * ext90 / Math.Max(1e-9, mKgCell * cpMassKJ);
             }
 
             // Защита от отрицательных молей — всегда, независимо от теплового эффекта
@@ -2083,6 +2122,25 @@ namespace TechScheme
                 string kAct = nAct != null ? $"{ej.Id}:n{nAct.Id}" : null;
                 string kSuc = nSuc != null ? $"{ej.Id}:n{nSuc.Id}" : null;
                 string kOut = nOut != null ? $"{ej.Id}:n{nOut.Id}" : null;
+                // v58.9.76 (Дима П8г): фаза среды на всасе эжектора — штатный flash.
+                // Эжектор не перекачивает жидкость; порог Beta > 0.5 = газ, как в коде.
+                double ejSucBeta76 = double.NaN;
+                if (nSuc != null)
+                {
+                    var cSuc76 = connections.FirstOrDefault(c => c != null && c.ToId == ej.Id && c.ToNozzleId == nSuc.Id);
+                    SceneObject srcSuc76 = (cSuc76 != null) ? objects.FirstOrDefault(x => x != null && x.Id == cSuc76.FromId) : null;
+                    if (srcSuc76 != null && srcSuc76.Composition != null && srcSuc76.Composition.Sum() > 1e-9)
+                    {
+                        double t76 = double.IsNaN(srcSuc76.Temperature) ? 20.0 : srcSuc76.Temperature;
+                        double[] x76 = srcSuc76.Composition.ToArray();
+                        double s76 = x76.Sum();
+                        for (int i = 0; i < x76.Length; i++) x76[i] /= s76;
+                        double p76 = !double.IsNaN(srcSuc76.Pressure) ? srcSuc76.Pressure
+                            : (!double.IsNaN(srcSuc76.GasPressure) ? srcSuc76.GasPressure : 0.0);
+                        var fl76 = FlashEngine.FlashFor(x76, Math.Max(0.001, p76) + 1.01325, t76);
+                        if (fl76 != null && !double.IsNaN(fl76.Beta)) ejSucBeta76 = fl76.Beta;
+                    }
+                }
                 if (kOut != null && keyIndex.ContainsKey(kOut))
                 {
                     int actIdx24 = -1;
@@ -2093,7 +2151,7 @@ namespace TechScheme
                         actIdx24 = spec.Edges.Count - 1; // v55.13 (п.24): индекс активного ребра для suc-клампа
                     }
                     if (kSuc != null && keyIndex.ContainsKey(kSuc))
-                        spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = ej.Id, ConnName = ej.Name + " (всас)", IndexA = keyIndex[kSuc], IndexB = keyIndex[kOut], R = 1e3, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, ej.PumpMaxFlow) / 3600.0, PumpMaxDpPa = Math.Max(0.0, ej.EjectorSuctionDpBar) * 1e5, PumpCavPa = 0, PumpMinHeadPct = 0, EjectorActiveEdgeIdx = actIdx24, EjectorEntrainmentRatio = Math.Max(0.0, ej.EjectorEntrainmentRatio) });
+                        spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = ej.Id, ConnName = ej.Name + " (всас)", IndexA = keyIndex[kSuc], IndexB = keyIndex[kOut], R = 1e3, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, ej.PumpMaxFlow) / 3600.0, PumpMaxDpPa = Math.Max(0.0, ej.EjectorSuctionDpBar) * 1e5, PumpCavPa = 0, PumpMinHeadPct = 0, EjectorActiveEdgeIdx = actIdx24, EjectorEntrainmentRatio = Math.Max(0.0, ej.EjectorEntrainmentRatio), GasMachine = true, SuctionBeta = ejSucBeta76 });
                 }
             }
             foreach (var o in byId.Values.Where(x => x.Kind == ObjectKind.Sensor && !x.SensorOnPipe))
@@ -2318,8 +2376,32 @@ namespace TechScheme
                         }
                     }
                 }
+                // v58.9.74 (Дима П9е): фаза среды на всасе компрессора — штатный flash.
+                // Порог Beta > 0.5 = газ уже принят в коде (HydraulicEngine:1009 и др.).
+                // Давление приводится к АБСОЛЮТНОМУ: FlashFor ждёт бар-абс (K = Psat/P).
+                double suctionBeta74 = double.NaN;
+                if (po.Kind == ObjectKind.Compressor)
+                {
+                    var nzIn74 = po.Nozzles.FirstOrDefault(n => n != null && n.Role == NozzleRole.PumpIn);
+                    var cIn74 = (nzIn74 != null)
+                        ? connections.FirstOrDefault(c => c != null && c.ToId == po.Id && c.ToNozzleId == nzIn74.Id)
+                        : connections.FirstOrDefault(c => c != null && c.ToId == po.Id);
+                    SceneObject src74 = (cIn74 != null) ? objects.FirstOrDefault(x => x != null && x.Id == cIn74.FromId) : null;
+                    if (src74 != null && src74.Composition != null && src74.Composition.Sum() > 1e-9)
+                    {
+                        double t74 = double.IsNaN(src74.Temperature) ? 20.0 : src74.Temperature;
+                        double[] x74 = src74.Composition.ToArray();
+                        double s74 = x74.Sum();
+                        for (int i = 0; i < x74.Length; i++) x74[i] /= s74;
+                        double p74 = !double.IsNaN(src74.Pressure) ? src74.Pressure
+                            : (!double.IsNaN(src74.GasPressure) ? src74.GasPressure : 0.0);
+                        double pAbs74 = Math.Max(0.001, p74) + 1.01325;
+                        var fl74 = FlashEngine.FlashFor(x74, pAbs74, t74);
+                        if (fl74 != null && !double.IsNaN(fl74.Beta)) suctionBeta74 = fl74.Beta;
+                    }
+                }
                 // R34 (2.5, ревью): подобие ЧРП — dpMax = H0·n² (qMax = Q0·n уже есть)
-                spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = po.Id, ConnName = (po.Kind == ObjectKind.Compressor ? po.Name + " (компрессор)" : po.Name + " (насос)"), IndexA = keyIndex[sk], IndexB = keyIndex[dk], R = dutyEff110 > 0.001 ? 1e3 : 1e12, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, po.PumpMaxFlow * dutyEff110) / 3600.0, PumpMaxDpPa = po.PumpRunning ? Math.Max(0.0, po.PumpMaxDp) * dutyEff110 * dutyEff110 * 1e5 : 0.0, PumpCavPa = Math.Max(0.0, po.PumpCavPressureBar) * 1e5, PumpMinHeadPct = Math.Max(0.0, po.PumpMinHeadPct), PumpNpshtEnabled = po.PumpNpshtEnabled && npshtRho23 > 1.0, PumpNpshtBaseM = Math.Max(0.01, po.PumpNpshtBaseM), PumpNpshtCurveK = Math.Max(0.0, po.PumpNpshtCurveK), PumpNpshtRhoKgM3 = npshtRho23, PumpNpshtPsatPa = Math.Max(0.0, npshtPsatPa23) });
+                spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = po.Id, ConnName = (po.Kind == ObjectKind.Compressor ? po.Name + " (компрессор)" : po.Name + " (насос)"), IndexA = keyIndex[sk], IndexB = keyIndex[dk], R = dutyEff110 > 0.001 ? 1e3 : 1e12, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, po.PumpMaxFlow * dutyEff110) / 3600.0, PumpMaxDpPa = po.PumpRunning ? Math.Max(0.0, po.PumpMaxDp) * dutyEff110 * dutyEff110 * 1e5 : 0.0, PumpCavPa = Math.Max(0.0, po.PumpCavPressureBar) * 1e5, PumpMinHeadPct = Math.Max(0.0, po.PumpMinHeadPct), PumpNpshtEnabled = po.PumpNpshtEnabled && npshtRho23 > 1.0, PumpNpshtBaseM = Math.Max(0.01, po.PumpNpshtBaseM), PumpNpshtCurveK = Math.Max(0.0, po.PumpNpshtCurveK), PumpNpshtRhoKgM3 = npshtRho23, PumpNpshtPsatPa = Math.Max(0.0, npshtPsatPa23), GasMachine = po.Kind == ObjectKind.Compressor, SuctionBeta = suctionBeta74 });
             }
             // v55.11 (реестр п.87): кламп газа по инвентарю подушки (обновляется и в Refresh)
             UpdateGasInvLimits(spec, objects, settings);

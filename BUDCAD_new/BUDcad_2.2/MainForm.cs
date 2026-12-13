@@ -1887,6 +1887,7 @@ private void Log(string message)
                     LocalResistance = o.LocalResistance,
                     HeatLossCoeff = o.HeatLossCoeff,
                     HxKF = o.HxKF,
+                    HxCounterFlowOverride = o.HxCounterFlowOverride, // v58.9.64 (Дима П6г): схема ТО сохраняется в проект
                     HxHotTemperature = double.IsNaN(o.HxHotTemperature) ? (double?)null : o.HxHotTemperature,
                     CompBasis = (o.CompBasis == CompositionBasis.MolePercent) ? "mole" : "mass",
                     NozzleOutFrac = o.NozzleOutFrac,
@@ -1940,7 +1941,7 @@ private void Log(string message)
                     LiquidMass = o.LiquidMass,
                     ReactorModel = string.IsNullOrEmpty(o.ReactorModel) ? "CSTR" : o.ReactorModel,
                     ReactorSteps = o.ReactorSteps > 0 ? o.ReactorSteps : 10,
-                    Reactions = o.Reactions?.Select(r => new ReactionData { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr }).ToList(),
+                    Reactions = o.Reactions?.Select(r => new ReactionData { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr, RatePerHour = r.RatePerHour }).ToList(),
                     // v56 (реестр п.1): колонна-абсорбер — тарелки и подключения
                     ColumnTrays = o.ColumnTrays, ColumnHeightM = o.ColumnHeightM, ColumnDiameterM = o.ColumnDiameterM,
                     ColumnRelaxFactor = o.ColumnRelaxFactor, ColumnTickBudget = o.ColumnTickBudget, ColumnType = o.ColumnType ?? "Absorber",
@@ -2105,6 +2106,7 @@ private void Log(string message)
                         LocalResistance = od.LocalResistance,
                         HeatLossCoeff = od.HeatLossCoeff,
                         HxKF = od.HxKF,
+                        HxCounterFlowOverride = od.HxCounterFlowOverride, // v58.9.64 (Дима П6г): схема ТО из проекта
                         HxHotTemperature = od.HxHotTemperature.HasValue ? od.HxHotTemperature.Value : double.NaN,
                         CompBasis = (od.CompBasis == "mole") ? CompositionBasis.MolePercent : CompositionBasis.MassPercent,
                         NozzleOutFrac = od.NozzleOutFrac,
@@ -2158,7 +2160,7 @@ private void Log(string message)
                         LiquidComposition = od.LiquidComposition ?? new List<double>(new double[ComponentLibrary.MaxComponents]),
                         VaporMass = od.VaporMass,
                         LiquidMass = od.LiquidMass,
-                        Reactions = od.Reactions?.Select(r => new ReactorReaction { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr }).ToList() ?? new List<ReactorReaction>(),
+                        Reactions = od.Reactions?.Select(r => new ReactorReaction { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr, RatePerHour = r.RatePerHour }).ToList() ?? new List<ReactorReaction>(),
                         Nozzles = od.Nozzles?.Select(n => new Nozzle { Id = n.Id, Name = n.Name, Role = (NozzleRole)n.Role, PositionMode = (NozzlePositionMode)n.PositionMode, AngleDeg = n.AngleDeg, HeightFrac = n.HeightFrac, FixedX = n.FixedX, FixedY = n.FixedY, FixedZ = n.FixedZ, Diameter = n.Diameter, MaxConnections = n.MaxConnections }).ToList() ?? new List<Nozzle>(),
                         ReactorModel = string.IsNullOrEmpty(od.ReactorModel) ? "CSTR" : od.ReactorModel,
                         ReactorSteps = od.ReactorSteps > 0 ? od.ReactorSteps : 10,

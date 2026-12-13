@@ -1,7 +1,9 @@
 
 // Эталонные прогоны модели насоса v35 (квадратичная характеристика + кламп
 // проротации + кавитационный кламп всаса):
-//   1. Пускатель ВЫКЛ: жёсткий обратный клапан — встречный поток строго ноль.
+//   1. Пускатель ВЫКЛ: пассивная проточная часть — поток в обе стороны по закону
+//      Q = sign(dP)*sqrt(|dP|/R) (v58.9.48, решение владельца по замечанию Димы П5а/П5б).
+//      Обратный поток запирает пользовательский обратный клапан, а не сам насос.
 //   2. Пускатель ВКЛ: квадратичная характеристика H(q)=H0·(1−(q/qMax)²).
 //   3. Кламп перегрузки: подача ограничена qLim = qMax·√(1+k).
 //   4. Насос не может поднять давление выше H0: dpNet ≤ −H0 → расход ноль.
@@ -67,15 +69,20 @@ namespace TechScheme.Tests
             return spec;
         }
 
-        // --- 1. Пускатель ВЫКЛ = жёсткий обратный клапан (v34) ---
+        // --- 1. Пускатель ВЫКЛ = пассивная проточная часть (v58.9.48, было: обратный клапан v34) ---
 
         [Fact]
-        public void PumpOff_ReversedPressureGivesZeroFlow()
+        public void PumpOff_ReversedPressure_PassiveReverseFlow()
         {
+            // v58.9.48 (П5а/П5б, решение владельца): остановленный насос — пассивная проточная
+            // часть. Встречный перепад даёт обратный поток по закону Q=sign(dP)*sqrt(|dP|/R),
+            // а не ноль. Обратный поток запирает пользовательский обратный клапан (П5в).
+            // dP = (2-5) бар = -3e5 Па, R=1e3 -> Q = -sqrt(3e5/1e3) = -sqrt(300).
             var spec = SinglePumpNetwork(2.0, 5.0, dpMaxBar: 0.0, qMaxM3h: 100.0);
             var (ok, nodes, edges, diag) = Run(spec);
             Assert.True(ok, string.Join("; ", diag));
-            Assert.InRange(edges[-1].Q, -1e-12, 1e-12);
+            double qExpected = -Math.Sqrt(3e5 / 1e3);
+            Assert.InRange(edges[-1].Q, qExpected * (1 + REL), qExpected * (1 - REL));
         }
 
         [Fact]
@@ -190,11 +197,14 @@ namespace TechScheme.Tests
         [Fact]
         public void PumpOff_ZeroCrossing_BothDirections()
         {
-            // Пускатель ВЫКЛ: малый встречный перепад → строго 0; малый прямой — поток есть
+            // v58.9.48 (П5а/П5б): остановленный насос проводит в обе стороны по закону
+            // Q=sign(dP)*sqrt(|dP|/R). Малый встречный перепад -0.001 бар = -100 Па, R=1e3
+            // -> Q = -sqrt(100/1e3) = -sqrt(0.1). Малый прямой — поток есть.
             var specRev = SinglePumpNetwork(5.0, 5.001, dpMaxBar: 0.0, qMaxM3h: 100.0);
             var (ok1, _, e1, d1) = Run(specRev);
             Assert.True(ok1, string.Join("; ", d1));
-            Assert.InRange(e1[-1].Q, -1e-12, 1e-9);
+            double qRev = -Math.Sqrt(100.0 / 1e3);
+            Assert.InRange(e1[-1].Q, qRev * (1 + REL), qRev * (1 - REL));
 
             var specFwd = SinglePumpNetwork(5.0, 4.999, dpMaxBar: 0.0, qMaxM3h: 100.0);
             var (ok2, _, e2, d2) = Run(specFwd);

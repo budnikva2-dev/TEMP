@@ -11,6 +11,10 @@ namespace TechScheme
     public static class TemperaturePropagator
     {
         private const double MinFlow = 1e-12;
+        // v58.9.63: отметка «инерция ТО уже применена в этом тике» по ObjId.
+        // Сбрасывается в начале Propagate — один тик, одна релаксация на аппарат.
+        private static readonly System.Collections.Generic.HashSet<int> HxInertiaApplied63
+            = new System.Collections.Generic.HashSet<int>();
 
         public static void Propagate(
             HydraulicResult res,
@@ -23,6 +27,7 @@ namespace TechScheme
             int N = res.Nodes.Count;
             if (N == 0) return;
             foreach (var e in res.Edges) e.InventoryUpdated = false; // v27: флаг трассировки сбрасывается на тик
+            HxInertiaApplied63.Clear(); // v58.9.63: новый тик — инерция ТО считается заново
 
             var keyIndex = new Dictionary<string, int>(N, StringComparer.Ordinal);
             for (int i = 0; i < N; i++) keyIndex[res.Nodes[i].Key] = i;
@@ -170,7 +175,7 @@ namespace TechScheme
                 }
             }
 
-            foreach (var hn in res.Nodes) if (hn.Role == NozzleRole.HxHotIn && !hn.Isolated) FinalizeHx(res, hn, adjacency, settings, keyIndex, state);
+            foreach (var hn in res.Nodes) if (hn.Role == NozzleRole.HxHotIn && !hn.Isolated) FinalizeHx(res, hn, adjacency, settings, keyIndex, state, byId); // v58.9.68
             // v51 (ТЗ владельца): фазные составы штюцеров Tank/Sep — ПОСЛЕ ячеек: из штуцера
             // ниже уровня идёт ЖИДКОСТЬ, выше — ГАЗ, на уровне — две фазы по доле (релаксация ±0.2 м).
             // v54.0 (решение владельца 12.11): ёмкость тождественна сепаратору — фазные составы
@@ -205,6 +210,28 @@ namespace TechScheme
                 }
             }
             foreach (var hn in res.Nodes) if (hn.MoleFractions != null) hn.MassFractions = MassFromMole(hn.MoleFractions);
+            // v58.9.87: публикация согласованной тройки из фактического переноса.
+            // Место ВАЖНО: после вытеснения по трубам и после копирования составов
+            // узлов в рёбра — иначе перетирается. InventoryUpdated НЕ ставим.
+            // Меняются только публикуемые величины; списание/уровни/давления не трогаются.
+            foreach (var kvT in res.TickTransferVol)
+            {
+                int eiT = kvT.Key;
+                if (eiT < 0 || eiT >= res.Edges.Count) continue;
+                double vT = kvT.Value;
+                if (vT <= 1e-15) continue;
+                double[] mT;
+                if (!res.TickTransferMass.TryGetValue(eiT, out mT) || mT == null) continue;
+                double mTot = 0.0;
+                for (int iT = 0; iT < mT.Length; iT++) mTot += mT[iT];
+                if (mTot <= 1e-15) continue;
+                var eT = res.Edges[eiT];
+                // v58.9.88: интеграл кладём в поля УЧЁТА. Транспортные Q/Density/
+                // MoleFractions не трогаем — ими питается смешение состава ниже по
+                // потоку, их подмена возмущала давление подушки в хвосте дренажа.
+                eT.TickVol = vT;
+                eT.TickMass = mT;
+            }
 
             // v55.2 (Дима З5, реестр п.82): ТО → трубы: в САМОМ КОНЦЕ Propagate протолкнуть узловую T
             // выхода ТО в ячейки примыкающих труб (первый порядок: вся труба получает T порта) —
@@ -256,7 +283,7 @@ namespace TechScheme
                 // ТО смешивается от входящих потоков, как у прочих проточных узлов (иначе состав
                 // терялся на ТО: у ёмкости после ТО приток шёл без состава, «вода 0 %»).
                 MixNodeComposition(res, u, adjacency, keyIndex);
-                ApplyHxNode(res, hn, adjacency, settings, keyIndex, ref maxChange, state); return;
+                ApplyHxNode(res, hn, adjacency, settings, keyIndex, ref maxChange, state, byId); return;
             }
 
             double wT = 0, sT = 0;
@@ -1060,19 +1087,21 @@ namespace TechScheme
                                 molOutL2 *= kLimL51; molOutG2 *= kLimG51; molOutW2 *= kLimW51;
                                 outVolLiqS2 *= kLimL51; outVolGasS2 *= kLimG51; outVolWS2 *= kLimW51;
                                 clippedSum50 += clippedHere51;
-                                // возврат в Q: факт-расход ребра = заявленный × объёмно-взвешенная доля фаз
-                                // (присвоение от снимка qOut, не накопление — подшаги не удваивают ужатие)
-                                // R34 (P0-1): per-edge k по фазам ребра (агрегатный kQ51 прикладывал долю
-                                // ВСЕХ выходов к каждому ребру) + знаковый возврат (Q не разворачивается)
-                                for (int f51i = 0; f51i < outFlows2.Count; f51i++)
-                                {
-                                    var f51l = outFlows2[f51i];
-                                    if (f51l.edgeIdx < 0) continue;
-                                    double volE51 = perVL51[f51i] + perVG51[f51i] + perVW51[f51i];
-                                    double kE51 = (volE51 > 1e-15) ? Math.Max(0.0, Math.Min(1.0,
-                                        (perVL51[f51i] * kLimL51 + perVG51[f51i] * kLimG51 + perVW51[f51i] * kLimW51) / volE51)) : 1.0;
-                                    res.Edges[f51l.edgeIdx].Q = f51l.qSgn * kE51;
-                                }
+                            }
+                            // v58.9.86: публикация расхода КАЖДЫЙ подшаг, вне условия урезания.
+                            // Прежде стояла внутри if (kLim<1): на подшаге без урезания Q оставался
+                            // урезанным с прошлого подшага, а списание шло полное — систематическое
+                            // занижение отчёта (B1: 0.246% в залипании против 0.018% в свободном дренаже).
+                            // При kLim=1 даёт kE51=1 и полное значение сети — поведение без урезаний то же.
+                            // R34 (P0-1): per-edge k по фазам ребра + знаковый возврат (Q не разворачивается).
+                            for (int f51i = 0; f51i < outFlows2.Count; f51i++)
+                            {
+                                var f51l = outFlows2[f51i];
+                                if (f51l.edgeIdx < 0) continue;
+                                double volE51 = perVL51[f51i] + perVG51[f51i] + perVW51[f51i];
+                                double kE51 = (volE51 > 1e-15) ? Math.Max(0.0, Math.Min(1.0,
+                                    (perVL51[f51i] * kLimL51 + perVG51[f51i] * kLimG51 + perVW51[f51i] * kLimW51) / volE51)) : 1.0;
+                                res.Edges[f51l.edgeIdx].Q = f51l.qSgn * kE51;
                             }
                             // v58.9.23: лимит перескока считается в самой ёмкости по ТЕКУЩЕМУ состоянию.
                             // Столб над штуцером обнуляется, когда уровень уходит ниже штуцера, — поэтому
@@ -1171,6 +1200,36 @@ namespace TechScheme
                                     res.Edges[f59l.edgeIdx].Q = f59l.qSgn * kE59 * alphaUsed59;
                                 }
                             }
+                            // v58.9.87: интеграл переноса по рёбрам. perV* — заявленные
+                            // объёмные доли ребра (НЕ умножены на kLim), поэтому kLim и
+                            // альфа применяются здесь явно и ровно один раз.
+                            for (int f87 = 0; f87 < outFlows2.Count; f87++)
+                            {
+                                var fL87 = outFlows2[f87];
+                                if (fL87.edgeIdx < 0) continue;
+                                double vL87 = perVL51[f87] * kLimL51 * alphaUsed59 * dts2;
+                                double vG87 = perVG51[f87] * kLimG51 * alphaUsed59 * dts2;
+                                double vW87 = perVW51[f87] * kLimW51 * alphaUsed59 * dts2;
+                                double vSum87 = vL87 + vG87 + vW87;
+                                if (vSum87 <= 1e-18) continue;
+                                double nL87 = vL87 * rhoOutL2 / Math.Max(1e-9, mAvgL2);
+                                double nG87 = vG87 * rhoOutG2 / Math.Max(1e-9, mAvgG2);
+                                double nW87 = vW87 * rhoOutW2 / Math.Max(1e-9, mAvgW2);
+                                double[] mArr87;
+                                if (!res.TickTransferMass.TryGetValue(fL87.edgeIdx, out mArr87) || mArr87 == null)
+                                { mArr87 = new double[maxC]; res.TickTransferMass[fL87.edgeIdx] = mArr87; }
+                                double vPrev87; res.TickTransferVol.TryGetValue(fL87.edgeIdx, out vPrev87);
+                                res.TickTransferVol[fL87.edgeIdx] = vPrev87 + vSum87;
+                                for (int i87 = 0; i87 < maxC; i87++)
+                                {
+                                    double mi87 = (i87 < ComponentLibrary.Items.Count) ? ComponentLibrary.Items[i87].MolarMass : 0.0;
+                                    if (mi87 <= 1e-9) continue;
+                                    double xl87 = (xL2 != null && i87 < xL2.Length) ? xL2[i87] : 0.0;
+                                    double yg87 = (yG2 != null && i87 < yG2.Length) ? yG2[i87] : 0.0;
+                                    double xw87 = (xW2 != null && i87 < xW2.Length) ? xW2[i87] : 0.0;
+                                    mArr87[i87] += mi87 * (nL87 * xl87 + nG87 * yg87 + nW87 * xw87);
+                                }
+                            }
                             // v58.9.23 TEMP-DIAG
                             if (simMode)
                             {
@@ -1181,6 +1240,7 @@ namespace TechScheme
                                 Console.WriteLine(s59);
                             }
                         }
+                        res.ClippedMolesTotal += clippedSum50; // v58.9.99: clipping diagnostics
                         substepped2 = substeps2 > 1;
                         xCell = NormalizeMoles(N);
                         Ntot = N.Sum();
@@ -2330,7 +2390,18 @@ namespace TechScheme
             if (waterC == null || waterC.Sum() <= 1e-9)
             {
                 // v55.2 (ревью п.3/54): дефект чисто-водного штюцера — fallback x=1 на «Воду»
-                if (o.WaterLevel > 1e-6)
+                // v58.9.65 (Дима П1г): если вода в составе штуцера (Composition), то
+                // WaterLevel не должен блокировать — чистая вода через штуцер
+                // обязана попасть в MoleFractions, а не исчезнуть.
+                bool hasWaterInComp65 = false;
+                if (o.Composition != null)
+                {
+                    int iw65 = -1;
+                    for (int i = 0; i < ComponentLibrary.MaxComponents && i < o.Composition.Count && i < ComponentLibrary.Items.Count; i++)
+                        if (string.Equals(ComponentLibrary.NameAt(i), "Вода", StringComparison.OrdinalIgnoreCase)) { iw65 = i; break; }
+                    if (iw65 >= 0 && o.Composition[iw65] > 1e-6) hasWaterInComp65 = true;
+                }
+                if (o.WaterLevel > 1e-6 || hasWaterInComp65)
                 {
                     waterC = new double[ComponentLibrary.MaxComponents];
                     int iw54 = -1;
@@ -2515,9 +2586,14 @@ namespace TechScheme
             return s;
         }
 
-        private static void ApplyHxNode(HydraulicResult res, HydraulicNode hn, List<List<int>> adjacency, HydraulicSettings settings, Dictionary<string, int> keyIndex, ref double maxChange, SimulationState state = null)
+        private static void ApplyHxNode(HydraulicResult res, HydraulicNode hn, List<List<int>> adjacency, HydraulicSettings settings, Dictionary<string, int> keyIndex, ref double maxChange, SimulationState state = null, Dictionary<int, SceneObject> byId = null)
         {
             int hxObjId = hn.ObjId;
+            // v58.9.64 (Дима П6г): карта объектов сцены — для пользовательского признака схемы ТО
+            // (прямоток/противоток). null — авто по фактическим входам (прежнее поведение).
+            SceneObject obj64 = null;
+            if (byId != null) byId.TryGetValue(hxObjId, out obj64);
+            bool? hxCounterFlowOverride64 = obj64 != null ? obj64.HxCounterFlowOverride : null;
             bool counterFlow15 = true;
             var h1 = res.Nodes.FirstOrDefault(n => n.ObjId == hxObjId && n.Role == NozzleRole.HxHotIn);
             var h2 = res.Nodes.FirstOrDefault(n => n.ObjId == hxObjId && n.Role == NozzleRole.HxHotOut);
@@ -2577,7 +2653,8 @@ namespace TechScheme
                     bool coldInIsC1 = coldInA >= coldInB; // фактический вход холодной стороны (при равенстве — роль ColdIn)
                     // w15 (f5): конвенция концов ТО: пары (HotIn,ColdIn) и (HotOut,ColdOut) — входы с
                     // ПРОТИВОПОЛОЖНЫХ концов (противоток); скрещенные (HotIn,ColdOut) — прямоток.
-                    counterFlow15 = hotInIsH1 == coldInIsC1;
+                    // v58.9.64: приоритет — пользовательский признак ТО
+                    counterFlow15 = hxCounterFlowOverride64 ?? (hotInIsH1 == coldInIsC1);
                     tHotIn = hotInIsH1 ? tH1 : tH2;
                     tColdIn = coldInIsC1 ? tC1 : tC2;
                     qHot = Math.Max(qH1, qH2); qCold = Math.Max(qC1, qC2);
@@ -2592,7 +2669,7 @@ namespace TechScheme
                     tColdIn = Math.Min(tH1, tH2); tColdOut = Math.Max(tH1, tH2);
                     qHot = Math.Max(qC1, qC2); qCold = Math.Max(qH1, qH2);
                     hotOutNode = tC1 > tC2 ? c2 : c1; coldOutNode = tH1 < tH2 ? h2 : h1;
-                    counterFlow15 = true; // при перепутанных сторонах прежнее поведение (противоток)
+                    counterFlow15 = hxCounterFlowOverride64 ?? true; // v58.9.64: пользовательский признак или противоток по умолчанию при перепутанных сторонах
                 }
             }
             if (double.IsNaN(tHotIn) || double.IsNaN(tColdIn)) return;
@@ -2662,23 +2739,37 @@ namespace TechScheme
                 state.HxThermalT.TryGetValue(hxObjId, out prev57);
                 if (prev57 == null || prev57.Length != 2)
                     prev57 = new[] { double.NaN, double.NaN };
-                double a57 = 1.0 - Math.Exp(-settings.TimeStepSeconds / tau57); // доля пути к цели за тик
-                // старт траектории — температура АППАРАТА (obj.Temperature, проброшена в HxTInitC):
-                // холодный аппарат гонит выход от собственной температуры к цели(T_задание)
-                double tHotPrev57 = double.IsNaN(prev57[0]) ? (double.IsNaN(hn.HxTInitC) ? finalTHotOut : hn.HxTInitC) : prev57[0];
-                double tColdPrev57 = double.IsNaN(prev57[1]) ? (double.IsNaN(hn.HxTInitC) ? finalTColdOut : hn.HxTInitC) : prev57[1];
-                finalTHotOut = tHotPrev57 + (finalTHotOut - tHotPrev57) * a57;
-                finalTColdOut = tColdPrev57 + (finalTColdOut - tColdPrev57) * a57;
-                state.HxThermalT[hxObjId] = new[] { finalTHotOut, finalTColdOut };
+                // v58.9.63: релаксация РОВНО ОДИН раз за тик на аппарат. ApplyHxNode
+                // вызывается для каждого из 4 портов и ещё раз из FinalizeHx — прежде
+                // каждый вызов сдвигал траекторию, и фактическое τ было короче заданного.
+                if (HxInertiaApplied63.Contains(hxObjId) && !double.IsNaN(prev57[0]) && !double.IsNaN(prev57[1]))
+                {
+                    finalTHotOut = prev57[0];
+                    finalTColdOut = prev57[1];
+                }
+                else
+                {
+                    double a57 = 1.0 - Math.Exp(-settings.TimeStepSeconds / tau57); // доля пути к цели за тик
+                    // старт траектории — температура АППАРАТА (obj.Temperature, проброшена в HxTInitC)
+                    double tHotPrev57 = double.IsNaN(prev57[0]) ? (double.IsNaN(hn.HxTInitC) ? finalTHotOut : hn.HxTInitC) : prev57[0];
+                    double tColdPrev57 = double.IsNaN(prev57[1]) ? (double.IsNaN(hn.HxTInitC) ? finalTColdOut : hn.HxTInitC) : prev57[1];
+                    finalTHotOut = tHotPrev57 + (finalTHotOut - tHotPrev57) * a57;
+                    finalTColdOut = tColdPrev57 + (finalTColdOut - tColdPrev57) * a57;
+                    state.HxThermalT[hxObjId] = new[] { finalTHotOut, finalTColdOut };
+                    HxInertiaApplied63.Add(hxObjId);
+                }
             }
             if (hotOutNode != null) SetHxOut(hotOutNode, finalTHotOut, ref maxChange);
             if (coldOutNode != null) SetHxOut(coldOutNode, finalTColdOut, ref maxChange);
             res.HxResults[hxObjId] = new HxResult { ObjId = hxObjId, DutyW = duty, THotIn = tHotIn, THotOut = finalTHotOut, TColdIn = tColdIn, TColdOut = finalTColdOut, QHot = gHot, QCold = gCold, Note = duty <= 1e-9 ? "нет теплопередачи" : "" };
         }
 
-        private static void FinalizeHx(HydraulicResult res, HydraulicNode hotOut, List<List<int>> adjacency, HydraulicSettings settings, Dictionary<string, int> keyIndex, SimulationState state = null)
+        private static void FinalizeHx(HydraulicResult res, HydraulicNode hotOut, List<List<int>> adjacency, HydraulicSettings settings, Dictionary<string, int> keyIndex, SimulationState state = null, Dictionary<int, SceneObject> byId = null)
         {
-            double mc = 0; ApplyHxNode(res, hotOut, adjacency, settings, keyIndex, ref mc, state);
+            // v58.9.68: byId ОБЯЗАТЕЛЕН — FinalizeHx исполняется последним (:178),
+            // его запись res.HxResults затирает результат проходов ProcessNode.
+            // Без byId признак схемы не читается и всегда берётся авто-ветка.
+            double mc = 0; ApplyHxNode(res, hotOut, adjacency, settings, keyIndex, ref mc, state, byId);
         }
         private static void SetHxOut(HydraulicNode n, double t, ref double maxChange)
         {

@@ -303,7 +303,7 @@ namespace TechScheme
         {
             if (_selBranch == null) _selBranch = _working[0];
             if (_selBranch.Fittings.Count >= ArmatureBranch.MaxFittingsPerBranch) { MessageBox.Show("Не более 8 арматур."); return; }
-            var f = new ArmatureFitting { Name = ArmatureFitting.NextName(), Type = ArmatureType.Gate, Zeta = ArmatureFitting.DefaultZetaFor(ArmatureType.Gate) };
+            var f = new ArmatureFitting { Name = ArmatureFitting.NextName(), Type = ArmatureType.Gate, Zeta = ArmatureFitting.DefaultZetaFor(ArmatureType.Gate), Open = 0.0, ActualOpen = 0.0 }; // v58.9.70 (Дима Оформление-1): новая арматура закрыта
             _selBranch.Fittings.Add(f); _selFitting = f; _canvas.Invalidate();
         }
 

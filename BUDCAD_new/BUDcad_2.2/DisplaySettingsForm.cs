@@ -46,7 +46,15 @@ namespace TechScheme
                 ThemeDark = current.ThemeDark,
                 FlowAnimation = current.FlowAnimation,
                 HeatMap = current.HeatMap,
-                CalloutDetail = current.CalloutDetail // v2.3-w16 (п.131): режим выносок
+                CalloutDetail = current.CalloutDetail, // v2.3-w16 (п.131): режим выносок
+                FlowAnimReverse = current.FlowAnimReverse, // v58.9.80 (П3): без этой строки флаг сбрасывался бы в false при каждом ОК
+                FlowUnit = current.FlowUnit,
+                PressureUnit = current.PressureUnit,
+                TemperatureUnit = current.TemperatureUnit,
+                LevelUnit = current.LevelUnit,
+                VolumeUnit = current.VolumeUnit,
+                GlowSelection = current.GlowSelection,
+                MiniMap = current.MiniMap
             };
 
             Text = "Настройки отображения данных";
@@ -117,6 +125,34 @@ namespace TechScheme
             }
             wTab.Controls.Add(wFlow);
             tabs.TabPages.Add(wTab);
+            // v58.9.77 (решение владельца Г3): выбор единиц отображения по величинам.
+            // Применение мгновенное — как у CheckBox/RadioButton в этом окне.
+            var uTab = new TabPage("Единицы") { BackColor = Color.White };
+            var uFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, Padding = new Padding(20), AutoScroll = true };
+            Action<string, string[], Func<string>, Action<string>> addUnitRow = (label, opts, get, set) =>
+            {
+                var row = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, Margin = new Padding(0, 4, 0, 4) };
+                row.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 6, 8, 0) });
+                var cb = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
+                cb.Items.AddRange(opts);
+                int idx = Array.IndexOf(opts, get());
+                cb.SelectedIndex = idx >= 0 ? idx : 0;
+                cb.SelectedIndexChanged += (s, e) => { if (cb.SelectedIndex >= 0) set(opts[cb.SelectedIndex]); };
+                row.Controls.Add(cb);
+                uFlow.Controls.Add(row);
+            };
+            addUnitRow("Расход", new[] { "м³/ч", "м³/с", "л/с", "нм³/ч" }, () => Settings.FlowUnit, v => Settings.FlowUnit = v);
+            addUnitRow("Давление", new[] { "бар", "кПа", "МПа", "кгс/см²" }, () => Settings.PressureUnit, v => Settings.PressureUnit = v);
+            addUnitRow("Температура", new[] { "°C", "K", "°F" }, () => Settings.TemperatureUnit, v => Settings.TemperatureUnit = v);
+            addUnitRow("Уровень", new[] { "м", "см", "мм" }, () => Settings.LevelUnit, v => Settings.LevelUnit = v);
+            addUnitRow("Объём", new[] { "м³", "л" }, () => Settings.VolumeUnit, v => Settings.VolumeUnit = v);
+            // v58.9.80 (П3): бинарный выбор направления штриховки, сохраняется со схемой.
+            var chkAnim = new CheckBox { Text = "Обратное направление бегущей штриховки", AutoSize = true, Margin = new Padding(0, 12, 0, 5) };
+            chkAnim.DataBindings.Add("Checked", Settings, nameof(Settings.FlowAnimReverse), false, DataSourceUpdateMode.OnPropertyChanged);
+            uFlow.Controls.Add(chkAnim);
+            uTab.Text = "Отображение";
+            uTab.Controls.Add(uFlow);
+            tabs.TabPages.Add(uTab);
 
             Controls.Add(tabs);
 

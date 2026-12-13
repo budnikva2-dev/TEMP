@@ -31,6 +31,74 @@ namespace TechScheme
         public bool AppVolume { get; set; } = false;
         public bool AppLevel { get; set; } = false;
 
+        // v58.9.73 (решение владельца Г3): выбор единиц отображения по величинам.
+        // Канон внутри расчёта не меняется — конвертация только на границе вывода.
+        public string FlowUnit { get; set; } = "м³/ч";
+        public string PressureUnit { get; set; } = "бар";
+        public string TemperatureUnit { get; set; } = "°C";
+        public string LevelUnit { get; set; } = "м";
+        public string VolumeUnit { get; set; } = "м³";
+
+        // v58.9.80 (решение владельца по П3): направление бегущей штриховки —
+        // вопрос восприятия, задаётся пользователем и сохраняется со схемой.
+        // На стрелку направления не влияет: стрелка всегда по знаку расхода.
+        public bool FlowAnimReverse { get; set; } = false;
+
+        // Нормальные кубы по ГОСТ 2939-63: 20 °C (293.15 K), 101325 Па, сухая среда.
+        // qM3s — объёмный расход при рабочих условиях, м³/с; pAbsBar — АБСОЛЮТНОЕ давление, бар.
+        public static double ToNormalM3h(double qM3s, double pAbsBar, double tC)
+        {
+            const double pNorm = 1.01325; const double tNormK = 293.15;
+            double tK = tC + 273.15;
+            double qWork = qM3s * 3600.0;
+            if (tK <= 0.0 || pAbsBar <= 0.0) return qWork;
+            return qWork * (pAbsBar / pNorm) * (tNormK / tK);
+        }
+
+        // Пересчёт давления из бар в выбранную единицу.
+        public static double PressureIn(double bar, string unit)
+        {
+            switch (unit)
+            {
+                case "кПа": return bar * 100.0;
+                case "МПа": return bar * 0.1;
+                case "кгс/см²": return bar * 1.019716;
+                default: return bar;
+            }
+        }
+
+        // Пересчёт температуры из °C в выбранную единицу.
+        public static double TemperatureIn(double c, string unit)
+        {
+            switch (unit)
+            {
+                case "K": return c + 273.15;
+                case "°F": return c * 1.8 + 32.0;
+                default: return c;
+            }
+        }
+
+        // Пересчёт длины/уровня из метров в выбранную единицу.
+        public static double LevelIn(double m, string unit)
+        {
+            switch (unit)
+            {
+                case "мм": return m * 1000.0;
+                case "см": return m * 100.0;
+                default: return m;
+            }
+        }
+
+        // Пересчёт объёма из м³ в выбранную единицу.
+        public static double VolumeIn(double m3, string unit)
+        {
+            switch (unit)
+            {
+                case "л": return m3 * 1000.0;
+                default: return m3;
+            }
+        }
+
         // Датчики
         public bool SensorName { get; set; } = true;
         public bool SensorValue { get; set; } = true;

@@ -1099,6 +1099,14 @@ namespace TechScheme
                 _applyActions[tbKf] = () => { if (double.TryParse(tbKf.Text, out double v)) _obj.HxKF = v; };
                 _editPanel.Controls.Add(tbKf);
                 y += 32;
+                // v58.9.64 (Дима П6г): выбор схемы теплообмена — авто/прямоток/противоток
+                var cbFlow = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 180, BackColor = BgColor, ForeColor = TextColor };
+                cbFlow.Items.AddRange(new object[] { "Авто (по потоку)", "Прямоток", "Противоток" });
+                cbFlow.SelectedIndex = _obj.HxCounterFlowOverride == null ? 0 : (_obj.HxCounterFlowOverride.Value ? 2 : 1);
+                _editPanel.Controls.Add(new Label { Text = "Схема ТО:", Location = new Point(10, y + 3), Width = 125 });
+                _editPanel.Controls.Add(cbFlow);
+                _applyActions[cbFlow] = () => { _obj.HxCounterFlowOverride = cbFlow.SelectedIndex == 0 ? (bool?)null : (cbFlow.SelectedIndex == 2); };
+                y += 32;
             }
 
             if (_obj.Kind == ObjectKind.Reactor)

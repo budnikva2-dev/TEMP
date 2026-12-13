@@ -1,6 +1,0 @@
-{
-  "DefaultDensityKgM3": 850,
-  "DefaultKinematicViscosity": 1E-06,
-  "DefaultDynamicViscosityPaS": 0.001,
-  "FlueGasCpKJPerKgK": 1.2
-}

@@ -44,6 +44,8 @@ namespace TechScheme
         public double LocalResistance { get; set; } = 5.0;
         public double HeatLossCoeff { get; set; } = 0.0;
         public double HxKF { get; set; } = 5000.0;
+        // v58.9.64 (Дима П6г): схема ТО — null = авто по фактическим входам, true = противоток, false = прямоток
+        public bool? HxCounterFlowOverride { get; set; }
         public double? HxHotTemperature { get; set; }
         public string CompBasis { get; set; } = "mass";
         public double NozzleOutFrac { get; set; } = 1.0;
@@ -151,6 +153,10 @@ namespace TechScheme
         public int ToIndex { get; set; }
         public string Equation { get; set; } = "";
         public double XMax { get; set; } = 1.0;
+        // v58.9.83 (П4, решение владельца): скорость реакции, 1/ч.
+        // 0 — используется прежний формат (Equation/ArrA). Конверсия за шаг
+        // считается как 1 - exp(-k*dt/3600), накопления по тикам не даёт.
+        public double RatePerHour { get; set; } = 0.0;
         // Sprint 4: stechiometriya i kinetika reakcij
         public double NuFrom { get; set; } = 1.0;
         public double NuTo { get; set; } = 1.0;

@@ -1034,16 +1034,36 @@ namespace TechScheme
                     var edge = HydraulicResult.Edges.FirstOrDefault(e => e.ConnId < 0 && e.OwnerObjId == o.Id && e.IsPump);
                     if (edge != null)
                     {
-                        if (DisplaySettings.PumpFlow) parts.Add($"Q={Math.Abs(edge.Q * 3600.0):0.##} м³/ч");
-
                         var pIn = HydraulicResult.FindNode(o.Id + ":n" + o.Nozzles.FirstOrDefault(n => n.Role == NozzleRole.PumpIn)?.Id);
                         var pOut = HydraulicResult.FindNode(o.Id + ":n" + o.Nozzles.FirstOrDefault(n => n.Role == NozzleRole.PumpOut)?.Id);
+                        // v58.9.75 (решение владельца Г3): выбор единиц расхода.
+                        // Нормальные кубы — от АБСОЛЮТНОГО давления (ГОСТ 2939-63).
+                        if (DisplaySettings.PumpFlow)
+                        {
+                            double qAbs75 = Math.Abs(edge.Q);
+                            if (DisplaySettings.FlowUnit == "нм³/ч")
+                            {
+                                double pAbs75 = (pIn == null || double.IsNaN(pIn.Pressure) ? 0.0 : pIn.Pressure) + 1.01325;
+                                double t75 = double.IsNaN(o.Temperature) ? 20.0 : o.Temperature;
+                                parts.Add($"Q={DisplaySettings.ToNormalM3h(qAbs75, pAbs75, t75):0.##} нм³/ч");
+                            }
+                            else if (DisplaySettings.FlowUnit == "м³/с") parts.Add($"Q={qAbs75:0.####} м³/с");
+                            else if (DisplaySettings.FlowUnit == "л/с") parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с");
+                            else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч");
+                        }
                         if (pIn != null && pOut != null)
                         {
                             double dp = pOut.Pressure - pIn.Pressure;
-                            if (DisplaySettings.PumpHead) parts.Add($"ΔP={dp:0.###} бар");
+                            // v58.9.72 (Дима П9а): измеренный перепад / номинал (уставка).
+                            // Перепад = напор*duty^2, поэтому 2.5 при 3.0 — это duty 91%, не дефект.
+                            if (DisplaySettings.PumpHead) parts.Add($"ΔP={DisplaySettings.PressureIn(dp, DisplaySettings.PressureUnit):0.###}/{DisplaySettings.PressureIn(o.PumpMaxDp, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} ({o.PumpDutyPercent:0}%)"); // v58.9.75
                             // v42 (замечание технолога 1.3): давление всаса/нагнетания в выноске насоса
-                            if (DisplaySettings.PumpHead) parts.Add($"P в={pIn.Pressure:0.##}→P вых={pOut.Pressure:0.##} бар");
+                            if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.110
+                            // v58.9.111 (Дима П9г): вход компрессора/насоса. Выход уже показан
+                            // строкой "T вых=" по гейту AppTemperature — не дублируем его.
+                            // Две соседние записи T вх / T вых дают видимый нагрев от сжатия.
+                            if (!double.IsNaN(pIn.Temperature))
+                                parts.Add($"T вх={DisplaySettings.TemperatureIn(pIn.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}");
                             if (DisplaySettings.PumpPower) parts.Add($"N={((Math.Abs(edge.Q)) * (dp * 1e5) / 1000.0 / 0.7):0.##} кВт"); // v43 (аудит 2.8): edge.Q уже м³/с — /3600 занижал в 3600 раз
                         }
                     }
@@ -1054,7 +1074,7 @@ namespace TechScheme
                     {
                         var tOutNz = HydraulicResult.Nodes.FirstOrDefault(n => n.ObjId == o.Id && n.Role == NozzleRole.PumpOut);
                         if (tOutNz != null && !double.IsNaN(tOutNz.Temperature))
-                            parts.Add($"T вых={tOutNz.Temperature:0.#}°C");
+                            parts.Add($"T вых={DisplaySettings.TemperatureIn(tOutNz.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}"); // v58.9.75
                     }
                 }
                 else
@@ -1062,8 +1082,12 @@ namespace TechScheme
                     bool hxSkipPT = o.Kind == ObjectKind.HeatExchanger && hxTePrinted; // SP15-2 (TASK_15): дубль T/P подавлен
                     if (DisplaySettings.AppPressure && !hxSkipPT)
                     {
+                        // v58.9.55 (замечание Димы П2): при изоляции узлов ObjectPressure
+                        // возвращает null и выноска давления исчезала. Давление подушки
+                        // объекта устойчиво — используем его как fallback.
                         double? pr = HydraulicResult.ObjectPressure(o.Id);
-                        if (pr.HasValue) parts.Add($"P={pr.Value:0.##} бар");
+                        double pShow55 = pr.HasValue ? pr.Value : o.GasPressure;
+                        parts.Add($"P={DisplaySettings.PressureIn(pShow55, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.75
                     }
                     if (DisplaySettings.AppTemperature && !hxSkipPT)
                     {
@@ -1082,11 +1106,11 @@ namespace TechScheme
                     {
                         double lvlM = o.LiquidLevel * o.Height;
                         string arrow = o.LevelTrend > 0.5 ? " ↑" : (o.LevelTrend < -0.5 ? " ↓" : "");
-                        parts.Add($"Ур={lvlM:0.#} м{arrow}");
+                        parts.Add($"Ур={DisplaySettings.LevelIn(lvlM, DisplaySettings.LevelUnit):0.#} {DisplaySettings.LevelUnit}{arrow}"); // v58.9.75
                     }
 
                     if (DisplaySettings.AppVolume && (o.IsPhaseSeparator || o.Kind == ObjectKind.Reactor || o.Kind == ObjectKind.Furnace))
-                        parts.Add($"V={o.Volume:0.#} м³");
+                        parts.Add($"V={DisplaySettings.VolumeIn(o.Volume, DisplaySettings.VolumeUnit):0.#} {DisplaySettings.VolumeUnit}"); // v58.9.75
                 }
             }
             if (HydraulicResult != null && HydraulicResult.IsStale && parts.Count > 1)
@@ -1126,7 +1150,22 @@ namespace TechScheme
                 // 27–31 (сводка): режим потока рядом с расходом
                 // TASK_18 (Б-1, вар. а — решение Д-2): знак Q по ФАКТИЧЕСКОМУ направлению потока;
                 // при реверсе выноска показывает «−», направление дублирует стрелка канвы (уже по знаку Q).
-                if (DisplaySettings.PipeFlow) parts.Add($"Q={hyd.Q * 3600.0:0.##;-0.##} м³/ч · {hyd.Mode}");
+                // v58.9.78 (Г3): выбор единиц расхода трубы. Нормальные кубы — от
+                // АБСОЛЮТНОГО давления upstream-узла (ГОСТ 2939-63).
+                if (DisplaySettings.PipeFlow)
+                {
+                    double q78 = hyd.Q;
+                    if (DisplaySettings.FlowUnit == "нм³/ч")
+                    {
+                        var nUp78 = HydraulicResult?.FindNode(q78 >= 0 ? hyd.NodeAKey : hyd.NodeBKey);
+                        double p78 = (nUp78 == null || double.IsNaN(nUp78.Pressure)) ? 0.0 : nUp78.Pressure;
+                        double t78 = double.IsNaN(hyd.TIn) ? 20.0 : hyd.TIn;
+                        parts.Add($"Q={DisplaySettings.ToNormalM3h(q78, p78 + 1.01325, t78):0.##;-0.##} нм³/ч · {hyd.Mode}");
+                    }
+                    else if (DisplaySettings.FlowUnit == "м³/с") parts.Add($"Q={q78:0.####;-0.####} м³/с · {hyd.Mode}");
+                    else if (DisplaySettings.FlowUnit == "л/с") parts.Add($"Q={q78 * 1000.0:0.##;-0.##} л/с · {hyd.Mode}");
+                    else parts.Add($"Q={q78 * 3600.0:0.##;-0.##} м³/ч · {hyd.Mode}");
+                }
 
                 // 1. АБСОЛЮТНОЕ ДАВЛЕНИЕ
                 if (DisplaySettings.PipePressure)
@@ -1137,7 +1176,7 @@ namespace TechScheme
                     {
                         // v2.3-w17 (п.130): при застое — давление питающей стороны, а не среднее концов
                         double pAvg = hyd.CalloutPressure(nodeA.Pressure, nodeB.Pressure);
-                        if (!double.IsNaN(pAvg)) parts.Add($"P={pAvg:0.##} бар");
+                        if (!double.IsNaN(pAvg)) parts.Add($"P={DisplaySettings.PressureIn(pAvg, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.78
                     }
                 }
 
@@ -1145,11 +1184,11 @@ namespace TechScheme
                 // w15 (f5, разбор Димы п.5, реестр 128): ΔP выноски — МОДУЛЬ (направление потока и так
                 // показано стрелкой трубы; у Димы при реверсе: «ΔP=−1,923 бар» на Трубе-62).
                 // v2.3-w16 (замечание Димы «3,053, а не 3,05»): два знака после запятой
-                if (DisplaySettings.PipePressureDrop) parts.Add($"ΔP={Math.Abs(hyd.Dp):0.##} бар");
+                if (DisplaySettings.PipePressureDrop) parts.Add($"ΔP={DisplaySettings.PressureIn(Math.Abs(hyd.Dp), DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.78
 
                 // v55.2 (Дима З5, реестр п.82): выноска — вход И выход (раньше только TIn)
                 if (DisplaySettings.PipeTemperature && !double.IsNaN(hyd.TIn))
-                    parts.Add(!double.IsNaN(hyd.TOut) ? $"T вх {hyd.TIn:0.#} → вых {hyd.TOut:0.#} °C" : $"T = {hyd.TIn:0.#} °C"); // v55.19 (реестр п.113): вход/выход названы словами
+                    parts.Add(!double.IsNaN(hyd.TOut) ? $"T вх {DisplaySettings.TemperatureIn(hyd.TIn, DisplaySettings.TemperatureUnit):0.#} → вых {DisplaySettings.TemperatureIn(hyd.TOut, DisplaySettings.TemperatureUnit):0.#} {DisplaySettings.TemperatureUnit}" : $"T = {DisplaySettings.TemperatureIn(hyd.TIn, DisplaySettings.TemperatureUnit):0.#} {DisplaySettings.TemperatureUnit}"); // v55.19 + v58.9.78
 
                 // v27: состав потока (по трассировке вытеснения — на выходе трубы)
                 if (DisplaySettings.PipeComposition)
@@ -1181,10 +1220,10 @@ namespace TechScheme
                 // Средняя высотная отметка трубы (ревью п.2.27)
                 var fObj = Objects.FirstOrDefault(o => o.Id == conn.FromId);
                 var tObj = Objects.FirstOrDefault(o => o.Id == conn.ToId);
-                if (fObj != null && tObj != null) parts.Add($"Z={((fObj.Elevation + tObj.Elevation) / 2.0):0.##} м");
+                if (fObj != null && tObj != null) parts.Add($"Z={DisplaySettings.LevelIn((fObj.Elevation + tObj.Elevation) / 2.0, DisplaySettings.LevelUnit):0.##} {DisplaySettings.LevelUnit}"); // v58.9.78
             }
             if (DisplaySettings.PipeResistance) parts.Add($"R={conn.HydraulicResistance:0.##}");
-            if (DisplaySettings.PipeLength) parts.Add($"L={conn.Length:0.#} м");
+            if (DisplaySettings.PipeLength) parts.Add($"L={DisplaySettings.LevelIn(conn.Length, DisplaySettings.LevelUnit):0.#} {DisplaySettings.LevelUnit}"); // v58.9.78
 
             // v2.3-w16 (п.131): режим детализации выносок (0=нет, 1=минимум, 2=полные)
             return string.Join(" | ", ApplyCalloutDetail(parts));
@@ -2097,7 +2136,7 @@ namespace TechScheme
                 if (hyd != null && Math.Abs(hyd.Q) > 1e-6)
                 {
                     var pp = GetCachedPipePath(conn, path);
-                    int dir = hyd.Q > 0 ? 1 : -1;
+                    int dir = (hyd.Q > 0 ? 1 : -1) * (DisplaySettings != null && DisplaySettings.FlowAnimReverse ? -1 : 1); // v58.9.80 (П3): выбор направления штриховки
                     Pen flowPen = GetFlowPen(Palette.IsDark);
                     // v58.8.2: рост DashOffset сдвигает узор К НАЧАЛУ трассы (GDI+), поэтому для
                     // движения ПО потоку offset должен убывать: 18 − phase (период узора 18).

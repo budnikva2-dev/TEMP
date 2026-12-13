@@ -563,6 +563,9 @@ namespace TechScheme
         public double LocalResistance { get; set; } = 5.0;
         public double HeatLossCoeff { get; set; } = 0.0;
         public double HxKF { get; set; } = 5000.0;
+        // v58.9.64 (замечание Димы П6г): пользовательский признак прямоток/противоток.
+        // null (дефолт) — авто по фактическим входам (как было); true/false — переопределение.
+        public bool? HxCounterFlowOverride { get; set; } = null;
         /// <summary>R57-6 (ТЗ-Блок 2, «инерция тепловых аппаратов»): постоянная времени тепловой
         /// инерции теплообменника τ (с). Тепловые режимы переключаются по первому порядку
         /// dT/dt = (T_цель − T)/τ; τ = 0 — мгновенный режим (прежнее поведение, по умолчанию).</summary>
@@ -668,7 +671,7 @@ namespace TechScheme
             // Null-guard'ы (ревью v13 п.1): повреждённый JSON может дать null в коллекциях — Clone не должен падать
             copy.Nozzles = this.Nozzles != null ? this.Nozzles.Where(n => n != null).Select(n => n.Clone()).ToList() : new List<Nozzle>();
             copy.Reactions = this.Reactions != null
-                ? this.Reactions.Where(r => r != null).Select(r => new ReactorReaction { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr }).ToList()
+                ? this.Reactions.Where(r => r != null).Select(r => new ReactorReaction { FromIndex = r.FromIndex, ToIndex = r.ToIndex, Equation = r.Equation, XMax = r.XMax, NuFrom = r.NuFrom, NuTo = r.NuTo, ArrA = r.ArrA, Ea = r.Ea, Order = r.Order, DHr = r.DHr, RatePerHour = r.RatePerHour }).ToList()
                 : new List<ReactorReaction>();
             
             // v37 (ревью 16): единый клон через FurnaceConfig.Clone() — добавление поля в
@@ -720,6 +723,8 @@ namespace TechScheme
         public int ToIndex { get; set; }
         public string Equation { get; set; } = "0.5";
         public double XMax { get; set; } = 1.0;
+        /// <summary>v58.9.83 (П4): скорость реакции k [1/ч]. 0 — прежний формат.</summary>
+        public double RatePerHour { get; set; } = 0.0;
         // === Спринт 4: стехиометрия и кинетика =================================
         /// <summary>Стехиометрический коэффициент исходного компонента ν_A (1 = как раньше).</summary>
         public double NuFrom { get; set; } = 1.0;
@@ -735,7 +740,10 @@ namespace TechScheme
         public double DHr { get; set; } = 0.0;
         // =======================================================================
         /// <summary>Реакция использует честную кинетику/стехиометрию (мольный путь).</summary>
-        public bool UsesMolePath => (ArrA > 0 && Ea > 0) || Math.Abs(NuFrom - 1.0) > 1e-9 || Math.Abs(NuTo - 1.0) > 1e-9;
+        // v58.9.93 (П4): скорость в 1/ч считается мольным путём (блок v58.9.90),
+        // поэтому она обязана включать мольный маршрут. Дефолт поля 0 —
+        // существующие сцены не затронуты.
+        public bool UsesMolePath => (ArrA > 0 && Ea > 0) || RatePerHour > 0 || Math.Abs(NuFrom - 1.0) > 1e-9 || Math.Abs(NuTo - 1.0) > 1e-9;
     }
 
     public class FurnaceConfig

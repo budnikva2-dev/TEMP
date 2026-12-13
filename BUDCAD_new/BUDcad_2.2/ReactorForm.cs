@@ -45,12 +45,13 @@ namespace TechScheme
             var xMaxCol = new DataGridViewTextBoxColumn { HeaderText = "X max", Name = "XMax" };
             var nuFromCol = new DataGridViewTextBoxColumn { HeaderText = "ν A", Name = "NuFrom" };
             var nuToCol = new DataGridViewTextBoxColumn { HeaderText = "ν B", Name = "NuTo" };
+            var rateCol = new DataGridViewTextBoxColumn { HeaderText = "k, 1/ч", Name = "RatePerHour" }; // v58.9.90 (П4)
             var arrCol = new DataGridViewTextBoxColumn { HeaderText = "k₀, 1/с", Name = "ArrA" };
             var eaCol = new DataGridViewTextBoxColumn { HeaderText = "Ea, кДж/моль", Name = "Ea" };
             var orderCol = new DataGridViewTextBoxColumn { HeaderText = "порядок n", Name = "Order" };
             var dhCol = new DataGridViewTextBoxColumn { HeaderText = "ΔHr, кДж/кмоль", Name = "DHr" };
 
-            _grid.Columns.AddRange(new DataGridViewColumn[] { fromCombo, toCombo, eqCol, xMaxCol, nuFromCol, nuToCol, arrCol, eaCol, orderCol, dhCol });
+            _grid.Columns.AddRange(new DataGridViewColumn[] { fromCombo, toCombo, eqCol, xMaxCol, rateCol, nuFromCol, nuToCol, arrCol, eaCol, orderCol, dhCol }); // v58.9.90: rateCol после xMaxCol
 
             for (int i = 0; i < 8; i++)
             {
@@ -59,7 +60,7 @@ namespace TechScheme
                     var r = reactor.Reactions[i];
                     _grid.Rows.Add(
                         CompName(compNames, r.FromIndex), CompName(compNames, r.ToIndex),
-                        r.Equation, r.XMax,
+                        r.Equation, r.XMax, r.RatePerHour,
                         r.NuFrom, r.NuTo, r.ArrA, r.Ea, r.Order, r.DHr);
                 }
                 else
@@ -69,7 +70,7 @@ namespace TechScheme
                     // (пропан/пентан) — раньше после «Очистить таблицу реакций» оператор принимал их
                     // за остатки старой таблицы. Поведение сохранения прежнее: строка с X-уравнением
                     // и невыбранными A/B сохраняется с компонентами 0→1 + предупреждение в журнал.
-                    _grid.Rows.Add(null, null, null, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0);
+                    _grid.Rows.Add(null, null, null, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0); // v58.9.90: RatePerHour=0.0 после XMax=1.0
                 }
             }
 
@@ -139,10 +140,12 @@ namespace TechScheme
                 double ea = ParseD(_grid.Rows[i].Cells["Ea"].Value, 0.0);
                 double order = ParseD(_grid.Rows[i].Cells["Order"].Value, 1.0);
                 double dh = ParseD(_grid.Rows[i].Cells["DHr"].Value, 0.0);
+                double ratePerHour = ParseD(_grid.Rows[i].Cells["RatePerHour"].Value, 0.0); // v58.9.90
 
                 bool isArrenius = arrA > 0 && ea > 0;
                 bool isEq = !string.IsNullOrWhiteSpace(eq);
-                if (!isArrenius && !isEq) continue;
+                bool isRate90 = ratePerHour > 0; // v58.9.90
+                if (!isArrenius && !isEq && !isRate90) continue;
 
                 int fIdx = Array.IndexOf(compNames, from);
                 int tIdx = Array.IndexOf(compNames, to);
@@ -158,6 +161,7 @@ namespace TechScheme
                     ToIndex = tIdx,
                     Equation = eq,
                     XMax = Math.Max(0, Math.Min(1, xMax)),
+                    RatePerHour = Math.Max(0.0, ratePerHour), // v58.9.90
                     NuFrom = Math.Max(0.0, nuFrom),
                     NuTo = Math.Max(0.0, nuTo),
                     ArrA = Math.Max(0.0, arrA),
