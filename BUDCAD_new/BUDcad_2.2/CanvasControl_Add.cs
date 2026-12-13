@@ -979,7 +979,11 @@ namespace TechScheme
                     int nC = (cInV ? 1 : 0) + (cOutV ? 1 : 0);
                     double pH = nH > 0 ? ((hInV ? hIn.Pressure : 0.0) + (hOutV ? hOut.Pressure : 0.0)) / nH : double.NaN;
                     double pC = nC > 0 ? ((cInV ? cIn.Pressure : 0.0) + (cOutV ? cOut.Pressure : 0.0)) / nC : double.NaN;
-                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")} бар");
+                    // ПРАВКА 90 (П6а, решение владельца): сторона под изоляцией помечается «защемлено» —
+                    // её давление держится накопителем HxTrappedP, а не решателем.
+                    bool hTrap90 = (hInV && hIn.Isolated) || (hOutV && hOut.Isolated);
+                    bool cTrap90 = (cInV && cIn.Isolated) || (cOutV && cOut.Isolated);
+                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (защемлено)" : "")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (защемлено)" : "")} бар");
                     parts.Add($"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
                 }
             }
@@ -1060,7 +1064,7 @@ namespace TechScheme
                             // v42 (замечание технолога 1.3): давление всаса/нагнетания в выноске насоса
                             if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.110
                             // v58.9.111 (Дима П9г): вход компрессора/насоса. Выход уже показан
-                            // строкой "T вых=" по гейту AppTemperature — не дублируем его.
+                            // строкой "T вых=" (В25: без гейта) — не дублируем его.
                             // Две соседние записи T вх / T вых дают видимый нагрев от сжатия.
                             if (!double.IsNaN(pIn.Temperature))
                                 parts.Add($"T вх={DisplaySettings.TemperatureIn(pIn.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}");
@@ -1070,7 +1074,7 @@ namespace TechScheme
                     // v58.4.6: у компрессора на выноске — температура НАГНЕТАНИЯ (политропа сжатия).
                     // Раньше в эту ветку компрессор не попадал: T бралась из общего блока как
                     // первый попавшийся узел (обычно всас) — нагрев газа был не виден.
-                    if (o.Kind == ObjectKind.Compressor && DisplaySettings.AppTemperature)
+                    if (o.Kind == ObjectKind.Compressor) // ПРАВКА 90 (Блок 5, В25): решение владельца — T вых компрессора всегда, без гейта AppTemperature
                     {
                         var tOutNz = HydraulicResult.Nodes.FirstOrDefault(n => n.ObjId == o.Id && n.Role == NozzleRole.PumpOut);
                         if (tOutNz != null && !double.IsNaN(tOutNz.Temperature))
@@ -1592,6 +1596,24 @@ namespace TechScheme
                 using (var br2 = new SolidBrush(ControlPaint.Dark(body))) g.FillPath(br2, path);
                 using (var pen = new Pen(outline, 1.3f)) g.DrawPath(pen, path);
             }
+            // ПРАВКА 90 (П8в п.11, решение владельца): пускатель эжектора — зелёная/красная кнопка,
+            // как у насоса; флаг EjectorRunning (ребро всаса при ВЫКЛ пассивно).
+            {
+                var sw90 = PumpSwitchPoint(o);
+                if (sw90.HasValue)
+                {
+                    float rad90 = Math.Max(4.5f, 0.10f * rr);
+                    Color fill90 = o.EjectorRunning ? Color.FromArgb(70, 190, 90) : Color.FromArgb(215, 70, 60);
+                    using (var brS90 = new SolidBrush(fill90)) g.FillEllipse(brS90, sw90.Value.X - rad90, sw90.Value.Y - rad90, rad90 * 2, rad90 * 2);
+                    using (var penS90 = new Pen(outline, 1.4f)) g.DrawEllipse(penS90, sw90.Value.X - rad90, sw90.Value.Y - rad90, rad90 * 2, rad90 * 2);
+                    if (_scale > 55f)
+                    {
+                        var fS90 = ThemeManager.Font("Segoe UI", Math.Max(6.5f, rad90 * 0.6f), FontStyle.Bold);
+                        using (var sfS90 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString(o.EjectorRunning ? "I" : "0", fS90, Brushes.White, sw90.Value.X, sw90.Value.Y, sfS90);
+                    }
+                }
+            }
         }
 
         private void DrawSphericalVessel(Graphics g, SceneObject o)
@@ -1720,17 +1742,23 @@ namespace TechScheme
         /// движок строит ребро компрессора с тем же гейтом останова.</summary>
         public PointF? PumpSwitchPoint(SceneObject o)
         {
-            if (o == null || (o.Kind != ObjectKind.Pump && o.Kind != ObjectKind.Compressor)) return null;
+            if (o == null) return null;
+            // ПРАВКА 90 (П8в п.11, решение владельца): пускатель эжектора — флаг собственный
+            // (EjectorRunning); точка — над верхней кромкой конуса (по геометрии DrawEjector).
+            if (o.Kind == ObjectKind.Ejector)
+                return Project(o.X - 0.28f * o.Height, o.Y, o.Elevation + o.Height * 0.10f + (float)o.VesselDiameter / 2 * 1.95f);
+            if (o.Kind != ObjectKind.Pump && o.Kind != ObjectKind.Compressor) return null;
             var p = Project(o.X - 0.34f * o.Radius, o.Y, o.Elevation + 0.12f * o.DrawRadius);
             return p;
         }
 
-        /// <summary>v34: клик по пускателю на канве (радиус захвата 9 px). v58.3.4 (Д-1): и у компрессора.</summary>
+        /// <summary>v34: клик по пускателю на канве (радиус захвата 9 px). v58.3.4 (Д-1): и у компрессора.
+        /// ПРАВКА 90 (П8в п.11): и у эжектора.</summary>
         public SceneObject PumpSwitchAt(PointF screen)
         {
             foreach (var o in Objects)
             {
-                if (o == null || (o.Kind != ObjectKind.Pump && o.Kind != ObjectKind.Compressor)) continue;
+                if (o == null || (o.Kind != ObjectKind.Pump && o.Kind != ObjectKind.Compressor && o.Kind != ObjectKind.Ejector)) continue;
                 var sw = PumpSwitchPoint(o);
                 if (sw.HasValue && Math.Abs(screen.X - sw.Value.X) <= 10f && Math.Abs(screen.Y - sw.Value.Y) <= 10f)
                     return o;

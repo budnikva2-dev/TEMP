@@ -78,7 +78,9 @@ namespace TechScheme.Tests
             Assert.Equal(2.0, HydraulicEngine.EjectorNozzleDpPa(q, 0.05, 2000.0) / dp, 9);
             // Дефолты полей v55.14 (K=1 — старые проекты не ограничиваются)
             var ej0 = new SceneObject { Kind = ObjectKind.Ejector };
-            Assert.Equal(1.0, ej0.EjectorEntrainmentRatio, 9);
+            // v58.9.128 (В11, решение владельца): дефолт K изменён 1.0 -> 0.2.
+            // Пин обновлён вслед за спецификацией, не подогнан под результат.
+            Assert.Equal(0.2, ej0.EjectorEntrainmentRatio, 9);
             Assert.Equal(0.2, ej0.EjectorJetNozzleD, 9);
         }
 

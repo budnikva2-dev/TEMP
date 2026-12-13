@@ -43,7 +43,16 @@ namespace TechScheme
         public string Label { get; set; }
         public double LocalResistance { get; set; } = 5.0;
         public double HeatLossCoeff { get; set; } = 0.0;
+        // v58.9.127 (ПРАВКА 90, Блок 6, решение владельца): признак «задано явно» для HeatLossCoeff.
+        // Старые файлы поля НЕ содержат → false → миграция 10.0; новые файлы пишут true всегда,
+        // поэтому намеренный ноль (идеальная изоляция) переживает сохранение/загрузку.
+        public bool HeatLossCoeffSet { get; set; } = false;
         public double HxKF { get; set; } = 5000.0;
+        // ПРАВКА 90 (П6б): объёмы пространств ТО — физическая инерция наполнения.
+        // Старые файлы (полей нет) получают дефолты 0.5/0.5 — инерция включается и в них (решение владельца).
+        public double HxTubeVolume { get; set; } = 0.5;
+        public double HxShellVolume { get; set; } = 0.5;
+        public bool HxTubeSideIsHot { get; set; } = false;
         // v58.9.64 (Дима П6г): схема ТО — null = авто по фактическим входам, true = противоток, false = прямоток
         public bool? HxCounterFlowOverride { get; set; }
         public double? HxHotTemperature { get; set; }
@@ -60,6 +69,16 @@ namespace TechScheme
         public double EjectorSuctionDpBar { get; set; } = 0.5; // v52
         public double EjectorEntrainmentRatio { get; set; } = 1.0; // v55.14 (п.42)
         public double EjectorJetNozzleD { get; set; } = 0.2;    // v55.14 (п.42)
+        // ПРАВКА 90 (П8в, решение владельца): эжектор — пускатель/противодавление/фазовый запрет + заделы.
+        // Дефолты = семантика СТАРЫХ файлов (старые проекты не ломаются); новые объекты получают
+        // дефолты SceneObject (см. MainForm: при загрузке absent→этот дефолт).
+        public bool EjectorRunning { get; set; } = true;
+        public double EjectorMaxBackpressureBar { get; set; } = 0.0;
+        public bool EjectorForbidLiquid { get; set; } = true;
+        public double EjectorThroatAreaM2 { get; set; } = 0.0;
+        public double EjectorNozzleEff { get; set; } = 0.95;
+        public double EjectorDiffuserEff { get; set; } = 0.85;
+        public double EjectorMaxEntrainmentRatio { get; set; } = 0.0;
         public string PumpDutyCurve { get; set; } = "Линейная"; // v55.17 (п.110)
         public double PumpCavPressureBar { get; set; } = 0.0;      // v34: мин. давление всаса
         public double PumpMinHeadPct { get; set; } = 1.0;           // v35: предел проротации, % от макс. напора

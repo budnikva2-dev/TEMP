@@ -630,12 +630,15 @@ namespace TechScheme
                 var pump = PumpSwitchAt(e.Location);
                 if (pump != null)
                 {
-                    bool was = pump.PumpRunning; // v42: журнал сеанса — действие оператора
-                    pump.PumpRunning = !pump.PumpRunning;
+                    // ПРАВКА 90 (П8в п.11, решение владельца): пускатель эжектора — флаг EjectorRunning
+                    // (не PumpRunning); холодный перезапуск насоса (v45) эжектор не касается.
+                    bool ej90 = pump.Kind == ObjectKind.Ejector;
+                    bool was = ej90 ? pump.EjectorRunning : pump.PumpRunning; // v42: журнал сеанса — действие оператора
+                    if (ej90) pump.EjectorRunning = !pump.EjectorRunning; else pump.PumpRunning = !pump.PumpRunning;
                     // v45: переход ВКЛ→ВЫКЛ — гидравлический перезапуск в ближайший тик
                     // v58.3.4 (Д-1): компрессор — тот же флаг PumpRunning; холодный перезапуск — только насос
-                    if (was && !pump.PumpRunning && pump.Kind == ObjectKind.Pump) pump.PumpColdResetPending = true;
-                    SessionLog.UserAction($"Пускатель {(pump.Kind == ObjectKind.Compressor ? "компрессора" : "насоса")} «{pump.Name}»: {(was ? "ВКЛ" : "ВЫКЛ")} → {(!was ? "ВКЛ" : "ВЫКЛ")}");
+                    if (was && !ej90 && !pump.PumpRunning && pump.Kind == ObjectKind.Pump) pump.PumpColdResetPending = true;
+                    SessionLog.UserAction($"Пускатель {(ej90 ? "эжектора" : (pump.Kind == ObjectKind.Compressor ? "компрессора" : "насоса"))} «{pump.Name}»: {(was ? "ВКЛ" : "ВЫКЛ")} → {(!was ? "ВКЛ" : "ВЫКЛ")}");
                     SessionLog.RequestSnapshot();
                     NotifySceneChanged();
                     InvalidateObjects(new[] { pump });

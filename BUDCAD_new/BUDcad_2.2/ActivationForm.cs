@@ -93,6 +93,17 @@ namespace TechScheme
                 BackColor = Color.FromArgb(220, 225, 230)
             };
 
+            // ПРАВКА 76 (v58.9.112): строка версии и даты сборки на форме активации —
+            // версия поднимается правкой владельца, дата фиксирована (правило владельца).
+            var lblVersion = new Label
+            {
+                Text = "v58.9.128 от 14.12.2026",
+                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                ForeColor = TextColorGray,
+                AutoSize = true,
+                Location = new Point(73, 190)
+            };
+
             // --- БЛОК ЛОГИНА ---
             var lblLogin = new Label
             {
@@ -198,6 +209,7 @@ namespace TechScheme
             Controls.Add(lblTitle);
             Controls.Add(lblSubtitle);
             Controls.Add(lblDescription);
+            Controls.Add(lblVersion);
             Controls.Add(divider);
             Controls.Add(lblLogin);
             Controls.Add(_txtLogin);

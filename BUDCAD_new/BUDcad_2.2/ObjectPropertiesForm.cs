@@ -533,6 +533,7 @@ namespace TechScheme
                 // v55.15 (реестр п.107): подсказка обнаружимости — Дима не нашёл, где включать динамику
                 _editPanel.Controls.Add(new Label { Text = "Ёмкостная динамика (набор/слив уровня) — галочка «Ёмкостная динамика» в настройках расчёта (дефолт ВКЛ с v55.16 — решение владельца; выключить: настройки расчёта → галочка «Ёмкостная динамика», реестр п.107).", AutoSize = true, MaximumSize = new Size(250, 0), Font = new Font("Segoe UI", 7.25f), ForeColor = Color.FromArgb(125, 135, 150) });
                 y += 46;
+                y = AddHeatLossField90(y); // v58.9.127 (Блок 6): теплопередача к среде — с полем ноль достижим
                 }
             }
             else if (_obj.Kind == ObjectKind.Pump || _obj.Kind == ObjectKind.Compressor)
@@ -820,10 +821,74 @@ namespace TechScheme
 
                 _editPanel.Controls.Add(FormKit.Label("Диаметр сопла, м:", y));
                 var numD42 = new NumericUpDown { Minimum = 0.01m, Maximum = 2m, DecimalPlaces = 3, Increment = 0.01m, Value = (decimal)_obj.EjectorJetNozzleD, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
-                _applyActions[numD42] = () => _obj.EjectorJetNozzleD = (double)numD42.Value;
-                new ToolTip().SetToolTip(numD42, "Диаметр сопла активной струи: скорость v = q/A (A = π/4·D²), ΔP сопла = ρ·v²/(2·0.98²) — в отчёт.");
+                _editPanel.Controls.Add(new Label { Text = "Площадь сопла (расчёт):", Location = new Point(0, y + 36), Width = 165, AutoSize = false, ForeColor = Color.FromArgb(150, 160, 175) }); // ПРАВКА 90 (П8в п.5): read-only от диаметра — второй источник геометрии запрещён
+                var lblArea90 = new Label { Text = "", Location = new Point(168, y + 36), Width = 120, AutoSize = false, ForeColor = TextColor };
+                _editPanel.Controls.Add(lblArea90);
+                Action refreshArea90 = () => lblArea90.Text = $"{Math.PI / 4.0 * _obj.EjectorJetNozzleD * _obj.EjectorJetNozzleD:0.#####} м²";
+                refreshArea90();
+                _applyActions[numD42] = () => { _obj.EjectorJetNozzleD = (double)numD42.Value; refreshArea90(); };
+                new ToolTip().SetToolTip(numD42, "Диаметр сопла активной струи: скорость v = q/A (A = π/4·D²), ΔP сопла = ρ·v²/(2·0.98²) — в отчёт. Площадь — расчётная, отдельно не задаётся.");
                 _editPanel.Controls.Add(numD42);
+                y += 64;
+                // ─── ПРАВКА 90 (П8в, решение владельца): пускатель, предельное противодавление, ───
+                // ─── фазовый запрет и заделы под полную модель срыва (п.6-9 в расчёт не введены).  ───
+                var chkRun90 = new CheckBox { Text = "Эжектор включён (пускатель)", Location = new Point(0, y), Width = 240, Height = 22, ForeColor = TextColor, Checked = _obj.EjectorRunning, AutoSize = false };
+                _applyActions[chkRun90] = () => _obj.EjectorRunning = chkRun90.Checked;
+                chkRun90.CheckedChanged += (s, e) => ApplySimLive(() => _obj.EjectorRunning = chkRun90.Checked);
+                _simEditable.Add(chkRun90);
+                new ToolTip().SetToolTip(chkRun90, "Пускатель эжектора (п.11): ВЫКЛ — ребро всаса пассивно, эжектор не сосёт. Есть и кнопка на канве (тот же флаг).");
+                _editPanel.Controls.Add(chkRun90);
+                y += 26;
+                _editPanel.Controls.Add(FormKit.Label("Пред. противодавление, бар:", y));
+                var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numBp90] = () => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value;
+                numBp90.ValueChanged += (s, e) => ApplySimLive(() => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value);
+                _simEditable.Add(numBp90);
+                new ToolTip().SetToolTip(numBp90, "П.10: абсолютное давление на выходе эжектора выше лимита — всас не тянет (срыв). 0 = не задано: срыв только по ΔP всаса (п.24).");
+                _editPanel.Controls.Add(numBp90);
                 y += 32;
+                var chkLiq90 = new CheckBox { Text = "Фазовый запрет: жидкость на всасе", Location = new Point(0, y), Width = 240, Height = 22, ForeColor = TextColor, Checked = _obj.EjectorForbidLiquid, AutoSize = false };
+                _applyActions[chkLiq90] = () => _obj.EjectorForbidLiquid = chkLiq90.Checked;
+                chkLiq90.CheckedChanged += (s, e) => ApplySimLive(() => _obj.EjectorForbidLiquid = chkLiq90.Checked);
+                _simEditable.Add(chkLiq90);
+                new ToolTip().SetToolTip(chkLiq90, "П.12: эжектор не качает жидкость — при доле пара β<0.5 на всасе (штатный flash) всас блокируется. Снять — только для моделей, где это осознанно.");
+                _editPanel.Controls.Add(chkLiq90);
+                y += 26;
+                _editPanel.Controls.Add(FormKit.Label("Площадь горловины, м²:", y));
+                var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numTh90] = () => _obj.EjectorThroatAreaM2 = (double)numTh90.Value;
+                new ToolTip().SetToolTip(numTh90, "П.6: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца).");
+                _editPanel.Controls.Add(numTh90);
+                y += 32;
+                _editPanel.Controls.Add(FormKit.Label("КПД сопла:", y));
+                var numNe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorNozzleEff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numNe90] = () => _obj.EjectorNozzleEff = (double)numNe90.Value;
+                new ToolTip().SetToolTip(numNe90, "П.7: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.95.");
+                _editPanel.Controls.Add(numNe90);
+                y += 32;
+                _editPanel.Controls.Add(FormKit.Label("КПД диффузора:", y));
+                var numDe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorDiffuserEff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numDe90] = () => _obj.EjectorDiffuserEff = (double)numDe90.Value;
+                new ToolTip().SetToolTip(numDe90, "П.8: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.85.");
+                _editPanel.Controls.Add(numDe90);
+                y += 32;
+                _editPanel.Controls.Add(FormKit.Label("Макс. коэффициент инжекции:", y));
+                var numKm90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorMaxEntrainmentRatio)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numKm90] = () => _obj.EjectorMaxEntrainmentRatio = (double)numKm90.Value;
+                new ToolTip().SetToolTip(numKm90, "П.9: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). 0 = не задано.");
+                _editPanel.Controls.Add(numKm90);
+                y += 32;
+                var lblKrt90 = new Label
+                {
+                    // ПРАВКА 90 (П8в п.1-3, предостережение А): давления act/suc/out — граничные
+                    // условия КРТ, НЕ поля эжектора (второй источник истины для P запрещён).
+                    Text = EjectorKrtSummary90(),
+                    AutoSize = true, MaximumSize = new Size(260, 0),
+                    Font = new Font("Segoe UI", 7.25f),
+                    ForeColor = Color.FromArgb(150, 160, 175)
+                };
+                _editPanel.Controls.Add(lblKrt90);
+                y += 46;
                 var ejHint42 = new Label
                 {
                     // v58.3.4 (Д-2, Дима 8b): порты эжектора — act/suc/out (легенда узла)
@@ -1107,10 +1172,33 @@ namespace TechScheme
                 _editPanel.Controls.Add(cbFlow);
                 _applyActions[cbFlow] = () => { _obj.HxCounterFlowOverride = cbFlow.SelectedIndex == 0 ? (bool?)null : (cbFlow.SelectedIndex == 2); };
                 y += 32;
+                if (_obj.Kind == ObjectKind.HeatExchanger)
+                {
+                    // ПРАВКА 90 (П6б, решение владельца): объёмы пространств ТО — физическая инерция
+                    // наполнения/опорожнения; привязка горячего к трубному/межтрубному — явная.
+                    _editPanel.Controls.Add(FormKit.Label("Объём трубного простр., м³:", y));
+                    var numTv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxTubeVolume)), Location = new Point(180, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    _applyActions[numTv90] = () => _obj.HxTubeVolume = (double)numTv90.Value;
+                    new ToolTip().SetToolTip(numTv90, "П6б: объём трубного пространства — из него считается физическая инерция наполнения (1→5 бар за секунды, не мгновенно). Ёмкость стороны = V/P.");
+                    _editPanel.Controls.Add(numTv90);
+                    y += 32;
+                    _editPanel.Controls.Add(FormKit.Label("Объём межтрубн. простр., м³:", y));
+                    var numSv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxShellVolume)), Location = new Point(180, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    _applyActions[numSv90] = () => _obj.HxShellVolume = (double)numSv90.Value;
+                    new ToolTip().SetToolTip(numSv90, "П6б: объём межтрубного пространства (та же физическая инерция для своей стороны).");
+                    _editPanel.Controls.Add(numSv90);
+                    y += 32;
+                    var chkTh90 = new CheckBox { Text = "Горячее — в трубах", Location = new Point(0, y), Width = 240, Height = 22, ForeColor = TextColor, Checked = _obj.HxTubeSideIsHot, AutoSize = false };
+                    _applyActions[chkTh90] = () => _obj.HxTubeSideIsHot = chkTh90.Checked;
+                    new ToolTip().SetToolTip(chkTh90, "П6б: конструктивно бывает и «горячее в трубах», и «горячее в межтрубном». Включено — горячая сторона = трубное пространство (объём выше); выключено (дефолт) — холодная в трубах.");
+                    _editPanel.Controls.Add(chkTh90);
+                    y += 28;
+                }
             }
 
             if (_obj.Kind == ObjectKind.Reactor)
             {
+                y = AddHeatLossField90(y); // v58.9.127 (Блок 6): теплопередача к среде для реактора
                 Section("Реакции");
                 if (SectionOpen("Реакции"))
                 {
@@ -1861,6 +1949,54 @@ namespace TechScheme
                 ApplyPending();
             }
         }
+        /// <summary>v58.9.127 (ПРАВКА 90, Блок 6, решение владельца): поле «Теплопередача к среде».
+        /// ОБЯЗАТЕЛЬНО: без поля ввода технолог физически не может выставить ноль (идеальную
+        /// изоляцию), а сохранение всегда ставит HeatLossCoeffSet=true — признак был бы мёртвым
+        /// грузом. Minimum=0; дефолт 10 (голая сталь на воздухе).</summary>
+        private int AddHeatLossField90(int y)
+        {
+            _editPanel.Controls.Add(FormKit.Label("Потери в среду, Вт/(м²·К):", y));
+            var numHL90 = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 1m, Value = (decimal)Math.Min(10000.0, Math.Max(0.0, _obj.HeatLossCoeff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+            _applyActions[numHL90] = () => _obj.HeatLossCoeff = (double)numHL90.Value;
+            new ToolTip().SetToolTip(numHL90, "10 — голая сталь на воздухе. 0 — идеальная изоляция (потерь нет). Ёмкость 1 м³ воды при 10: постоянная времени ≈ 24 ч.");
+            _editPanel.Controls.Add(numHL90);
+            return y + 32;
+        }
+
+        /// <summary>ПРАВКА 90 (П8в, предостережение А): ЧИТАЕМАЯ сводка давлений подключённых КРТ
+        /// для портов эжектора act/suc/out. Давления — граничные условия сети (терминалы), НЕ поля
+        /// эжектора: второй источник истины для P запрещён (класс дефекта «два механизма пишут P»).
+        /// Только чтение, без записи в объект.</summary>
+        private string EjectorKrtSummary90()
+        {
+            var parts = new List<string>();
+            var res = _canvas != null ? _canvas.HydraulicResult : null;
+            foreach (var portName in new[] { "act", "suc", "out" })
+            {
+                var nz = _obj.Nozzles != null ? _obj.Nozzles.FirstOrDefault(n => n != null && n.Name == portName) : null;
+                string desc = "не подключён";
+                var c = nz == null || _canvas == null ? null : _canvas.Connections.FirstOrDefault(cc => cc != null &&
+                    ((cc.ToId == _obj.Id) && (cc.ToNozzleId == nz.Id || cc.ToPort == nz.Name)) ||
+                    ((cc.FromId == _obj.Id) && (cc.FromNozzleId == nz.Id || cc.FromPort == nz.Name)));
+                if (c != null && _canvas != null)
+                {
+                    int otherId = c.FromId == _obj.Id ? c.ToId : c.FromId;
+                    var other = _canvas.Objects.FirstOrDefault(x => x != null && x.Id == otherId);
+                    if (other != null)
+                    {
+                        double p = double.NaN;
+                        var nd = res != null ? res.Nodes.FirstOrDefault(n => n.ObjId == other.Id && !double.IsNaN(n.Pressure)) : null;
+                        if (nd != null) p = nd.Pressure;
+                        else if (!double.IsNaN(other.Pressure)) p = other.Pressure;
+                        else if (!double.IsNaN(other.GasPressure)) p = other.GasPressure;
+                        desc = $"{other.Name}{(!double.IsNaN(p) ? " — " + p.ToString("0.##") + " бар" : " — нет данных")}";
+                    }
+                }
+                parts.Add($"{portName}: {desc}");
+            }
+            return "Давления подключённых КРТ (справка, не поле эжектора): " + string.Join("; ", parts);
+        }
+
         // === v48 (оформление п.4): «отвязка объекта» от трубопроводов ===================
         private void DetachObjectKeepConnections48()
         {

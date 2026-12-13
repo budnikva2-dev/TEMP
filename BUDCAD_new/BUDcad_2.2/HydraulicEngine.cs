@@ -82,6 +82,14 @@ namespace TechScheme
         /// <summary>v55.14 (реестр п.42): коэффициент эжекции K = q_пас/q_акт (копия поля объекта
         /// на suc-ребро — решатель работает без доступа к объектам сцены). 0 — без лимита.</summary>
         public double EjectorEntrainmentRatio = 1.0;
+        /// <summary>ПРАВКА 90 (П8в п.10, решение владельца): предельное противодавление на выходе
+        /// эжектора, Па (абс.). Выше — всас не тянет (Q=G=0). 0 = не задано (сорыв только по ΔP всаса).
+        /// Только для suc-ребра эжектора; насос/компрессор не затронуты.</summary>
+        public double EjectorMaxBackpressurePa = 0.0;
+        /// <summary>ПРАВКА 90 (П8в п.12): фазовый запрет (жидкость на всасе) для рёбер газовой
+        /// машины. true = прежняя семантика П9е (β&lt;0.5 — блокировка); эжектор берёт из
+        /// EjectorForbidLiquid, компрессор — всегда true.</summary>
+        public bool EjectorPhaseForbid = true;
 
         // R38 (В.3): ребро-водослив — перелив как часть сети: решатель согласует Q сам (вброс после
         // Solve и R29-1 демонтированы). Потенциал за тик считает SolveCore (гладкий порог танх-
@@ -340,6 +348,8 @@ namespace TechScheme
         /// семантика v47 (индивидуальные опоры TraceRefPixels). Решение владельца 19:1x.</summary>
         public double? ScaleMetersPerPixel { get; set; } = null;
         public int MaxIterations = 100; public double Tolerance = 1e-6; public double AmbientTemperature = 20.0;
+        // ПРАВКА 90 (Блок 1.1): выключатель отладочного спама CELLSPLIT/PADLIM/PHASE51 (раньше гейтился только SimMode).
+        public bool DebugTraces = false;
         public bool UseLocalResistance = false; public double Gravity = 9.81; public double KinematicViscosity = 1e-6;
         public double RelaxationFactor = 1.0; public double MinPressureBar = 0.001; public bool SimMode = false;
 
@@ -534,6 +544,11 @@ namespace TechScheme
         /// как СОСТОЯНИЕ (первый порядок dT/dt = (T_цель − T)/τ). Ключ — ObjId ТО; значение —
         /// [T_гор.вых, T_хол.вых]. τ = 0 (по умолчанию) — словарь не используется.</summary>
         public Dictionary<int, double[]> HxThermalT = new Dictionary<int, double[]>();
+        /// <summary>ПРАВКА 90 (П6а, решение владельца): «защемлённое» давление сторон ТО — [P_гор, P_хол], бар.
+        /// Ключ — ObjId ТО. Накопитель обновляется ТОЛЬКО когда сторона не изолирована и давление валидно;
+        /// изолированная сторона держит последнее защемлённое значение (бесконечно, пока кран закрыт).
+        /// NaN — валидное давление по стороне никогда не наблюдалось (тогда изоляция даёт прежние 1.0).</summary>
+        public Dictionary<int, double[]> HxTrappedP = new Dictionary<int, double[]>();
         /// <summary>R27b (итерация-8): моли пара ПОДУШКИ (УВ-часть, кмоль) последнего split —
         /// пол конденсации: в динамике существующая подушка не уничтожается (P·V=const),
         /// кламп насыщения ограничивает только новый пар. Ключ — ObjId.</summary>
@@ -587,7 +602,8 @@ namespace TechScheme
             foreach (var e in res.Edges) Flow[e.ConnId] = e.Q;
         }
 
-        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadCompressedV.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); SimulationTime = 0; TickCount = 0; CachedSpec = null; CachedDyn = null; CachedFingerprint = 0; HxSkippedCache.Clear(); }
+        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadCompressedV.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); HxTrappedP.Clear(); // ПРАВКА 90 (П6а): защемлённые давления ТО — при сбросе состояния
+            SimulationTime = 0; TickCount = 0; CachedSpec = null; CachedDyn = null; CachedFingerprint = 0; HxSkippedCache.Clear(); }
         public void LoadFrom(HydraulicResult res) { Reset(); Update(res); TickCount = 0; }
 
         /// <summary>Глубокая копия состояния для фонового воркера (ревью v12 п.1): воркер мутирует копию,
@@ -629,6 +645,7 @@ namespace TechScheme
             foreach (var kv in PhasePressure) s.PhasePressure[kv.Key] = kv.Value;
             foreach (var kv in FurnaceTemperatures) s.FurnaceTemperatures[kv.Key] = kv.Value; // v55.2 (п.80)
             foreach (var kv in HxThermalT) s.HxThermalT[kv.Key] = (double[])kv.Value.Clone(); // R57-6 (ТЗ-Блок 2)
+            foreach (var kv in HxTrappedP) s.HxTrappedP[kv.Key] = (double[])kv.Value.Clone(); // ПРАВКА 90 (П6а)
             foreach (var kv in PipeCellTemperatures) s.PipeCellTemperatures[kv.Key] = kv.Value; // v55.2 (п.82)
             foreach (var kv in GasRefP) s.GasRefP[kv.Key] = kv.Value; // v47
             foreach (var kv in GasRefV) s.GasRefV[kv.Key] = kv.Value; // v47
@@ -1604,6 +1621,22 @@ namespace TechScheme
             return vGas / Math.Max(0.05, pGas) + vLiq * 5e-5;
         }
 
+        /// <summary>ПРАВКА 90 (П6б, решение владельца): ёмкость ТО по пространствам — инерция
+        /// наполнения/опорожнения ФИЗИЧЕСКАЯ (от объёмов), не константа. C = V_пространства/P_gas
+        /// (изотермический масштаб, как у ёмкостных аппаратов); суммарно = (V_труб + V_межтр)/P.
+        /// Разнесение: tubular → (HxTubeSideIsHot ? гор. : хол.), межтрубное — другое.
+        /// GasPressure ТО подушкой не обслуживается (дефолт 1.0) → C численно равна объёму, м³/бар.</summary>
+        public static void HxSideCapacitiesM3PerBar(SceneObject o, out double capHot, out double capCold)
+        {
+            double vTube = Math.Max(0.0, o.HxTubeVolume);
+            double vShell = Math.Max(0.0, o.HxShellVolume);
+            double pGas = Math.Max(0.05, o.GasPressure);
+            double capTube = vTube / pGas;
+            double capShell = vShell / pGas;
+            if (o.HxTubeSideIsHot) { capHot = capTube; capCold = capShell; }
+            else { capHot = capShell; capCold = capTube; }
+        }
+
         public static void RefreshDynamicBoundaryConditions(NetworkSpec spec, List<SceneObject> objects, HydraulicSettings settings, List<SceneConnection> connections = null, NetworkDynState dyn = null) // v55.17 (п.98): connections для обновления R арматуры
         {
             if (spec == null || settings == null) return;
@@ -1611,11 +1644,25 @@ namespace TechScheme
             // Reactor получает ёмкость в BuildNetwork, но не входит в IsPhaseSeparator — учтён здесь).
             foreach (var o in objects)
             {
-                if (o == null || (o.Kind != ObjectKind.Tank && o.Kind != ObjectKind.Separator && o.Kind != ObjectKind.Reactor && o.Kind != ObjectKind.Column)) continue;
-                double cap53 = CapacityTotalM3PerBar(o) / Math.Max(1, o.Nozzles.Count);
+                if (o == null) continue;
+                bool hx53 = o.Kind == ObjectKind.HeatExchanger; // ПРАВКА 90 (П6б): ТО — живая ёмкость по пространствам, каждый тик
+                if (!hx53 && o.Kind != ObjectKind.Tank && o.Kind != ObjectKind.Separator && o.Kind != ObjectKind.Reactor && o.Kind != ObjectKind.Column) continue;
+                double capH53 = 0, capC53 = 0;
+                if (hx53) HxSideCapacitiesM3PerBar(o, out capH53, out capC53);
+                int nH53 = hx53 ? Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxHotIn || x.Role == NozzleRole.HxHotOut))) : Math.Max(1, o.Nozzles.Count);
+                int nC53 = hx53 ? Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxColdIn || x.Role == NozzleRole.HxColdOut))) : nH53;
                 foreach (var nz in o.Nozzles)
                 {
                     if (nz == null) continue;
+                    double cap53;
+                    if (hx53)
+                    {
+                        bool hotNz = nz.Role == NozzleRole.HxHotIn || nz.Role == NozzleRole.HxHotOut;
+                        bool coldNz = nz.Role == NozzleRole.HxColdIn || nz.Role == NozzleRole.HxColdOut;
+                        if (!hotNz && !coldNz) continue;
+                        cap53 = (hotNz ? capH53 : capC53) / (hotNz ? nH53 : nC53);
+                    }
+                    else cap53 = CapacityTotalM3PerBar(o) / nH53;
                     if (!spec.KeyIndex.TryGetValue($"{o.Id}:n{nz.Id}", out int ni53)) continue;
                     if (dyn != null) { if (dyn.CapacityM3PerBar != null && ni53 < dyn.CapacityM3PerBar.Length) dyn.CapacityM3PerBar[ni53] = cap53; }
                     else spec.Nodes[ni53].CapacityM3PerBar = cap53;
@@ -1861,7 +1908,7 @@ namespace TechScheme
                 h = h * 31 + o.ReactorSteps;
                 if (o.Kind == ObjectKind.Pump || o.Kind == ObjectKind.Compressor) { h = h * 31 + (int)Math.Round(o.PumpMaxFlow * 100); h = h * 31 + (o.PumpDutyCurve == null ? 7 : StringHash(o.PumpDutyCurve)); h = h * 31 + (int)Math.Round(o.PumpMaxDp * 100); h = h * 31 + (o.PumpRunning ? 1 : 0); h = h * 31 + (int)Math.Round(o.PumpCavPressureBar * 100); h = h * 31 + (int)Math.Round(o.PumpMinHeadPct); h = h * 31 + (int)Math.Round(o.PumpDutyPercent); h = h * 31 + (o.ThreePhase ? 1 : 0); } // v51/v52
                 // v55.14 (реестр п.42): коэффициент эжекции и сопло — в fingerprint (смена поля → пересборка сети)
-                if (o.Kind == ObjectKind.Ejector) { h = h * 31 + (int)Math.Round(o.EjectorSuctionDpBar * 100); h = h * 31 + (int)Math.Round(Math.Max(0.0, o.EjectorEntrainmentRatio) * 100); h = h * 31 + (int)Math.Round(Math.Max(0.01, o.EjectorJetNozzleD) * 1000); } // v52/v55.14
+                if (o.Kind == ObjectKind.Ejector) { h = h * 31 + (int)Math.Round(o.EjectorSuctionDpBar * 100); h = h * 31 + (int)Math.Round(Math.Max(0.0, o.EjectorEntrainmentRatio) * 100); h = h * 31 + (int)Math.Round(Math.Max(0.01, o.EjectorJetNozzleD) * 1000); h = h * 31 + (o.EjectorRunning ? 1 : 0); h = h * 31 + (int)Math.Round(Math.Max(0.0, o.EjectorMaxBackpressureBar) * 100); h = h * 31 + (o.EjectorForbidLiquid ? 1 : 0); } // v52/v55.14 + ПРАВКА 90 (П8в): пускатель/противодавление/фазовый запрет — спека
                 if (o.Kind == ObjectKind.Cooler || o.Kind == ObjectKind.Heater) { h = h * 31 + (o.UsePowerMode ? 1 : 0); h = h * 31 + (int)Math.Round(o.PowerKw * 10); h = h * 31 + (int)Math.Round(o.LoadPercent); }
                 if (o.Kind == ObjectKind.Cooler || o.Kind == ObjectKind.Heater) h = h * 31 + (int)Math.Round(o.DeltaT * 10);
                 if (o.Kind == ObjectKind.Reactor) h = h * 31 + (o.Reactions == null ? 0 : o.Reactions.Count);
@@ -1994,6 +2041,25 @@ namespace TechScheme
                         string capKey = $"{o.Id}:n{nz.Id}";
                         int ni = keyIndex[capKey];
                         spec.Nodes[ni].CapacityM3PerBar = cap / Math.Max(1, o.Nozzles.Count);
+                    }
+                }
+                // ПРАВКА 90 (П6б, решение владельца): ТО — ёмкостной аппарат с ДВУМЯ пространствами.
+                // Ёмкость берётся не из фиктивного Volume=10, а из HxTubeVolume/HxShellVolume и
+                // распределяется по штуцерам СВОЕЙ стороны пропорционально объёму пространства
+                // (не поровну на четыре). Инверсия hot↔cold — явная (HxTubeSideIsHot), не угадывается.
+                if (o.Kind == ObjectKind.HeatExchanger)
+                {
+                    HxSideCapacitiesM3PerBar(o, out double capH6, out double capC6);
+                    int nH6 = Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxHotIn || x.Role == NozzleRole.HxHotOut)));
+                    int nC6 = Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxColdIn || x.Role == NozzleRole.HxColdOut)));
+                    foreach (var nz in o.Nozzles)
+                    {
+                        bool isHot = nz.Role == NozzleRole.HxHotIn || nz.Role == NozzleRole.HxHotOut;
+                        bool isCold = nz.Role == NozzleRole.HxColdIn || nz.Role == NozzleRole.HxColdOut;
+                        if (!isHot && !isCold) continue;
+                        string capKey = $"{o.Id}:n{nz.Id}";
+                        int ni = keyIndex[capKey];
+                        spec.Nodes[ni].CapacityM3PerBar = (isHot ? capH6 : capC6) / (isHot ? nH6 : nC6);
                     }
                 }
             }
@@ -2151,7 +2217,11 @@ namespace TechScheme
                         actIdx24 = spec.Edges.Count - 1; // v55.13 (п.24): индекс активного ребра для suc-клампа
                     }
                     if (kSuc != null && keyIndex.ContainsKey(kSuc))
-                        spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = ej.Id, ConnName = ej.Name + " (всас)", IndexA = keyIndex[kSuc], IndexB = keyIndex[kOut], R = 1e3, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, ej.PumpMaxFlow) / 3600.0, PumpMaxDpPa = Math.Max(0.0, ej.EjectorSuctionDpBar) * 1e5, PumpCavPa = 0, PumpMinHeadPct = 0, EjectorActiveEdgeIdx = actIdx24, EjectorEntrainmentRatio = Math.Max(0.0, ej.EjectorEntrainmentRatio), GasMachine = true, SuctionBeta = ejSucBeta76 });
+                    {
+                        // ПРАВКА 90 (П8б/в): пускатель эжектора — ВЫКЛ даёт dpMax=0 (ребро пассивно,
+                        // как остановленный насос); предельное противодавление и фазовый запрет — из свойств.
+                        spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = ej.Id, ConnName = ej.Name + " (всас)", IndexA = keyIndex[kSuc], IndexB = keyIndex[kOut], R = 1e3, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, ej.PumpMaxFlow) / 3600.0, PumpMaxDpPa = ej.EjectorRunning ? Math.Max(0.0, ej.EjectorSuctionDpBar) * 1e5 : 0.0, PumpCavPa = 0, PumpMinHeadPct = 0, EjectorActiveEdgeIdx = actIdx24, EjectorEntrainmentRatio = Math.Max(0.0, ej.EjectorEntrainmentRatio), EjectorMaxBackpressurePa = ej.EjectorMaxBackpressureBar > 0.0 ? ej.EjectorMaxBackpressureBar * 1e5 : 0.0, EjectorPhaseForbid = ej.EjectorForbidLiquid, GasMachine = true, SuctionBeta = ejSucBeta76 });
+                    }
                 }
             }
             foreach (var o in byId.Values.Where(x => x.Kind == ObjectKind.Sensor && !x.SensorOnPipe))
@@ -2401,7 +2471,7 @@ namespace TechScheme
                     }
                 }
                 // R34 (2.5, ревью): подобие ЧРП — dpMax = H0·n² (qMax = Q0·n уже есть)
-                spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = po.Id, ConnName = (po.Kind == ObjectKind.Compressor ? po.Name + " (компрессор)" : po.Name + " (насос)"), IndexA = keyIndex[sk], IndexB = keyIndex[dk], R = dutyEff110 > 0.001 ? 1e3 : 1e12, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, po.PumpMaxFlow * dutyEff110) / 3600.0, PumpMaxDpPa = po.PumpRunning ? Math.Max(0.0, po.PumpMaxDp) * dutyEff110 * dutyEff110 * 1e5 : 0.0, PumpCavPa = Math.Max(0.0, po.PumpCavPressureBar) * 1e5, PumpMinHeadPct = Math.Max(0.0, po.PumpMinHeadPct), PumpNpshtEnabled = po.PumpNpshtEnabled && npshtRho23 > 1.0, PumpNpshtBaseM = Math.Max(0.01, po.PumpNpshtBaseM), PumpNpshtCurveK = Math.Max(0.0, po.PumpNpshtCurveK), PumpNpshtRhoKgM3 = npshtRho23, PumpNpshtPsatPa = Math.Max(0.0, npshtPsatPa23), GasMachine = po.Kind == ObjectKind.Compressor, SuctionBeta = suctionBeta74 });
+                spec.Edges.Add(new NetworkEdgeSpec { ConnId = --negId, OwnerObjId = po.Id, ConnName = (po.Kind == ObjectKind.Compressor ? po.Name + " (компрессор)" : po.Name + " (насос)"), IndexA = keyIndex[sk], IndexB = keyIndex[dk], R = dutyEff110 > 0.001 ? 1e3 : 1e11, Diameter = 0.2, Za = 0, Zb = 0, IsPump = true, PumpMaxQ = Math.Max(1e-9, po.PumpMaxFlow * dutyEff110) / 3600.0, PumpMaxDpPa = po.PumpRunning ? Math.Max(0.0, po.PumpMaxDp) * dutyEff110 * dutyEff110 * 1e5 : 0.0, PumpCavPa = Math.Max(0.0, po.PumpCavPressureBar) * 1e5, PumpMinHeadPct = Math.Max(0.0, po.PumpMinHeadPct), PumpNpshtEnabled = po.PumpNpshtEnabled && npshtRho23 > 1.0, PumpNpshtBaseM = Math.Max(0.01, po.PumpNpshtBaseM), PumpNpshtCurveK = Math.Max(0.0, po.PumpNpshtCurveK), PumpNpshtRhoKgM3 = npshtRho23, PumpNpshtPsatPa = Math.Max(0.0, npshtPsatPa23), GasMachine = po.Kind == ObjectKind.Compressor, SuctionBeta = suctionBeta74 }); // v58.9.124 (В24): улитка остановленного насоса, 11.4 м3/ч при 10 бар
             }
             // v55.11 (реестр п.87): кламп газа по инвентарю подушки (обновляется и в Refresh)
             UpdateGasInvLimits(spec, objects, settings);
@@ -2769,7 +2839,20 @@ namespace TechScheme
                             double hSub = Math.Max(0.0, Nozzle.LevelWorldZ(obj, obj.LiquidLevel) - zNz); // v53 (B3): единая геометрия уровня/штюцера
                             hn.Pressure = obj.GasPressure + rhoL * 9.81 * hSub / 1e5;
                         }
-                        else hn.Pressure = 1.0;
+                        else
+                        {
+                            // ПРАВКА 90 (П6а, решение владельца): изолированный ТО — не константа 1.0,
+                            // а защемлённое давление своей стороны из накопителя (последний «живой» тик);
+                            // если валидного значения по стороне не было никогда (NaN) — прежнее 1.0.
+                            bool trapped6a = false;
+                            if (obj != null && obj.Kind == ObjectKind.HeatExchanger && state != null
+                                && state.HxTrappedP.TryGetValue(obj.Id, out var tp6a) && tp6a != null && tp6a.Length == 2)
+                            {
+                                double pTrap6a = (hn.Role == NozzleRole.HxColdIn || hn.Role == NozzleRole.HxColdOut) ? tp6a[1] : tp6a[0];
+                                if (!double.IsNaN(pTrap6a)) { hn.Pressure = pTrap6a; trapped6a = true; }
+                            }
+                            if (!trapped6a) hn.Pressure = 1.0;
+                        }
                     }
                 }
             }
@@ -2819,6 +2902,14 @@ namespace TechScheme
 
                 // Обработка тупиковых ветвей (закрытая арматура)
                 bool hasSource = false;
+                // ПРАВКА 90 (П6б, решение владельца): компонент с ЁМКОСТНЫМ узлом — не «тупик без
+                // накопления»: C·dP/dt наполняет его постепенно (сцена наполнения ТО через закрытый
+                // кран). Статическое выравнивание на границу убивало инерцию — такие компоненты
+                // отдаются решателю (как ёмкости v21-B5). Тупики БЕЗ ёмкости (П5а/б) не затронуты:
+                // они по-прежнему принимают потенциал источника (эксперимент exp1: SpA/V51 идентичны
+                // с этим гейтом и без него — красные не отсюда).
+                foreach (var niCs90 in nodeIdx)
+                    if (spec.Nodes[niCs90].CapacityM3PerBar > 0) { hasSource = true; break; }
                 foreach (var ei in edgeIdx)
                 {
                     var he = res.Edges[ei];
@@ -3117,6 +3208,34 @@ namespace TechScheme
                 }
             }
             catch (Exception exD18) { res.Warnings.Add("Демпфер застойного насоса: " + exD18.Message); }
+
+            // ПРАВКА 90 (П6а, решение владельца): накопитель защемлённого давления сторон ТО.
+            // Обновляется только «живая» сторона (ни один штуцер не Isolated) со средним валидным P;
+            // изолированная сторона сохраняет значение — сброс при открытии крана идёт сам,
+            // когда сторона снова решается. Индексы: 0 — гор., 1 — хол.
+            if (state != null)
+            {
+                foreach (var hxO6a in byId.Values)
+                {
+                    if (hxO6a == null || hxO6a.Kind != ObjectKind.HeatExchanger) continue;
+                    bool hotIso6a = false, coldIso6a = false;
+                    double pHotSum6a = 0, pColdSum6a = 0; int pHotN6a = 0, pColdN6a = 0;
+                    foreach (var hn6a in res.Nodes)
+                    {
+                        if (hn6a.ObjId != hxO6a.Id) continue;
+                        bool hot6a = hn6a.Role == NozzleRole.HxHotIn || hn6a.Role == NozzleRole.HxHotOut;
+                        bool cold6a = hn6a.Role == NozzleRole.HxColdIn || hn6a.Role == NozzleRole.HxColdOut;
+                        if (!hot6a && !cold6a) continue;
+                        if (hn6a.Isolated) { if (hot6a) hotIso6a = true; else coldIso6a = true; continue; }
+                        if (double.IsNaN(hn6a.Pressure)) continue;
+                        if (hot6a) { pHotSum6a += hn6a.Pressure; pHotN6a++; } else { pColdSum6a += hn6a.Pressure; pColdN6a++; }
+                    }
+                    if (!state.HxTrappedP.TryGetValue(hxO6a.Id, out var tp6aU) || tp6aU == null || tp6aU.Length != 2)
+                    { tp6aU = new[] { double.NaN, double.NaN }; state.HxTrappedP[hxO6a.Id] = tp6aU; }
+                    if (!hotIso6a && pHotN6a > 0) tp6aU[0] = pHotSum6a / pHotN6a;
+                    if (!coldIso6a && pColdN6a > 0) tp6aU[1] = pColdSum6a / pColdN6a;
+                }
+            }
 
             TemperaturePropagator.Propagate(res, adjacency, settings, byId, settings.SimMode ? 10 : 200, state);
 

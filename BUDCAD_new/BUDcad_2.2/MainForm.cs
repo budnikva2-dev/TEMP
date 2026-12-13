@@ -1885,8 +1885,12 @@ private void Log(string message)
                     Outline = ProjectSerializer.ToHex(o.OutlineColor),
                     Label = o.Label ?? "",
                     LocalResistance = o.LocalResistance,
+                    // v58.9.127 (ПРАВКА 90, Блок 6): любое сохранение фиксирует значение как заданное
+                    // (сцена, мигрированная при загрузке, первым сохранением закрепляет 10.0 — верно).
                     HeatLossCoeff = o.HeatLossCoeff,
+                    HeatLossCoeffSet = true,
                     HxKF = o.HxKF,
+                    HxTubeVolume = o.HxTubeVolume, HxShellVolume = o.HxShellVolume, HxTubeSideIsHot = o.HxTubeSideIsHot, // ПРАВКА 90 (П6б)
                     HxCounterFlowOverride = o.HxCounterFlowOverride, // v58.9.64 (Дима П6г): схема ТО сохраняется в проект
                     HxHotTemperature = double.IsNaN(o.HxHotTemperature) ? (double?)null : o.HxHotTemperature,
                     CompBasis = (o.CompBasis == CompositionBasis.MolePercent) ? "mole" : "mass",
@@ -1896,7 +1900,7 @@ private void Log(string message)
                     PumpOutletPressureBar = o.PumpOutletPressureBar, // v26
                     PumpMaxDp = o.PumpMaxDp,
                     PumpRunning = o.PumpRunning,            // v34
-                    PumpDutyPercent = o.PumpDutyPercent, ThreePhase = o.ThreePhase, WaterComposition = o.WaterComposition != null ? new List<double>(o.WaterComposition) : new List<double>(), EjectorSuctionDpBar = o.EjectorSuctionDpBar, EjectorEntrainmentRatio = o.EjectorEntrainmentRatio, EjectorJetNozzleD = o.EjectorJetNozzleD, PumpDutyCurve = o.PumpDutyCurve, // v51/v52/v55.14/v55.17 (п.110)
+                    PumpDutyPercent = o.PumpDutyPercent, ThreePhase = o.ThreePhase, WaterComposition = o.WaterComposition != null ? new List<double>(o.WaterComposition) : new List<double>(), EjectorSuctionDpBar = o.EjectorSuctionDpBar, EjectorEntrainmentRatio = o.EjectorEntrainmentRatio, EjectorJetNozzleD = o.EjectorJetNozzleD, EjectorRunning = o.EjectorRunning, EjectorMaxBackpressureBar = o.EjectorMaxBackpressureBar, EjectorForbidLiquid = o.EjectorForbidLiquid, EjectorThroatAreaM2 = o.EjectorThroatAreaM2, EjectorNozzleEff = o.EjectorNozzleEff, EjectorDiffuserEff = o.EjectorDiffuserEff, EjectorMaxEntrainmentRatio = o.EjectorMaxEntrainmentRatio, PumpDutyCurve = o.PumpDutyCurve, // v51/v52/v55.14/v55.17 (п.110) + ПРАВКА 90 (П8в)
                     PumpCavPressureBar = o.PumpCavPressureBar, // v34
                     PumpMinHeadPct = o.PumpMinHeadPct,        // v35
                     PumpNpshtEnabled = o.PumpNpshtEnabled, PumpNpshtBaseM = o.PumpNpshtBaseM, PumpNpshtCurveK = o.PumpNpshtCurveK, // v55.7 (п.23)
@@ -2104,8 +2108,9 @@ private void Log(string message)
                         OutlineColor = ProjectSerializer.FromHex(od.Outline, Color.FromArgb(25, 35, 50)),
                         Label = od.Label ?? "",
                         LocalResistance = od.LocalResistance,
-                        HeatLossCoeff = od.HeatLossCoeff,
+                        HeatLossCoeff = od.HeatLossCoeffSet ? od.HeatLossCoeff : 10.0, // v58.9.127 (Блок 6): миграция 10.0 — только файлам БЕЗ признака; явный ноль сохраняется
                         HxKF = od.HxKF,
+                        HxTubeVolume = od.HxTubeVolume > 0 ? od.HxTubeVolume : 0.5, HxShellVolume = od.HxShellVolume > 0 ? od.HxShellVolume : 0.5, HxTubeSideIsHot = od.HxTubeSideIsHot, // ПРАВКА 90 (П6б): страховка старых файлов
                         HxCounterFlowOverride = od.HxCounterFlowOverride, // v58.9.64 (Дима П6г): схема ТО из проекта
                         HxHotTemperature = od.HxHotTemperature.HasValue ? od.HxHotTemperature.Value : double.NaN,
                         CompBasis = (od.CompBasis == "mole") ? CompositionBasis.MolePercent : CompositionBasis.MassPercent,
@@ -2116,7 +2121,7 @@ private void Log(string message)
                         PumpMaxDp = od.PumpMaxDp,
                         PumpRunning = (od.PumpDutyPercent == 0) ? false : od.PumpRunning, // v34 + v55.3 (реестр п.58): duty=0 → насос выключен
                         PumpDutyPercent = od.PumpDutyPercent < 0 ? 100.0 : od.PumpDutyPercent, // v55.3 (реестр п.58): 0 % сохраняется как 0 (не превращается в 100 %)
-                        ThreePhase = od.ThreePhase, WaterComposition = od.WaterComposition ?? new List<double>(), EjectorSuctionDpBar = od.EjectorSuctionDpBar, EjectorEntrainmentRatio = od.EjectorEntrainmentRatio > 0 ? od.EjectorEntrainmentRatio : 1.0, EjectorJetNozzleD = od.EjectorJetNozzleD > 0 ? od.EjectorJetNozzleD : 0.2, PumpDutyCurve = string.IsNullOrEmpty(od.PumpDutyCurve) ? "Линейная" : od.PumpDutyCurve, // v51/v52/v55.14/v55.17 (п.110; страховка старых проектов)
+                        ThreePhase = od.ThreePhase, WaterComposition = od.WaterComposition ?? new List<double>(), EjectorSuctionDpBar = od.EjectorSuctionDpBar, EjectorEntrainmentRatio = od.EjectorEntrainmentRatio > 0 ? od.EjectorEntrainmentRatio : 1.0, EjectorJetNozzleD = od.EjectorJetNozzleD > 0 ? od.EjectorJetNozzleD : 0.2, EjectorRunning = od.EjectorRunning, EjectorMaxBackpressureBar = od.EjectorMaxBackpressureBar > 0 ? od.EjectorMaxBackpressureBar : 0.0, EjectorForbidLiquid = od.EjectorForbidLiquid, EjectorThroatAreaM2 = od.EjectorThroatAreaM2 > 0 ? od.EjectorThroatAreaM2 : 0.0, EjectorNozzleEff = od.EjectorNozzleEff > 0 ? od.EjectorNozzleEff : 0.95, EjectorDiffuserEff = od.EjectorDiffuserEff > 0 ? od.EjectorDiffuserEff : 0.85, EjectorMaxEntrainmentRatio = od.EjectorMaxEntrainmentRatio > 0 ? od.EjectorMaxEntrainmentRatio : 0.0, PumpDutyCurve = string.IsNullOrEmpty(od.PumpDutyCurve) ? "Линейная" : od.PumpDutyCurve, // v51/v52/v55.14/v55.17 (п.110; страховка старых проектов) + ПРАВКА 90 (П8в)
                         PumpCavPressureBar = od.PumpCavPressureBar, // v34
                         PumpMinHeadPct = od.PumpMinHeadPct,        // v35
                         PumpNpshtEnabled = od.PumpNpshtEnabled, PumpNpshtBaseM = od.PumpNpshtBaseM, PumpNpshtCurveK = od.PumpNpshtCurveK, // v55.7 (п.23)

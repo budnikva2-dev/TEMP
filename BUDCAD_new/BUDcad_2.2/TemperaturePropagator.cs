@@ -11,6 +11,8 @@ namespace TechScheme
     public static class TemperaturePropagator
     {
         private const double MinFlow = 1e-12;
+        // v58.9.120: диагностика баланса UA. Только запись строки, на расчёт не влияет.
+        public static string LastUaDiag120 = "";
         // v58.9.63: отметка «инерция ТО уже применена в этом тике» по ObjId.
         // Сбрасывается в начале Propagate — один тик, одна релаксация на аппарат.
         private static readonly System.Collections.Generic.HashSet<int> HxInertiaApplied63
@@ -1010,7 +1012,7 @@ namespace TechScheme
                                 double wW12 = ph51.wW;
                                 double wHc12 = ph51.wHc;
                                 // v58.9.10 TEMP-DIAG: фактическая полуширина окна и доля жидкости в ячейке (одна строка на штуцер за тик)
-                                if (s2 == 0 && settings.SimMode)
+                                if (s2 == 0 && settings.SimMode && settings.DebugTraces) // ПРАВКА 90 (Блок 1.1): спам только по флагу
                                 {
                                     var e51w = res.Edges[f2.edgeIdx];
                                     HydraulicNode hn51w = (e51w.IndexA >= 0 && res.Nodes[e51w.IndexA].ObjId == obj.Id) ? res.Nodes[e51w.IndexA]
@@ -1231,7 +1233,7 @@ namespace TechScheme
                                 }
                             }
                             // v58.9.23 TEMP-DIAG
-                            if (simMode)
+                            if (simMode && settings.DebugTraces) // ПРАВКА 90 (Блок 1.1): спам только по флагу
                             {
                                 double z059 = (outFlows2.Count > 0) ? outFlows2[0].z : 0.0;
                                 double q059 = (outFlows2.Count > 0) ? outFlows2[0].qAbs : 0.0;
@@ -1417,6 +1419,32 @@ namespace TechScheme
                         double mKgC = N.Sum() * mAvgC;
                         double cpJ = CpMassOf(xCell, cellTemp) * 1000.0;
                         double Ccell = Math.Max(1e-6, mKgC * cpJ);
+                        // v58.9.118 (В3, решение владельца A): тепловая ПАМЯТЬ ёмкости.
+                        // При притоке cellTemp (:886) равен температуре смеси и состояние
+                        // аппарата теряется. Интегрируем баланс полунеявно:
+                        //   C*dT/dt = mDot*cp*(T_вх - T) - UA*(T - T_среды)
+                        //   T_нов = (C*T_пред + mDotCp*dt*T_вх + UA*dt*T_среды)
+                        //           / (C + mDotCp*dt + UA*dt)
+                        // Без притока T_вх = T_пред -> неявная релаксация к среде.
+                        // Форма безусловно устойчива (все коэффициенты положительны).
+                        // v58.9.121: cell memory — from STATE by apparatus id.
+                        // Node is unreliable: ProcessNode (:349) overwrites it with
+                        // obj.Temperature, and nodes[0] may be an unconnected nozzle.
+                        double tPrev118 = cellTemp;
+                        if (simMode && state != null && state.CellTemperatures != null
+                            && state.CellTemperatures.TryGetValue(objId, out double tSt121)
+                            && !double.IsNaN(tSt121))
+                            tPrev118 = tSt121;
+                        else if (repNode != null && !double.IsNaN(repNode.Temperature))
+                            tPrev118 = repNode.Temperature;
+                        // v58.9.119: свойства ПРИТОКА, не ячейки. Ячейка может быть газовой
+                        // (метан, ρ~0.7 кг/м3 при 1.4 бар), тогда адвекция занижается в тысячи раз
+                        // и аппарат остывает до среды вместо баланса. Прецедент: :1340/:1342.
+                        double tIn118 = tempMixS > MinFlow ? tempMixW / tempMixS : cellTemp;
+                        double[] xIn118 = NormalizeTo(moleIn, maxC);
+                        double rhoIn118 = HydraulicEngine.CalculateDensity(xIn118, tIn118, pCell);
+                        double cpIn118 = CpMassOf(xIn118, tIn118) * 1000.0;
+                        double mDotCp118 = Math.Max(0.0, feedVol) * rhoIn118 * cpIn118;
                         if (settings.WallThermalInertia)
                         {
                             // v71 (реестр п.30, C4): потери — ЯЧЕЙКА → СТЕНКА → ВОЗДУХ.
@@ -1426,6 +1454,9 @@ namespace TechScheme
                             // динамика замедляется тепловой массой стенки C_wall = UA·τ.
                             if (!state.WallTemperatures.TryGetValue(objId, out double tWall71))
                                 tWall71 = tAmb; // инициализация стенки = температура воздуха
+                            // v58.9.118: адвекция с памятью; обмен со средой — через стенку ниже.
+                            cellTemp = (Ccell * tPrev118 + mDotCp118 * dt * tIn118)
+                                     / (Ccell + mDotCp118 * dt);
                             double dTcw = uaCell * (cellTemp - tWall71) * dt / Ccell;
                             double qToWall = uaCell * (cellTemp - dTcw * 0.5 - tWall71); // полушаговое T ячейки для отдачи стенке
                             cellTemp -= dTcw;
@@ -1437,7 +1468,20 @@ namespace TechScheme
                         }
                         else
                         {
-                            cellTemp = tAmb + (cellTemp - tAmb) * Math.Exp(-uaCell * dt / Ccell);
+                            // v58.9.118 (В3): полунеявный баланс адвекция + потеря в среду.
+                            cellTemp = (Ccell * tPrev118 + mDotCp118 * dt * tIn118 + uaCell * dt * tAmb)
+                                     / (Ccell + mDotCp118 * dt + uaCell * dt);
+                            LastUaDiag120 = "feedVol=" + feedVol.ToString("E3")
+                                + " mixS=" + tempMixS.ToString("E3")
+                                + " tIn=" + tIn118.ToString("0.###")
+                                + " rhoIn=" + rhoIn118.ToString("0.##")
+                                + " cpIn=" + cpIn118.ToString("0.#")
+                                + " mDotCp=" + mDotCp118.ToString("E3")
+                                + " ua=" + uaCell.ToString("E3")
+                                + " C=" + Ccell.ToString("E3")
+                                + " tPrev=" + tPrev118.ToString("0.###")
+                                + " tNew=" + cellTemp.ToString("0.###")
+                                + " dt=" + dt.ToString("0.###");
                         }
                     }
                     else if (feedVol > MinFlow)
@@ -1449,6 +1493,12 @@ namespace TechScheme
                             cellTemp = Math.Max(tAmb, cellTemp - uaCell * (cellTemp - tAmb) / (mDot * cpK * 1000.0));
                     }
                 }
+
+                // v58.9.121: record the integrated cell temperature in state.
+                // Reactor with reactions keeps its own memory (:914-916) — do not touch.
+                if (simMode && state != null && state.CellTemperatures != null
+                    && !isReactorWithRx && !double.IsNaN(cellTemp))
+                    state.CellTemperatures[objId] = cellTemp;
 
                 // Записать состав и температуру во все узлы объекта
                 foreach (var nodeIdx in nodes)
@@ -2511,7 +2561,7 @@ namespace TechScheme
                 if (mix73 == null) continue; // v58.9.10 TEMP-DIAG
                 hn.MoleFractions = mix73; // v73: единая семантика с п.15
                 // v58.9.10 TEMP-DIAG: печать хардкод-полосы 0.2 (только SimMode, одна строка на штуцер за тик)
-                if (settings != null && settings.SimMode)
+                if (settings != null && settings.SimMode && settings.DebugTraces) // ПРАВКА 90 (Блок 1.1): спам только по флагу
                 {
                     var nz = (o.Nozzles != null) ? o.Nozzles.FirstOrDefault(n => n != null && n.Id == hn.NozzleId) : null;
                     if (nz == null) continue;

@@ -1045,5 +1045,89 @@ namespace TechScheme.Tests
                 + ", стало " + sep.GasPressure.ToString("0.###") + " при L="
                 + sep.LiquidLevel.ToString("0.#####") + " — сжатия не произошло");
         }
+
+        // ---- Т112 (v58.9.117): UA-потери — сравнение k=0 и k=100 в РАБОЧЕЙ сцене ----
+        // Топология доказана прогоном v116: приток через bot94 (погружён),
+        // отток через mid94 (0.30, погружён), Errors пусты, converged=true,
+        // расход 30.8/32.5 м3/ч, узлы ёмкости 80 C. Приток через top94 (газовая
+        // зона) даёт ноль — не используем.
+        // Меряем ТЕМПЕРАТУРУ УЗЛОВ ёмкости (не TOut ребра: он показывает 20
+        // при узлах 80 — отдельное наблюдение, к UA не относится).
+        [Fact]
+        public void T112_Cooling_TimescalesByCoeff()
+        {
+            int iw = IdxOf("Вода"); int im = IdxOf("Метан");
+            var rep = new System.Text.StringBuilder();
+            double t0_122 = double.NaN, t100_122 = double.NaN;   // v58.9.122
+            double q100_122 = double.NaN, vol100_122 = double.NaN;
+            rep.Append("Т112 v58.9.123: память в состоянии, 4000 тиков\n");
+            foreach (double k in new[] { 0.0, 100.0 })
+            {
+                var sep = Pad94("Т112-ёмк", 0.50, 1.0, iw, im);
+                sep.HeatLossCoeff = k;
+                sep.Nozzles.Add(new Nozzle { Name = "mid94", Id = 9403, Role = NozzleRole.Generic,
+                    HeightFrac = 0.30f, Diameter = 0.05, MaxConnections = int.MaxValue });
+                var hot = Term("Т112-гор", 2.0, iw); hot.Temperature = 80.0;
+                var cold = Term("Т112-хол", 1.0, iw); cold.Temperature = 20.0;
+                var cIn = Pipe("Т112-вход", hot, hot.Nozzles[0], sep,
+                    sep.Nozzles.First(n => n.Name == "bot94"), 0.05, 10.0);
+                var cOut = Pipe("Т112-выход", sep,
+                    sep.Nozzles.First(n => n.Name == "mid94"), cold, cold.Nozzles[0], 0.05, 10.0);
+                var objs = new List<SceneObject> { hot, sep, cold };
+                var conns = new List<SceneConnection> { cIn, cOut };
+                var st = St(); st.AddNoise = false; st.AmbientTemperature = 20.0;
+                var state = new SimulationState();
+                double n500 = double.NaN, n1000 = double.NaN, n2000 = double.NaN;
+                double q2000 = double.NaN, vol = double.NaN;
+                for (int t = 1; t <= 4000; t++)   // v58.9.122: 9.2τ -> стационар
+                {
+                    var r = HydraulicEngine.SimulateTick(objs, conns, st, state, 1.0);
+                    double tMax = double.NaN;
+                    if (r.Nodes != null)
+                        foreach (var n in r.Nodes)
+                            if (n != null && n.ObjId == sep.Id && !double.IsNaN(n.Temperature))
+                                tMax = double.IsNaN(tMax) ? n.Temperature : Math.Max(tMax, n.Temperature);
+                    if (t == 500) n500 = tMax;
+                    if (t == 1000) n1000 = tMax;
+                    if (t == 4000)
+                    {
+                        n2000 = tMax;
+                        var eO = r.FindEdge(cOut.Id);
+                        q2000 = eO != null ? Math.Abs(eO.Q) * 3600.0 : double.NaN;
+                        vol = sep.Volume;
+                    }
+                }
+                if (k < 1.0) t0_122 = n2000;
+                else { t100_122 = n2000; q100_122 = q2000; vol100_122 = vol; }
+                rep.Append("  ДИАГ k=").Append(k.ToString("0.#")).Append(": ")
+                   .Append(TemperaturePropagator.LastUaDiag120).Append("\n");
+                rep.Append("k=").Append(k.ToString("0.#"))
+                   .Append(" Tузл@500=").Append(n500.ToString("0.###"))
+                   .Append(" @1000=").Append(n1000.ToString("0.###"))
+                   .Append(" @2000=").Append(n2000.ToString("0.###"))
+                   .Append(" Q=").Append(q2000.ToString("0.##"))
+                   .Append(" V=").Append(vol.ToString("0.###"))
+                   .Append(" L=").Append(sep.LiquidLevel.ToString("0.###")).Append("\n");
+            }
+            rep.Append("ЧТЕНИЕ: Tузл при k=100 НИЖЕ, чем при k=0 -> UA работает.\n");
+            rep.Append("Одинаковы -> UA не доходит, ищем вентиль (V=0? reactEnergyHandled?).\n");
+            rep.Append("V нужен для оценки UA = k*4.84*V^(2/3).\n");
+            string p = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "T112_v123.txt");
+            try { System.IO.File.WriteAllText(p, rep.ToString()); } catch { }
+            // v58.9.122: критерий по ЗАКОНУ, не по подогнанному числу.
+            // Стационар баланса адвекции и потери: T_уст = (mcp*T_вх + UA*T_среды)/(mcp + UA).
+            // mcp из замеренного расхода, UA = k*4.84*V^(2/3) — как в UaOf.
+            // Ловит оба виденных дефекта: T=80 (UA не действует) и T=20 (память потеряна).
+            double mcp122 = (q100_122 / 3600.0) * 997.0 * 4180.0;
+            double ua122 = 100.0 * 4.84 * Math.Pow(vol100_122, 2.0 / 3.0);
+            double tSs122 = (mcp122 * 80.0 + ua122 * 20.0) / (mcp122 + ua122);
+            Assert.True(t0_122 > 79.0,
+                "при k=0 температура должна быть температурой источника (~80): " + rep);
+            Assert.True(Math.Abs(t100_122 - tSs122) <= 1.5,
+                "температура при k=100 не совпала с законом баланса: факт "
+                + t100_122.ToString("0.###") + ", закон " + tSs122.ToString("0.###")
+                + " (mcp=" + mcp122.ToString("0") + " Вт/К, UA=" + ua122.ToString("0")
+                + " Вт/К). " + rep);
+        }
     }
 }

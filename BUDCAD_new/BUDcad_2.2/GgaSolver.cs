@@ -216,7 +216,7 @@ namespace TechScheme
             // Порог штатный: Beta > 0.5 = газ. При неизвестной фазе (NaN) НЕ запрещаем —
             // иначе сцены без состава потеряли бы расход. Конвенция Q=0/G=0 как у
             // существующей блокировки обратного перепада выше напора.
-            if (e.GasMachine && !double.IsNaN(e.SuctionBeta) && e.SuctionBeta >= 0.0 && e.SuctionBeta < 0.5)
+            if (e.GasMachine && e.EjectorPhaseForbid && !double.IsNaN(e.SuctionBeta) && e.SuctionBeta >= 0.0 && e.SuctionBeta < 0.5) // ПРАВКА 90 (П8в п.12): флаг фазового запрета — только эжектору снимаемый, компрессор всегда true
             {
                 res37.Q = 0.0;
                 res37.G = 0.0;
@@ -252,11 +252,20 @@ namespace TechScheme
                 res37.DQdPin = 0.0;
                 return res37;
             }
+            // ПРАВКА 90 (П8в п.10, решение владельца): предельное противодавление эжектора —
+            // АБСОЛЮТНЫЙ порог на выходе (Pa): выше лимита всас не тянет. Гейт по образцу проверки
+            // выше (Q=G=DQdPin=0), порог — из поля; 0 = не задано (сорыв только по ΔP всаса, п.24).
+            if (dpMax > 0.0 && e.EjectorMaxBackpressurePa > 0.0 && !double.IsNaN(pOut) && pOut > e.EjectorMaxBackpressurePa)
+            {
+                res37.Q = 0.0;
+                res37.G = 0.0;
+                res37.DQdPin = 0.0;
+                return res37;
+            }
             double q37 = 0.0;
 
             double qPreCav37 = 0.0;
             bool cavApplied37 = false, npshBound37 = false, entrBound37 = false;
-            bool deadPump37 = false; // v58.3.2 (К2): останов/срыв подачи — серия насоса разрывается
             double fCav37 = 1.0;
             double dFdPinCav37 = 0.0, dqNpshtDpIn37 = 0.0;
             if (dpMax <= 0.0)
@@ -286,20 +295,12 @@ namespace TechScheme
             // меняется проводимость G и вклад ребра в якобиан/баланс узлов.
             // v58.4.1: ветка стала недостижимой — случай (dpMax<=0 && dpNet<=0) отсекается ранним
             // возвратом выше (Q=G=DQdPin=0); оставлена как страховка при будущих правках замыкания.
-            if (dpMax <= 0.0 && dpNet < 0.0 && q37 <= 0.0)
-            {
-                deadPump37 = true;
-                R = 1e12;
-                dRddp37 = 0.0;
-                if (DebugTraces)
-                {
-                    lock (_gasInvWarnedBy) if (!_gasInvWarnedBy.Contains(e.OwnerObjId))
-                    {
-                        _gasInvWarnedBy.Add(e.OwnerObjId);
-                        SessionLog.Write($"НАСОС «{e.ConnName}»: обратный поток через остановленный насос разорван (R→1e12, v58.3.2 К2) — dpNet={dpNet / 1e5:0.###} бар");
-                    }
-                }
-            }
+            // v58.9.124 (В24): ветка удалена. Она была помечена недостижимой (v58.4.1),
+            // но после v58.9.47 (пассивная проточная часть со знаком по перепаду) ОЖИЛА:
+            // при dpMax=0 и dpNet<0 имеем q37<0, условие выполнялось, R обваливался до 1e12
+            // и давление узла замерзало — против решения владельца о пассивной улитке.
+            // Обратный поток через остановленный насос физически реален; его запирает
+            // обратный клапан пользователя (П5в).
             // v35 (ревью 1.1): кавитационный кламп гасит подачу НИЖЕ порога (интервал 20 кПа ниже
             // PumpCavPa). R37 (P0-2): запоминаем производную f'(pIn) = 1/20кПа для асимметричного члена
             if (q37 > 0 && e.PumpCavPa > 0 && pIn < e.PumpCavPa)
@@ -374,19 +375,6 @@ namespace TechScheme
             // --- насос/эжектор: проводимость (G-часть) ---
             if (!wantG && double.IsNaN(qOverrideG)) return res37;
             double qG37 = double.IsNaN(qOverrideG) ? q37 : qOverrideG;
-            // v58.3.2 (К2): мёртвый насос (dpMax=0, dpNet<0, q=0) — ребро с R=1e12: проводимость
-            // как у закрытого звена (пол по R0-ветке выше дал бы R=1e12, g≈1/(2·1e12·qMin)≈0);
-            // G=0 — узлы не связаны через мёртвый насос, обратная серия не «тянет» расходы.
-            if (deadPump37)
-            {
-                // v58.9.47: конечная проводимость вместо нуля — узлы всаса/напора связаны,
-                // тупик принимает потенциал источника. Пол проводимости как у труб (qMin по R0),
-                // модуль расхода — обратный поток через остановленный насос разрешён.
-                double qMinD47 = 1e-7 * Math.Sqrt(pScalePa / Math.Max(1e-12, R0));
-                double gD47 = 1.0 / (2.0 * R * Math.Max(Math.Abs(qG37), qMinD47));
-                res37.G = Math.Min(gD47, 1e9);
-                return res37;
-            }
             if (dpMax <= 0.0)
             {
                 // v36 (ревью 8): пол проводимости как у труб — qMin по pScalePa/R0

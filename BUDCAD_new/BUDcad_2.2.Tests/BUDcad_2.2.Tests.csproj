@@ -129,6 +129,11 @@
     <Compile Include="NozzleWindowBenchTests.cs" /> <!-- v58.9.1: стенд окна штуцера (Category=Bench) -->
     <Compile Include="ApparatusMassBalanceBenchTests.cs" /> <!-- BUDcad 2.3: стенд массового баланса аппарата (Category=Bench) -->
     <Compile Include="MassBalanceInvariantTests.cs" /> <!-- v58.9.46: инварианты материального баланса (П1ж, П5е) -->
+    <Compile Include="TrappedHxPressureP6aTests.cs" /> <!-- ПРАВКА 90 (П6а): защемлённое давление сторон ТО -->
+    <Compile Include="EjectorP8Tests.cs" /> <!-- ПРАВКА 90 (П8б/в): пускатель/знак/K=0.2/противодавление -->
+    <Compile Include="HxFillInertiaP6bTests.cs" /> <!-- ПРАВКА 90 (П6б): инерция наполнения ТО -->
+    <Compile Include="HeatLossSetFlagBlock6Tests.cs" /> <!-- ПРАВКА 90 (Блок 6): признак «задано явно» HeatLossCoeff -->
+    <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->
     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
     <Compile Include="R57KlicheImportTests.cs" /> <!-- R57 (ТЗ сверка 1): импорт клешё на реконструированном xlsx заказчика --> <!-- R57 (ТЗ Блок 2): ядро V1 (идентичность) + Undo/Redo + буфер обмена --> <!-- R57 (ТЗ Блок 2): эталоны ТО CP≠, метрика дисбаланса, перелив, инерция ТО --> <!-- r55 (TASK_17): вода через ТО — водяной слой с первого тика -->
   </ItemGroup>
