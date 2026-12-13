@@ -95,9 +95,10 @@ namespace TechScheme
 
             // ПРАВКА 76 (v58.9.112): строка версии и даты сборки на форме активации —
             // версия поднимается правкой владельца, дата фиксирована (правило владельца).
+            // З149: единая метка AppVersionStamp — та же строка, что внизу палитры сайдбара.
             var lblVersion = new Label
             {
-                Text = "v58.9.129 от 14.12.2026",
+                Text = MainForm.AppVersionStamp,
                 Font = new Font("Segoe UI", 9f, FontStyle.Regular),
                 ForeColor = TextColorGray,
                 AutoSize = true,

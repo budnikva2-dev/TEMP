@@ -32,16 +32,32 @@ namespace TechScheme
         public static readonly Color StatusError = Color.FromArgb(220, 80, 80);
         public static readonly Color StatusNeutral = Color.FromArgb(130, 145, 165);
 
-        /// <summary>Тёмная тема меню: фон, текст, ховеры и разделители (R45-1).</summary>
+        /// <summary>Тёмная тема меню: фон, текст, ховеры и разделители (R45--1).
+        /// З149: пунктам и всем вложенным DropDownItems проставляется светлый ForeColor —
+        /// без этого системный тёмный текст ложится на тёмный фон DarkColorTable.</summary>
         public static void ApplyDarkMenu(System.Windows.Forms.MenuStrip menu)
         {
             menu.BackColor = MenuBg;
             menu.ForeColor = MenuFg;
             menu.Renderer = new DarkMenuRenderer();
+            ApplyItemForeColor(menu.Items);
+        }
+
+        /// <summary>З149: рекурсивно выставить светлый ForeColor всем пунктам меню
+        /// (выпадающие списки не входят в дерево Controls формы и ApplyRecursive их не красит).</summary>
+        private static void ApplyItemForeColor(System.Windows.Forms.ToolStripItemCollection items)
+        {
+            foreach (System.Windows.Forms.ToolStripItem item in items)
+            {
+                item.ForeColor = MenuFg;
+                var drop = item as System.Windows.Forms.ToolStripMenuItem;
+                if (drop != null && drop.HasDropDownItems) ApplyItemForeColor(drop.DropDownItems);
+            }
         }
     }
 
-    /// <summary>Рендерер тёмного меню: фон/ховер пунктов, разделители (R45-1).</summary>
+    /// <summary>Рендерер тёмного меню: фон/ховер пунктов, разделители (R45-1).
+    /// З149: OnRenderItemText — светлый текст на тёмном фоне (пункты читались тёмным по тёмному).</summary>
     internal class DarkMenuRenderer : System.Windows.Forms.ToolStripProfessionalRenderer
     {
         protected override void OnRenderMenuItemBackground(System.Windows.Forms.ToolStripItemRenderEventArgs e)
@@ -55,6 +71,12 @@ namespace TechScheme
         {
             using (var pen = new Pen(ThemeMenuPalette.MenuBorder))
                 e.Graphics.DrawLine(pen, 30, e.Item.Height / 2, e.Item.Width - 4, e.Item.Height / 2);
+        }
+
+        protected override void OnRenderItemText(System.Windows.Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = ThemeMenuPalette.MenuFg; // З149: светлый текст на тёмном фоне
+            base.OnRenderItemText(e);
         }
     }
 
@@ -751,6 +773,12 @@ namespace TechScheme
     internal class DarkToolStripRenderer : System.Windows.Forms.ToolStripProfessionalRenderer
     {
         public DarkToolStripRenderer() : base(new DarkColorTable()) { }
+
+        protected override void OnRenderItemText(System.Windows.Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = ThemeMenuPalette.MenuFg; // З149: светлый текст на тёмном фоне (как в DarkMenuRenderer)
+            base.OnRenderItemText(e);
+        }
     }
 }
 
