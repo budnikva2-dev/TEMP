@@ -1,11 +1,12 @@
 // ==============================================================================
-// ПРАВКА 90 (П6б, решение владельца): инерция наполнения ТО — ФИЗИЧЕСКАЯ, от объёмов
-// пространств (HxTubeVolume/HxShellVolume), привязка hot↔tube/shell явная (HxTubeSideIsHot).
-// 1) Инвариант: Σ ёмкостей по штуцерам ТО = (V_тр + V_межтр)/P_gas; доля стороны ∝ её объёму;
-//    HxTubeSideIsHot меняет стороны местами.
-// 2) Наполнение 1→5 бар — за секунды (не за тик): крутой фронт не мгновенный,
-//    стационар достигается примерно за 5-10 тиков при dt=1 c (геометрия калибрована).
-// 3) Опорожнение — симметрично растянуто.
+// v58.9.132 (решение владельца): жидкость НЕСЖИМАЕМА. Пространства ТО залиты,
+// ёмкость = V·β_жидк (как второе слагаемое у ёмкостных аппаратов), не V/P_gas.
+// Реальный аппарат отвечает по давлению практически мгновенно; плавность показания
+// обеспечивает релаксация ДАТЧИКА (SensorTauSeconds) — она проверяется SensorRelaxTests
+// и по сценарию технолога, здесь не дублируется.
+// Тесты guards: (1) формула ёмкости и её привязка к сторонам; (2) САМОЕ СТРАШНОЕ —
+// при малой ёмкости dP/dt=ΣQ/C огромен: не должно быть NaN, отрицательного давления,
+// перерегулирования выше источника, звона; стационар = потенциал источника − ρgΔz.
 // ==============================================================================
 using System;
 using System.Collections.Generic;
@@ -90,9 +91,9 @@ namespace TechScheme.Tests
             return sb.ToString();
         }
 
-        // ─── 1) Инвариант ёмкости ───
+        // ─── 1) Ёмкость = податливость жидкости, НЕ газовый суррогат ───
         [Fact]
-        public void P6b_HxCapacityInvariant_ProportionalToSideVolumes()
+        public void P6b_HxCapacity_IsLiquidCompliance_NotGasSurrogate()
         {
             var (objs, conns, hx, src, _) = BuildDeadEnded();
             var state = new SimulationState();
@@ -100,6 +101,7 @@ namespace TechScheme.Tests
             var spec = state.CachedSpec;
             Assert.NotNull(spec);
             var dyn = state.CachedDyn;
+            double k = HydraulicEngine.LiquidComplianceM3PerBarPerM3;
             var byRole = new Dictionary<NozzleRole, double>();
             foreach (var nz in hx.Nozzles)
             {
@@ -107,79 +109,86 @@ namespace TechScheme.Tests
                 double cap = dyn != null && dyn.CapacityM3PerBar != null ? dyn.CapacityM3PerBar[ni] : spec.Nodes[ni].CapacityM3PerBar;
                 byRole[nz.Role] = cap;
             }
-            // P_gas = GasPressure ТО = 1.0 (подушка ТО не обслуживается) → C численно = объём.
-            double expectedTotal = hx.HxTubeVolume + hx.HxShellVolume; // при p=1
+            double expectedTotal = (hx.HxTubeVolume + hx.HxShellVolume) * k;
             double sum = byRole.Sum(kv => kv.Value);
-            Assert.True(Math.Abs(sum - expectedTotal) <= 1e-9, $"Σ ёмкостей по штуцерам {sum:0.######} ≠ (Vтр+Vмежтр)/P {expectedTotal:0.######}");
-            // гор. сторона = межтрубное (HxTubeSideIsHot=false), 2 штуцера → V_межтр/2 на штуцер
-            double perHot = hx.HxShellVolume / 2.0, perCold = hx.HxTubeVolume / 2.0;
-            Assert.True(Math.Abs(byRole[NozzleRole.HxHotIn] - perHot) <= 1e-9, $"гор. штуцер: {byRole[NozzleRole.HxHotIn]:0.######} ≠ {perHot:0.######}");
-            Assert.True(Math.Abs(byRole[NozzleRole.HxColdIn] - perCold) <= 1e-9, $"хол. штуцер: {byRole[NozzleRole.HxColdIn]:0.######} ≠ {perCold:0.######}");
-            // доля стороны пропорциональна объёму: меняем только межтрубный объём
+            Assert.True(Math.Abs(sum - expectedTotal) <= 1e-12,
+                $"Σ ёмкостей {sum:0.##########} ≠ (Vтр+Vмежтр)·β {expectedTotal:0.##########}");
+            // Защита от возврата к суррогату V/P: при V=0.4 суррогат дал бы 0.4, а не 2e-5.
+            Assert.True(sum < 1e-3,
+                $"ёмкость {sum:0.######} м³/бар похожа на газовый суррогат V/P — жидкость должна быть несжимаемой");
+            Assert.True(Math.Abs(byRole[NozzleRole.HxHotIn] - hx.HxShellVolume * k / 2.0) <= 1e-12,
+                $"гор. штуцер {byRole[NozzleRole.HxHotIn]:0.##########} ≠ Vмежтр·β/2");
+            Assert.True(Math.Abs(byRole[NozzleRole.HxColdIn] - hx.HxTubeVolume * k / 2.0) <= 1e-12,
+                $"хол. штуцер {byRole[NozzleRole.HxColdIn]:0.##########} ≠ Vтруб·β/2");
+            // пропорциональность объёму стороны
             hx.HxShellVolume = 3.0;
             TickN(objs, conns, state, 1);
-            dyn = state.CachedDyn;
-            var spec2 = state.CachedSpec;
-            var niH = spec2.KeyIndex[$"{hx.Id}:n{hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).Id}"];
-            double capH = dyn.CapacityM3PerBar[niH];
-            Assert.True(Math.Abs(capH - 3.0 / 2.0) <= 1e-9, $"после смены V_межтр=3.0 гор. штуцер {capH:0.######} ≠ 1.5");
-            // инверсия сторон: HxTubeSideIsHot=true → гор. сторона получает ТРУБНЫЙ объём (hx.HxTubeVolume)
+            var spec2 = state.CachedSpec; dyn = state.CachedDyn;
+            int niH = spec2.KeyIndex[$"{hx.Id}:n{hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).Id}"];
+            Assert.True(Math.Abs(dyn.CapacityM3PerBar[niH] - 3.0 * k / 2.0) <= 1e-12,
+                "смена V_межтр не отразилась на ёмкости горячей стороны");
+            // инверсия сторон
             hx.HxTubeSideIsHot = true;
             TickN(objs, conns, state, 1);
             dyn = state.CachedDyn;
-            capH = dyn.CapacityM3PerBar[spec2.KeyIndex[$"{hx.Id}:n{hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).Id}"]];
-            Assert.True(Math.Abs(capH - hx.HxTubeVolume / 2.0) <= 1e-9, $"HxTubeSideIsHot=true: гор. штуцер {capH:0.######} ≠ {hx.HxTubeVolume / 2.0:0.######} (трубный объём не привязан к горячей стороне)");
+            double capH = dyn.CapacityM3PerBar[spec2.KeyIndex[$"{hx.Id}:n{hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).Id}"]];
+            Assert.True(Math.Abs(capH - hx.HxTubeVolume * k / 2.0) <= 1e-12,
+                "HxTubeSideIsHot=true: трубный объём не привязан к горячей стороне");
         }
 
-        // ─── 2/3) Наполнение и опорожнение — растянуты во времени ───
+        // ─── 2) САМОЕ СТРАШНОЕ: малая ёмкость не должна взорвать давление ───
+        // При C = V·β член dP/dt = ΣQ/C огромен. Катастрофа — уход выше источника,
+        // отрицательное давление, NaN или немонотонный звон. Физика: залитый аппарат
+        // отвечает практически мгновенно, стационар = потенциал источника минус ρgΔz.
         [Fact]
-        public void P6b_FillAndDrain_AreGradualNotInstant()
+        public void P6b_LiquidFullHx_NoBlowUp_AndReachesSourcePotential()
         {
             var (objs, conns, hx, src, _) = BuildDeadEnded();
             var state = new SimulationState();
-            // прогрев на 1 баре: обе гор. точки ≈ 1.0
             var r0 = TickN(objs, conns, state, 6);
-            Assert.True(Math.Abs(HotP(r0, hx, true) - 1.0) < 0.2, $"прогрев: P гор.вх = {HotP(r0, hx, true):0.###} ≠ ~1.0");
+            Assert.True(Math.Abs(HotP(r0, hx, true) - 1.0) < 0.2,
+                $"прогрев: P гор.вх = {HotP(r0, hx, true):0.###} ≠ ~1.0");
 
-            // наполнение: источник 6 бар. Первый тик — НЕ мгновенное 6 (физическая инерция).
             src.Pressure = 6.0;
-            var r1 = TickN(objs, conns, state, 1);
-            double p1 = HotP(r1, hx, true);
-            Assert.True(p1 > 1.05, $"давление не растёт: P(1с)={p1:0.###}");
-            Assert.True(p1 < 3.5, $"наполнение почти мгновенное: P(1с)={p1:0.###} — ёмкость ТО не работает");
-            // рост монотонный и тянется секунды: crossing 5 бар не раньше 2-й секунды
-            var pr = new List<double> { p1 };
-            HydraulicResult rEnd = r1;
-            for (int t = 0; t < 39; t++) { var rr = TickN(objs, conns, state, 1); pr.Add(HotP(rr, hx, true)); rEnd = rr; }
-            for (int i = 1; i < pr.Count; i++)
-                Assert.True(pr[i] >= pr[i - 1] - 1e-6, $"немонотонный рост давления на шаге {i}: {pr[i - 1]:0.####} → {pr[i]:0.####}");
+            var pr = new List<double>();
+            HydraulicResult rEnd = null;
+            for (int t = 0; t < 40; t++) { var rr = TickN(objs, conns, state, 1); pr.Add(HotP(rr, hx, true)); rEnd = rr; }
+            for (int i = 0; i < pr.Count; i++)
+            {
+                Assert.False(double.IsNaN(pr[i]) || double.IsInfinity(pr[i]),
+                    $"ВЗРЫВ: давление NaN/Inf на тике {i + 1}");
+                Assert.True(pr[i] >= 0.0, $"ВЗРЫВ: отрицательное давление {pr[i]:0.###} на тике {i + 1}");
+                Assert.True(pr[i] <= 6.0 + 1e-6,
+                    $"ВЗРЫВ: давление {pr[i]:0.######} выше источника 6.0 на тике {i + 1} — перерегулирование");
+                if (i > 0) Assert.True(pr[i] >= pr[i - 1] - 1e-6,
+                    $"звон: немонотонный рост {pr[i - 1]:0.####} → {pr[i]:0.####} на тике {i + 1}");
+            }
+            // Несжимаемая жидкость: отклик быстрый, а не растянутый. Плавность — на датчике.
             int cross = pr.FindIndex(p => p >= 5.0);
-            Assert.True(cross >= 1, $"порог 5 бар пройден мгновенно (тик {cross}) — инерции нет");
-            Assert.True(cross <= 25, $"наполнение 1→5 бар слишком медленное: {cross + 1} с (ожидание единицы-десятки секунд)");
-            // Стационар ёмкостного узла без расхода = ГИДРАВЛИЧЕСКИЙ ПОТЕНЦИАЛ источника:
-            // P_узла = P_КРТ − ρ·g·(Zб−Zа)/1e5 (штуцер ТО выше кромки КРТ на Δz). Проверка точная,
-            // порог не «приближённый»: ΔP=0 на ребре ⇒ dpNet=0 ⇒ P_ист − P_узла = ровно ρgΔz.
+            Assert.True(cross >= 0 && cross <= 3,
+                $"залитый аппарат не вышел на потенциал за 4 тика (cross={cross}) — ёмкость всё ещё газовая");
             var eSupF = rEnd.Edges.First(e => e.ConnId == conns[0].Id);
             double rhoSupF = eSupF.Density > 1.0 ? eSupF.Density : 1000.0;
             var srcObj = objs.First(o => o.Name == "КРТ-источник");
-            double zSrc90 = srcObj.Nozzles[0].GetWorldPosition(srcObj).Item3;
-            double zHot90 = hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).GetWorldPosition(hx).Item3;
-            double hydroDrop = rhoSupF * 9.81 * (zHot90 - zSrc90) / 1e5;
+            double zSrc = srcObj.Nozzles[0].GetWorldPosition(srcObj).Item3;
+            double zHot = hx.Nozzles.First(n => n.Role == NozzleRole.HxHotIn).GetWorldPosition(hx).Item3;
+            double hydroDrop = rhoSupF * 9.81 * (zHot - zSrc) / 1e5;
             Assert.True(Math.Abs(pr[pr.Count - 1] - (6.0 - hydroDrop)) <= 1e-4,
-                $"стационар {pr[pr.Count - 1]:0.######} ≠ 6.0 − ρgΔz ({6.0 - hydroDrop:0.######}; Δz={(zHot90 - zSrc90):0.###} м, ρ={rhoSupF:0.#}).{Environment.NewLine}{DumpRig(rEnd, conns, hx)}");
+                $"стационар {pr[pr.Count - 1]:0.######} ≠ 6.0 − ρgΔz ({6.0 - hydroDrop:0.######}).{Environment.NewLine}{DumpRig(rEnd, conns, hx)}");
 
-            // опорожнение: источник обратно 1 бар — тоже растянуто, не скачок
+            // Опорожнение: та же защита от взрыва вниз и тот же точный стационар.
             src.Pressure = 1.0;
-            var rd1 = TickN(objs, conns, state, 1);
-            double pd1 = HotP(rd1, hx, true);
-            Assert.True(pd1 > 3.0, $"опорожнение мгновенное: P(1с после сброса)={pd1:0.###}");
-            var dr = new List<double> { pd1 };
-            HydraulicResult rDrainEnd = rd1;
-            for (int t = 0; t < 39; t++) { var rr = TickN(objs, conns, state, 1); dr.Add(HotP(rr, hx, true)); rDrainEnd = rr; }
+            var dr = new List<double>();
+            HydraulicResult rDrainEnd = null;
+            for (int t = 0; t < 40; t++) { var rr = TickN(objs, conns, state, 1); dr.Add(HotP(rr, hx, true)); rDrainEnd = rr; }
+            for (int i = 0; i < dr.Count; i++)
+            {
+                Assert.False(double.IsNaN(dr[i]) || double.IsInfinity(dr[i]), $"ВЗРЫВ при опорожнении: NaN/Inf на тике {i + 1}");
+                Assert.True(dr[i] >= 0.0, $"ВЗРЫВ при опорожнении: отрицательное давление {dr[i]:0.###}");
+                if (i > 0) Assert.True(dr[i] <= dr[i - 1] + 1e-6, $"звон при опорожнении на тике {i + 1}");
+            }
             int crossDn = dr.FindIndex(p => p <= 2.0);
-            Assert.True(crossDn >= 1, $"сброс ниже 2 бар мгновенный (тик {crossDn}) — инерции нет");
-            Assert.True(crossDn <= 35, $"опорожнение слишком медленное: {crossDn + 1} с");
-            // стационар опорожнения без расхода = потенциал источника (1.0 бар) минус тот же ρgΔz.
+            Assert.True(crossDn >= 0 && crossDn <= 3, $"опорожнение не быстрое (cross={crossDn})");
             Assert.True(Math.Abs(dr[dr.Count - 1] - (1.0 - hydroDrop)) <= 1e-4,
                 $"стационар опорожнения {dr[dr.Count - 1]:0.######} ≠ 1.0 − ρgΔz ({1.0 - hydroDrop:0.######}).{Environment.NewLine}{DumpRig(rDrainEnd, conns, hx)}");
         }

@@ -1620,27 +1620,33 @@ namespace TechScheme
         // сосуда (м³/бар); деление на число штюцеров — в месте применения.
         // TASK_18: public — единый источник формулы ёмкости используется аудитом Э12 (TemperaturePropagator)
         // и эталонным тестом R38_E12_DynamicPadNetworkSync (допуск осведомлённости о потоке).
+        // v58.9.132: податливость жидкости, м³/бар на 1 м³ жидкости.
+        // β_жидк ≈ 5e-10 1/Па · 1e5 Па/бар = 5e-5. Единый источник для
+        // ёмкостей и теплообменников — раньше литерал 5e-5 был только в ёмкостях.
+        public const double LiquidComplianceM3PerBarPerM3 = 5e-5;
+
         public static double CapacityTotalM3PerBar(SceneObject o)
         {
             double vTot = Math.Max(0.0, o.Volume);
             double vLiq = Math.Max(0.0, Math.Min(1.0, o.LiquidLevel)) * vTot;
             double vGas = Math.Max(0.01 * vTot, vTot - vLiq);
             double pGas = Math.Max(0.05, o.GasPressure);
-            return vGas / Math.Max(0.05, pGas) + vLiq * 5e-5;
+            return vGas / Math.Max(0.05, pGas) + vLiq * LiquidComplianceM3PerBarPerM3;
         }
 
-        /// <summary>ПРАВКА 90 (П6б, решение владельца): ёмкость ТО по пространствам — инерция
-        /// наполнения/опорожнения ФИЗИЧЕСКАЯ (от объёмов), не константа. C = V_пространства/P_gas
-        /// (изотермический масштаб, как у ёмкостных аппаратов); суммарно = (V_труб + V_межтр)/P.
-        /// Разнесение: tubular → (HxTubeSideIsHot ? гор. : хол.), межтрубное — другое.
-        /// GasPressure ТО подушкой не обслуживается (дефолт 1.0) → C численно равна объёму, м³/бар.</summary>
+        /// <summary>v58.9.132 (решение владельца): жидкость НЕСЖИМАЕМА. Пространства ТО
+        /// залиты средой, газовой подушки у них нет — поэтому ёмкость считается ТОЛЬКО от
+        /// податливости жидкости, как второе слагаемое у ёмкостных аппаратов.
+        /// Прежняя формула V/P_gas брала ВЕСЬ объём как газ при P=1 (GasPressure ТО не
+        /// обновляется) и завышала ёмкость в ~20000 раз — это был суррогат, дававший
+        /// ложную «инерцию наполнения». Реальный аппарат отвечает по давлению практически
+        /// мгновенно; плавность показания обеспечивает релаксация ДАТЧИКА (tau, с).</summary>
         public static void HxSideCapacitiesM3PerBar(SceneObject o, out double capHot, out double capCold)
         {
             double vTube = Math.Max(0.0, o.HxTubeVolume);
             double vShell = Math.Max(0.0, o.HxShellVolume);
-            double pGas = Math.Max(0.05, o.GasPressure);
-            double capTube = vTube / pGas;
-            double capShell = vShell / pGas;
+            double capTube = vTube * LiquidComplianceM3PerBarPerM3;
+            double capShell = vShell * LiquidComplianceM3PerBarPerM3;
             if (o.HxTubeSideIsHot) { capHot = capTube; capCold = capShell; }
             else { capHot = capShell; capCold = capTube; }
         }
