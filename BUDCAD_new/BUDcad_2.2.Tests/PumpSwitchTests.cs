@@ -125,14 +125,19 @@ namespace TechScheme.Tests
         // --- 3. Кламп перегрузки: qLim = qMax·√(1+k) ---
 
         [Fact]
-        public void PumpOn_ClampedAtLimFlow()
+        public void PumpOn_OverloadFollowsParabola()
         {
-            // dpNet = 2 бар (pIn=3, pOut=1): параболическая точка ≈42,6 м³/ч за пределами qLim (36,18) → кламп
+            // v58.9.134: кламп проротации снят. Инвариант — ребро лежит на СВОЕЙ
+            // параболе, а не на искусственном пределе подачи.
+            // dpNet = 2 бар (pIn=3, pOut=1), H0 = 5 бар, qMax = 36 м³/ч:
+            // q = sqrt((dpNet + H0)/A), A = R + H0/qMax² → ≈42,6 м³/ч.
             var spec = SinglePumpNetwork(3.0, 1.0, dpMaxBar: 5.0, qMaxM3h: 36.0);
             var (ok, nodes, edges, diag) = Run(spec);
             Assert.True(ok, string.Join("; ", diag));
-            double qLim = (36.0 / 3600.0) * Math.Sqrt(1.01);
-            Assert.InRange(edges[-1].Q, qLim * (1 - REL), qLim * (1 + REL));
+            double qMax134 = 36.0 / 3600.0;
+            double A134 = edges[-1].R + 5e5 / (qMax134 * qMax134);
+            double qExp134 = Math.Sqrt((2e5 + 5e5) / A134);
+            Assert.InRange(edges[-1].Q, qExp134 * (1 - REL), qExp134 * (1 + REL));
         }
 
         // --- 4. Насос не может поднять давление выше H0 ---

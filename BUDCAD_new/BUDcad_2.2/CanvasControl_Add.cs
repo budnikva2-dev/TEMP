@@ -1061,6 +1061,12 @@ namespace TechScheme
                             // v58.9.72 (Дима П9а): измеренный перепад / номинал (уставка).
                             // Перепад = напор*duty^2, поэтому 2.5 при 3.0 — это duty 91%, не дефект.
                             if (DisplaySettings.PumpHead) parts.Add($"ΔP={DisplaySettings.PressureIn(dp, DisplaySettings.PressureUnit):0.###}/{DisplaySettings.PressureIn(o.PumpMaxDp, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} ({o.PumpDutyPercent:0}%)"); // v58.9.75
+                            // v58.9.133 (решение владельца): индикатор вместо молчания.
+                            // Работающий насос с P вых < P вх поглощает перепад —
+                            // он подобран мал для доступного перепада. Технолог
+                            // должен это ВИДЕТЬ, а не догадываться по числам.
+                            if (o.PumpRunning && dp < -0.001)
+                                parts.Add("[!] насос на пределе подачи, перепад поглощается");
                             // v42 (замечание технолога 1.3): давление всаса/нагнетания в выноске насоса
                             if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.110
                             // v58.9.111 (Дима П9г): вход компрессора/насоса. Выход уже показан

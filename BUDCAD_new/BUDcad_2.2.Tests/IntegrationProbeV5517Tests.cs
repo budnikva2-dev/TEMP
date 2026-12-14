@@ -145,7 +145,12 @@ namespace TechScheme.Tests
                 var pump = new SceneObject { Kind = ObjectKind.Pump, Name = "Н-110", X = 450, Y = 0, PumpMaxFlow = 100.0, PumpMaxDp = 3.0, PumpRunning = true, PumpMinHeadPct = 1.0, PumpDutyPercent = duty, PumpDutyCurve = curve };
                 pump.Nozzles.Add(new Nozzle("in", NozzleRole.PumpIn, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.5, Diameter = 0.1 });
                 pump.Nozzles.Add(new Nozzle("out", NozzleRole.PumpOut, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.5, Diameter = 0.1 });
-                var src = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Ист-Н", X = 0, Y = 0, Pressure = 5.0, Temperature = 25.0 };
+                // v58.9.135: источник = стоку по давлению. Прежние 5,0 бар против
+                // стока 1,0 давали ВНЕШНИЙ перепад 4 бар при напоре насоса 3 бар —
+                // насос пролетал насквозь, и закон ЧРП был ненаблюдаем (при 20 %
+                // напор 143 Па против 372000 Па внешнего перепада). Закон оборотов
+                // виден только когда насос САМ ведёт цепь. Пороги ассертов НЕ менялись.
+                var src = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Ист-Н", X = 0, Y = 0, Pressure = 1.0, Temperature = 25.0 };
                 src.Composition[iW] = 1.0; src.EnsureDefaultNozzles();
                 var c0 = new SceneConnection { Name = "Всас", FromId = src.Id, ToId = pump.Id, FromPort = "main", ToPort = "in", Diameter = 0.1, Length = 5.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
                 var c1 = new SceneConnection { Name = "Линия", FromId = pump.Id, ToId = sink.Id, FromPort = "out", ToPort = "main", Diameter = 0.1, Length = 5.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };

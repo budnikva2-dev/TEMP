@@ -97,9 +97,22 @@ namespace TechScheme.Tests
             string rep = HeadReport(r, pump, discharge, ni, no)
                 + $" | P приёмника={pSink:0.####} бар, потери напорной линии={dropBar:0.####} бар";
 
-            // ASSERT 1: a running pump never drops pressure from suction to discharge.
-            Assert.True(pout - pin >= 0.0,
-                $"КЛАМП: насос РОНЯЕТ давление при 100 % ЧРП: P вх={pin:0.####} бар, P вых={pout:0.####} бар, ΔP={pout - pin:0.####} бар.{rep}");
+            // v58.9.133: инвариант — ребро соблюдает СВОЮ характеристику.
+            // Парабола: q = sqrt((dpNet + dpMax)/A), A = R + dpMax/qMax².
+            // R берём ИЗ РЕБРА результата, не хардкодим: иначе при смене
+            // сборки тест покраснеет по ложной причине. ЧРП 100 % — без масштаба.
+            var ePump133 = r.Edges.First(x => x.ConnId < 0 && x.OwnerObjId == pump.Id);
+            double dpMax133 = pump.PumpMaxDp * 1e5;
+            double qMax133 = Math.Max(1e-9, pump.PumpMaxFlow / 3600.0);
+            double A133 = ePump133.R + dpMax133 / (qMax133 * qMax133);
+            double dpNet133 = (pin - pout) * 1e5;
+            double qExp133 = Math.Sqrt(Math.Max(0.0, dpNet133 + dpMax133) / A133);
+            double qAct133 = qM3h / 3600.0;
+            Assert.True(Math.Abs(qAct133 - qExp133) <= 0.02 * Math.Max(qExp133, 1e-9),
+                $"ребро НЕ на своей характеристике: q факт={qAct133 * 3600:0.####} м³/ч, "
+                + $"по параболе={qExp133 * 3600:0.####} м³/ч при dpNet={dpNet133 / 1e5:0.####} бар, "
+                + $"dpMax={dpMax133 / 1e5:0.##} бар, qMax={qMax133 * 3600:0.##} м³/ч, "
+                + $"R ребра={ePump133.R:0.##e0}.{rep}");
 
             // ASSERT 2: discharge pressure must not fall below receiver pressure minus line losses.
             Assert.True(pout >= pSink - dropBar,
