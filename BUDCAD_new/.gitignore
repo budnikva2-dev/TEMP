@@ -10,8 +10,6 @@ out/
 *.suo
 *.userosscache
 *.sln.docstates
-*.csproj.user
-*.pubxml.user
 
 # Test results
 TestResults/
