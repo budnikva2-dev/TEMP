@@ -10,6 +10,8 @@ out/
 *.suo
 *.userosscache
 *.sln.docstates
+*.csproj.user
+*.pubxml.user
 
 # Test results
 TestResults/
@@ -40,6 +42,7 @@ Desktop.ini
 # Publish / packaging
 publish/
 *.publish.xml
+*.pubxml
 
 # Local temp
 temp.txt
