@@ -332,6 +332,15 @@ namespace TechScheme
                 _editPanel.Controls.Add(cmbType);
                 y += 32;
 
+                // v58.9.131 (ПРАВКА 93, З154 B2): поле постоянной времени датчика —
+                // параметр сериализуется, но ввода не было; технолог не мог выставить τ.
+                _editPanel.Controls.Add(FormKit.Label("Постоянная времени датчика τ, с:", y));
+                var numTau131 = new NumericUpDown { Minimum = 0m, Maximum = 3600m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.SensorTauSeconds, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _applyActions[numTau131] = () => _obj.SensorTauSeconds = (double)numTau131.Value;
+                new ToolTip().SetToolTip(numTau131, "Инерция показания прибора. 0 — показание мгновенное. 5.5 с — стандартное демпфирование преобразователя. Время задаётся в секундах и не зависит от шага расчёта.");
+                _editPanel.Controls.Add(numTau131);
+                y += 32;
+
                 Section("Алармы");
                 if (SectionOpen("Алармы"))
                 {
