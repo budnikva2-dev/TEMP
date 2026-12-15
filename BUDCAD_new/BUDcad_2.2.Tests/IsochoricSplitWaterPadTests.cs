@@ -85,5 +85,56 @@ namespace TechScheme.Tests
             string rep = Report("99pct", 0.99, iW, pBar, nGas, nWater, nLiq, hasGas, psatBar);
             Assert.True(Math.Abs(pBar - psatBar) <= 0.005, "99pct: " + rep);
         }
+
+        // ---- input grid scan: which call input reproduces the fixed point 0.316996 bar ----
+        [Fact]
+        public void WaterPad_InputGridScan_AnyComboGivesFixedPoint()
+        {
+            int iW = IdxOf("Вода");
+            Assert.True(iW >= 0, "Вода не найдена в библиотеке компонентов");
+            double psatMpa = ComponentLibrary.Items[iW].SaturationPressure(TemperatureC, out _, out _);
+            // 100 % water volume, mol in kmol (consistent with WaterDensity/MolarMass helper units)
+            double nWaterTotal = TankVolume * WaterDensity / WaterMolarMass;
+            double vG = 0.01 * TankVolume;
+            // kPa * m3 / (kJ/(kmol*K) * K) = kmol
+            double nWEq = psatMpa * 1e3 * vG / (8.314 * 298.15);
+            double[] relaxes = { 0.0, 0.9672 };
+            double[] nWPrevs = { 0.0, nWEq, 10.0 * nWEq };
+            double[] nPrevs = { -1.0, 0.0 };
+            double[] pGuesses = { 1.0, 0.316996 };
+            int maxC = ComponentLibrary.MaxComponents;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "grid: V={0:R} tC={1:R} n_water_total={2:R} kmol psatBar={3:R} nWEq={4:R} kmol vG={5:R} m3",
+                TankVolume, TemperatureC, nWaterTotal, psatMpa * 10.0, nWEq, vG));
+            bool hit = false;
+            int combo = 0;
+            foreach (double relax in relaxes)
+                foreach (double nWPrev in nWPrevs)
+                    foreach (double nPadPrev in nPrevs)
+                        foreach (double pGuess in pGuesses)
+                        {
+                            combo++;
+                            // fresh arrays per combo: the call must not see leftovers of the previous one
+                            double[] N = new double[maxC];
+                            N[iW] = nWaterTotal;
+                            double[] xl = new double[maxC];
+                            double[] yg = new double[maxC];
+                            double[] xw = new double[maxC];
+                            TemperaturePropagator.IsochoricSplit(N, TemperatureC, TankVolume, pGuess,
+                                xl, yg, xw,
+                                out double nLiq, out double nGas, out double nWater, out double pBar, out bool hasGas,
+                                nPadPrev, relax, nWPrev);
+                            bool inBand = Math.Abs(pBar - 0.31) <= 0.01;
+                            if (inBand) hit = true;
+                            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                                "#{0:00} padRelaxExp={1:R} nWPadPrev={2:R} nPadPrev={3:R} pGuessBar={4:R} -> pBar={5:R} nGas={6:R} nWater={7:R} nLiq={8:R} hasGas={9} inBand={10}",
+                                combo, relax, nWPrev, nPadPrev, pGuess, pBar, nGas, nWater, nLiq, hasGas, inBand));
+                        }
+            string rep = sb.ToString();
+            // artifact for verbatim reading: the assert message is truncated by the test channel
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "IsochoricSplit_24combos.txt"), rep); } catch { }
+            Assert.True(hit, "grid no combo in 0.31 +/- 0.01 band (24 combos): " + rep);
+        }
     }
 }
