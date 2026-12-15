@@ -141,6 +141,7 @@
     <Compile Include="HeatLossSetFlagBlock6Tests.cs" /> <!-- ПРАВКА 90 (Блок 6): признак «задано явно» HeatLossCoeff -->
     <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->
     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
+    <Compile Include="IsochoricSplitWaterPadTests.cs" /> <!-- ЗАДАЧА: прямой вызов IsochoricSplit — давление подушки над чистой водой равно Psat -->
     <Compile Include="R57KlicheImportTests.cs" /> <!-- R57 (ТЗ сверка 1): импорт клешё на реконструированном xlsx заказчика --> <!-- R57 (ТЗ Блок 2): ядро V1 (идентичность) + Undo/Redo + буфер обмена --> <!-- R57 (ТЗ Блок 2): эталоны ТО CP≠, метрика дисбаланса, перелив, инерция ТО --> <!-- r55 (TASK_17): вода через ТО — водяной слой с первого тика -->
   </ItemGroup>
 
