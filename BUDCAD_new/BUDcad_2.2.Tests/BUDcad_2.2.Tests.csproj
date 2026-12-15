@@ -136,6 +136,7 @@
     <Compile Include="HxFillInertiaP6bTests.cs" /> <!-- ПРАВКА 90 (П6б): инерция наполнения ТО -->
     <Compile Include="PumpCascadeContinuityTests.cs" /> <!-- ЗАДАЧА З160: воспроизведение дефекта каскада насосов — непрерывность расхода и знак напора -->
     <Compile Include="PumpClampHeadTests.cs" /> <!-- ЗАДАЧА З164: воспроизведение дефекта клампа насоса — напор при пределе расхода -->
+    <Compile Include="PumpShutoffHeadTests.cs" /> <!-- Тест-наблюдение: напор закрытой точки у изолированного насоса -->
     <Compile Include="HeatLossSetFlagBlock6Tests.cs" /> <!-- ПРАВКА 90 (Блок 6): признак «задано явно» HeatLossCoeff -->
     <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->
     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
