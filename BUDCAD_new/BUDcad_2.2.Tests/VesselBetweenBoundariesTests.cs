@@ -231,5 +231,45 @@ namespace TechScheme.Tests
             // АССЕРТ 2: давление нижнего штуцера (HeightFrac = 0.5) между 0.95 и 3.05 бар.
             Assert.True(pIn >= 0.95 && pIn <= 3.05 && pOut >= 0.95 && pOut <= 3.05, rep);
         }
+
+        /// <summary>
+        /// D) Сцена B (вода 100 %, уровень 0.5) на длинном прогоне: 600 тиков.
+        /// Проверка гипотезы релаксации газовой подушки: если наблюдаемое ~0.317 бар —
+        /// переходный процесс с постоянной времени padTau30, то на 600-м тике давление
+        /// обязано дойти до Psat(25 °C) ≈ 0.0317 бар. Порог ассерта 0.05 бар взят
+        /// на остаточную релаксацию.
+        /// </summary>
+        [Fact]
+        public void VesselBetween_WaterComposition_GasPadTrajectoryToPsat_LongRun()
+        {
+            var sc = BuildScene(withWaterComposition: true, level: 0.5);
+            var state = new SimulationState();
+            HydraulicResult res = null;
+            var errs = new List<string>();
+            int[] marks = new[] { 60, 150, 300, 600 };
+            var traj = new List<string>();
+            double p600 = double.NaN;
+            for (int t = 1; t <= 600; t++)
+            {
+                res = HydraulicEngine.SimulateTick(sc.objs, sc.conns, SettingsSim(), state, 1.0);
+                if (res.Errors != null && res.Errors.Count > 0)
+                    foreach (var e in res.Errors.Take(3)) errs.Add("t" + t + ": " + e);
+                if (marks.Contains(t))
+                {
+                    traj.Add("t" + t + ": GasPressure=" + F(sc.tank.GasPressure) +
+                             ", LiquidLevel=" + F(sc.tank.LiquidLevel));
+                    if (t == 600) p600 = sc.tank.GasPressure;
+                }
+            }
+
+            string rep =
+                "Траектория подушки (сцена B, вода 100 %, уровень 0.5, 600 тиков): " + string.Join(" | ", traj) +
+                " ; Tёмк=" + F(sc.tank.Temperature) +
+                ", Pисточника=" + F(sc.ktSrc.Pressure) + ", Pприёмника=" + F(sc.ktRecv.Pressure) +
+                (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет");
+
+            // АССЕРТ: на 600-м тике подушка должна дойти до Psat(25 °C) ≈ 0.0317 бар (порог 0.05 бар).
+            Assert.True(p600 <= 0.05, rep);
+        }
     }
 }
