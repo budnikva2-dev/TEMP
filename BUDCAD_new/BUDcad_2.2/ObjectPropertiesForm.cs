@@ -543,6 +543,27 @@ namespace TechScheme
                 _editPanel.Controls.Add(new Label { Text = "Ёмкостная динамика (набор/слив уровня) — галочка «Ёмкостная динамика» в настройках расчёта (дефолт ВКЛ с v55.16 — решение владельца; выключить: настройки расчёта → галочка «Ёмкостная динамика», реестр п.107).", AutoSize = true, MaximumSize = new Size(250, 0), Font = new Font("Segoe UI", 7.25f), ForeColor = Color.FromArgb(125, 135, 150) });
                 y += 46;
                 y = AddHeatLossField90(y); // v58.9.127 (Блок 6): теплопередача к среде — с полем ноль достижим
+                // v58.9.136 (замечание технолога): состав среды ёмкости был достижим
+                // только через «Задать составы фаз вручную...» — технолог его не находил
+                // и ставил уровень 0, чтобы обойти требование. Явная кнопка на месте.
+                var compBtnTank136 = new Button { Text = "Состав среды в ёмкости…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
+                compBtnTank136.FlatAppearance.BorderSize = 0;
+                _simEditable.Add(compBtnTank136);
+                compBtnTank136.Click += (s, e) =>
+                {
+                    // Same guard as btnEditPhases: phases are written by the worker, editing while simulating is forbidden.
+                    if (_canvas.EditingLocked) { Toast.Show(this, "Симуляция или расчёт запущены — изменение составов фаз заблокировано. Остановите симуляцию."); return; }
+                    using (var f = new PhaseCompositionForm(_obj))
+                    {
+                        if (ThemeManager.ShowDialogFade(f, this) == DialogResult.OK)
+                        {
+                            _canvas.NotifySceneChanged();
+                            RefreshData();
+                        }
+                    }
+                };
+                _editPanel.Controls.Add(compBtnTank136);
+                y += 32;
                 }
             }
             else if (_obj.Kind == ObjectKind.Pump || _obj.Kind == ObjectKind.Compressor)

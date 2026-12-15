@@ -983,7 +983,7 @@ namespace TechScheme
                     // её давление держится накопителем HxTrappedP, а не решателем.
                     bool hTrap90 = (hInV && hIn.Isolated) || (hOutV && hOut.Isolated);
                     bool cTrap90 = (cInV && cIn.Isolated) || (cOutV && cOut.Isolated);
-                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (защемлено)" : "")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (защемлено)" : "")} бар");
+                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар");
                     parts.Add($"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
                 }
             }
