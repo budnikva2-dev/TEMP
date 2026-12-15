@@ -36,13 +36,13 @@ namespace TechScheme.Tests
         /// <summary>Синтетическая сцена «источник → труба → ёмкость → труба → приёмник».</summary>
         private static (List<SceneObject> objs, List<SceneConnection> conns, SceneObject tank,
                         SceneConnection cIn, SceneConnection cOut, SceneObject ktSrc, SceneObject ktRecv)
-            BuildScene(bool withWaterComposition)
+            BuildScene(bool withWaterComposition, double level)
         {
             int iWater = IdxOf("Вода");
             var tank = new SceneObject
             {
                 Kind = ObjectKind.Tank, Name = "Ёмкость", Elevation = 0f,
-                LiquidLevel = 0.0, GasPressure = 1.0, Temperature = 25.0,
+                LiquidLevel = level, GasPressure = 1.0, Temperature = 25.0,
                 VesselDiameter = 1.5, HeightOverride = 3.75f, VesselShape = VesselShape.Vertical
             };
             if (withWaterComposition)
@@ -82,9 +82,9 @@ namespace TechScheme.Tests
         private static string F(double v) => v.ToString("0.######", CultureInfo.InvariantCulture);
 
         /// <summary>Прогон 60 тиков и два инварианта: границы давления и непрерывность расхода.</summary>
-        private static void RunScenario(bool withWaterComposition)
+        private static void RunScenario(bool withWaterComposition, double level)
         {
-            var sc = BuildScene(withWaterComposition);
+            var sc = BuildScene(withWaterComposition, level);
             var state = new SimulationState();
             HydraulicResult res = null;
             var errs = new List<string>();
@@ -116,7 +116,7 @@ namespace TechScheme.Tests
                 ", уровень=" + F(sc.tank.LiquidLevel) + ", GasPressure=" + F(sc.tank.GasPressure) +
                 ", Isolated=" + string.Join("/", tankNodes.Select(n => n.Isolated)) +
                 ", Converged=" + res.Converged + ", iters=" + res.Iterations +
-                ", состав ёмкости задан=" + withWaterComposition +
+                ", состав ёмкости задан=" + withWaterComposition + ", уровень задан=" + F(level) +
                 (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет");
 
             // АССЕРТ 1: давление пассивной ёмкости между двумя границами (нулевые отметки).
@@ -131,13 +131,15 @@ namespace TechScheme.Tests
         [Fact]
         public void VesselBetween_ZeroComposition_PressureStaysBetweenBoundaries()
         {
-            RunScenario(withWaterComposition: false);
+            // A) как у технолога: состав НЕ задан (нулевой), уровень 0.
+            RunScenario(withWaterComposition: false, level: 0.0);
         }
 
         [Fact]
         public void VesselBetween_WaterComposition_PressureStaysBetweenBoundaries()
         {
-            RunScenario(withWaterComposition: true);
+            // B) состав воды задан, уровень 50 %.
+            RunScenario(withWaterComposition: true, level: 0.5);
         }
     }
 }
