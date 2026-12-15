@@ -1333,7 +1333,7 @@ rules.Add(new LintRule
                         res.Add(new LintFinding
                         {
                             Severity = LintSeverity.Advice, Category = LintCategory.Efficiency, Impact = 4,
-                            Message = $"Насос «{p.Name}»: ограничение пероротации {p.PumpMinHeadPct:0.#} % — рабочая точка глубоко влево от BETP: низкий КПД, нагрев. Проверьте подбор.",
+                            Message = $"Насос «{p.Name}»: задано ограничение проротации {p.PumpMinHeadPct:0.#} %, но с v58.9.134 оно НЕ участвует в расчёте. Насос следует своей характеристике; перегрузку показывает индикатор в выноске. Уберите ожидание регулирования от этого поля.",
                             Target = $"Объект «{p.Name}» (id {p.Id})"
                         });
                     return res;

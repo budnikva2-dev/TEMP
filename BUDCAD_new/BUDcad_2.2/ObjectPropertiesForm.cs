@@ -676,14 +676,14 @@ namespace TechScheme
                 y += 32;
 
                 // v35: нижний предел напора при перегрузке (правится вручную)
-                _editPanel.Controls.Add(FormKit.Label("Мин. напор при перегрузке, %:", y));
+                _editPanel.Controls.Add(FormKit.Label("Мин. напор при перегрузке, % (не используется):", y));
                 var numMH = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Value = (decimal)_obj.PumpMinHeadPct, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
                 _applyActions[numMH] = () => _obj.PumpMinHeadPct = (double)numMH.Value;
                 _editPanel.Controls.Add(numMH);
                 y += 32;
                 var mhHint = new Label
                 {
-                    Text = "При расходе выше максимума по характеристике напор насоса падает (проротация). Поле ограничивает глубину провала напора: 0% — подача не превышает максимум; 1% (по умолчанию) — подача чуть выше максимума; чем больше значение, тем глубже допустимый провал (в долях от максимального напора).",
+                    Text = "С v58.9.134 поле НЕ участвует в расчёте: ограничение проротации снято, насос следует своей характеристике, а за её пределами поглощает перепад — это показывает индикатор в выноске. Поле сохранено для совместимости с ранее сохранёнными схемами.",
                     AutoSize = true, MaximumSize = new Size(250, 0),
                     Font = new Font("Segoe UI", 7.25f),
                     ForeColor = Color.FromArgb(125, 135, 150)
