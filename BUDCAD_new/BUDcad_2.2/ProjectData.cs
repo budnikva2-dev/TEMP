@@ -278,6 +278,13 @@ namespace TechScheme
         public int TwoPhasePipe { get; set; } = 0;
         public double TwoPhaseCStratified { get; set; } = 12.0;
         public double TwoPhaseCSlug { get; set; } = 10.0;
+        /// <summary>v58.9.139 (замечание технолога): случайные отклонения показаний.
+        /// Ранее — const SimTickProfile.AddNoise = true, выключить было нельзя.
+        /// Дефолт true сохраняет прежнее поведение.</summary>
+        public bool AddNoise { get; set; } = true;
+        /// <summary>v58.9.139: шаг тика симуляции, с. Ранее — литерал Interval = 1000.
+        /// Дефолт 1.0 сохраняет прежнее поведение.</summary>
+        public double TimeStepSeconds { get; set; } = 1.0;
     }
 
     public class NodeStateData

@@ -19,6 +19,8 @@ namespace TechScheme
         private readonly CheckBox _usePR;
         private readonly CheckBox _dynCap;
         private readonly CheckBox _pipeInv; // v27
+        private NumericUpDown _step139;   // v58.9.139: шаг тика
+        private CheckBox _noise139;       // v58.9.139: шум
 
         public HydraulicsSettingsForm(HydraulicsData data)
         {
@@ -68,6 +70,21 @@ namespace TechScheme
             flow.Controls.Add(lbl2p74); flow.Controls.Add(cmb2p74);
             var reffHint = new Label { Text = "Верхний предел эффективного сопротивления в якобиане GGA. Больше — точнее приоткрытые клапаны, но выше риск сингулярности. Дефолт 1e12 (с v27).", AutoSize = true, ForeColor = Color.FromArgb(110, 120, 135), Margin = new Padding(3, 0, 3, 4) };
             flow.Controls.Add(reffHint);
+
+            // v58.9.139 (замечание технолога): шаг расчёта и шум были недоступны —
+            // шаг зашит Interval=1000, шум const AddNoise=true. Технолог не мог
+            // ни изменить шаг, ни выключить шум для воспроизводимого замера.
+            flow.Controls.Add(Row("Шаг расчёта (тик симуляции), с:", _step139 = Num(0.1m, 10m, (decimal)Math.Max(0.1, Math.Min(10.0, data.TimeStepSeconds)), 2)));
+            _noise139 = new CheckBox { Text = "Случайные отклонения показаний (шум)", AutoSize = true, Checked = data.AddNoise, Margin = new Padding(3, 8, 3, 4) };
+            flow.Controls.Add(_noise139);
+            var noiseHint139 = new Label
+            {
+                Text = "Шум имитирует дрожание показаний приборов. Для приёмочного замера выключите — иначе числа не воспроизводятся между прогонами.",
+                AutoSize = true,
+                ForeColor = Color.FromArgb(110, 120, 135),
+                Margin = new Padding(3, 0, 3, 4)
+            };
+            flow.Controls.Add(noiseHint139);
 
             _local = new CheckBox { Text = "Учитывать местные сопротивления (ζ арматуры и узлов)", AutoSize = true, Checked = data.UseLocalResistance, Margin = new Padding(3, 8, 3, 4) };
             flow.Controls.Add(_local);
@@ -175,6 +192,11 @@ namespace TechScheme
                 _data.DynamicCapacity = _dynCap.Checked;
                 _data.PipeInventory = _pipeInv.Checked; // v27
                 _data.ScaleMetersPerPixel = (double)_numScale37.Value > 0 ? (double?)_numScale37.Value : null; // v77 (п.37)
+                _data.TimeStepSeconds = (double)_step139.Value;   // v58.9.139
+                _data.AddNoise = _noise139.Checked;               // v58.9.139
+                // v58.9.139: комбобокс двухфазного потока создавался, но его выбор
+                // НИКОГДА не записывался в _data — настройка молча не применялась.
+                _data.TwoPhasePipe = _twoPhase74.SelectedIndex;
             }
         }
     }
