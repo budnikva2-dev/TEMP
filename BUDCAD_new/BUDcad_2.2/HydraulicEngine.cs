@@ -3212,11 +3212,15 @@ namespace TechScheme
                 foreach (var pe18 in res.Edges.Where(e => e.IsPump && Math.Abs(e.Q) < 1e-9))
                 {
                     var su18 = res.FindNode(pe18.NodeAKey);
-                    if (su18 == null || su18.IsBoundary) continue;
+                    // v58.9.140: отсечённый узел демпфер не трогает — иначе он
+                    // тянет потенциал границы через ЗАКРЫТЫЙ кран в изолированный
+                    // участок и убивает напор закрытой точки (замер: ΔP=−2 бар).
+                    if (su18 == null || su18.IsBoundary || su18.Isolated) continue;
                     bool hasLive = false; double pMax18 = double.NaN;
                     foreach (var se18 in res.Edges)
                     {
-                        if (ReferenceEquals(se18, pe18) || se18.IsPump) continue;
+                        // v58.9.140: закрытая арматура — не гидравлическая связь.
+                        if (ReferenceEquals(se18, pe18) || se18.IsPump || se18.IsClosed) continue;
                         string otherK18 = se18.NodeAKey == su18.Key ? se18.NodeBKey : (se18.NodeBKey == su18.Key ? se18.NodeAKey : null);
                         if (otherK18 == null) continue;
                         if (Math.Abs(se18.Q) >= 1e-9) { hasLive = true; break; }
@@ -3225,6 +3229,25 @@ namespace TechScheme
                             pMax18 = double.IsNaN(pMax18) ? other18.Pressure : Math.Max(pMax18, other18.Pressure);
                     }
                     if (!hasLive && !double.IsNaN(pMax18)) su18.Pressure = pMax18;
+                }
+                // v58.9.140 (замер теста PumpShutoffHead): работающий насос в полностью
+                // отсечённом участке держит НАПОР ЗАКРЫТОЙ ТОЧКИ. При Q=0 характеристика
+                // даёт H = H0·duty² — он уже лежит в спеке ребра (PumpMaxDpPa), пересчёт
+                // не нужен. Без этого прохода оба узла получали одну константу и ΔP=0,
+                // а демпфер п.124 дополнительно тянул всас на потенциал источника.
+                // Напор берём ИЗ СПЕКИ, поэтому ЧРП и остановленный насос учтены сами:
+                // у остановленного PumpMaxDpPa = 0 → напор ноль.
+                for (int eiSh140 = 0; eiSh140 < spec.Edges.Count; eiSh140++)
+                {
+                    var seSh140 = spec.Edges[eiSh140];
+                    if (!seSh140.IsPump || seSh140.PumpMaxDpPa <= 0.0) continue;
+                    if (seSh140.IndexA < 0 || seSh140.IndexB < 0) continue;
+                    if (seSh140.IndexA >= res.Nodes.Count || seSh140.IndexB >= res.Nodes.Count) continue;
+                    var naSh140 = res.Nodes[seSh140.IndexA];
+                    var nbSh140 = res.Nodes[seSh140.IndexB];
+                    if (naSh140 == null || nbSh140 == null) continue;
+                    if (!naSh140.Isolated || !nbSh140.Isolated) continue;
+                    nbSh140.Pressure = naSh140.Pressure + seSh140.PumpMaxDpPa / 1e5;
                 }
             }
             catch (Exception exD18) { res.Warnings.Add("Демпфер застойного насоса: " + exD18.Message); }
