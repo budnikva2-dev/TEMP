@@ -114,6 +114,7 @@ namespace TechScheme.Tests
                 ", Pисточника=" + F(pSrc) + ", Pприёмника=" + F(pRec) +
                 ", Qвх=" + F(qIn) + " м3/ч, Qвых=" + F(qOut) + " м3/ч" +
                 ", уровень=" + F(sc.tank.LiquidLevel) + ", GasPressure=" + F(sc.tank.GasPressure) +
+                ", Tёмк=" + F(sc.tank.Temperature) +
                 ", Isolated=" + string.Join("/", tankNodes.Select(n => n.Isolated)) +
                 ", Converged=" + res.Converged + ", iters=" + res.Iterations +
                 ", состав ёмкости задан=" + withWaterComposition + ", уровень задан=" + F(level) +
@@ -140,6 +141,95 @@ namespace TechScheme.Tests
         {
             // B) состав воды задан, уровень 50 %.
             RunScenario(withWaterComposition: true, level: 0.5);
+        }
+
+        /// <summary>
+        /// C) Ёмкость с ГАЗОВОЙ связью: третий штуцер сверху (HeightFrac = 0.95) подключён
+        /// трубой d = 0.1, L = 5 к КРТ «Газовая подушка» (1.0 бар, азот 100 %).
+        /// Проверка: подушка с азотной подпиткой не схлопывается до давления пара,
+        /// а давление нижнего штуцера остаётся между границами.
+        /// </summary>
+        [Fact]
+        public void VesselBetween_GasPadNitrogen_PadDoesNotCollapse()
+        {
+            var sc = BuildScene(withWaterComposition: true, level: 0.5);
+            int iN2 = IdxOf("Азот");
+
+            // Третий штуцер сверху ёмкости — газовое пространство подушки.
+            var gasNoz = new Nozzle("gas", NozzleRole.Generic, 0, 0, 0)
+            {
+                PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 90, HeightFrac = 0.95
+            };
+            sc.tank.Nozzles.Add(gasNoz);
+
+            var ktGas = new SceneObject
+            {
+                Kind = ObjectKind.TerminalPoint, Name = "Газовая подушка",
+                Pressure = 1.0, Temperature = 25.0
+            };
+            ktGas.Composition[iN2] = 1.0;
+            ktGas.EnsureDefaultNozzles();
+
+            var cGas = new SceneConnection
+            {
+                FromId = ktGas.Id, ToId = sc.tank.Id,
+                FromNozzleId = ktGas.Nozzles.First().Id, ToNozzleId = gasNoz.Id,
+                Diameter = 0.1, Length = 5.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>()
+            };
+            sc.objs.Add(ktGas);
+            sc.conns.Add(cGas);
+
+            var state = new SimulationState();
+            HydraulicResult res = null;
+            var errs = new List<string>();
+            for (int t = 1; t <= 60; t++)
+            {
+                res = HydraulicEngine.SimulateTick(sc.objs, sc.conns, SettingsSim(), state, 1.0);
+                if (res.Errors != null && res.Errors.Count > 0)
+                    foreach (var e in res.Errors.Take(3)) errs.Add("t" + t + ": " + e);
+            }
+
+            var tankNodes = res.Nodes.Where(n => n.ObjId == sc.tank.Id).ToList();
+            Assert.True(tankNodes.Count > 0, "у ёмкости нет ни одного узла в результате расчёта");
+
+            // Давление по штуцеру: узлы ёмкости, привязанные к его NozzleId.
+            Func<int, double> pressOfNozzle = nid =>
+            {
+                var ns = tankNodes.Where(n => n.NozzleId == nid && !double.IsNaN(n.Pressure)).ToList();
+                return ns.Count > 0 ? ns.Average(n => n.Pressure) : double.NaN;
+            };
+            double pIn = pressOfNozzle(sc.cIn.ToNozzleId);
+            double pOut = pressOfNozzle(sc.cOut.FromNozzleId);
+            double pGasNozzle = pressOfNozzle(gasNoz.Id);
+            var finiteNodes = tankNodes.Where(n => !double.IsNaN(n.Pressure)).ToList();
+            double pTank = finiteNodes.Count > 0 ? finiteNodes.Average(n => n.Pressure) : double.NaN;
+            string tankPsByNozzle = string.Join(" ; ", tankNodes.Select(n => "NozzleId=" + n.NozzleId + " key=" + n.Key +
+                " P=" + F(n.Pressure) + " IsBoundary=" + n.IsBoundary + " Isolated=" + n.Isolated));
+
+            var eIn = res.Edges.FirstOrDefault(e => e.ConnId == sc.cIn.Id);
+            var eOut = res.Edges.FirstOrDefault(e => e.ConnId == sc.cOut.Id);
+            var eGas = res.Edges.FirstOrDefault(e => e.ConnId == cGas.Id);
+            double qIn = eIn != null ? eIn.Q * 3600.0 : double.NaN;
+            double qOut = eOut != null ? eOut.Q * 3600.0 : double.NaN;
+            double qGas = eGas != null ? eGas.Q * 3600.0 : double.NaN;
+
+            string rep =
+                "Ёмкость с газовой связью (азотная подушка): Pёмк.сред=" + F(pTank) +
+                " бар, штуцера: " + tankPsByNozzle +
+                " | P(in)=" + F(pIn) + ", P(out)=" + F(pOut) + ", P(gas)=" + F(pGasNozzle) +
+                ", GasPressure=" + F(sc.tank.GasPressure) + ", LiquidLevel=" + F(sc.tank.LiquidLevel) +
+                ", Tёмк=" + F(sc.tank.Temperature) +
+                ", Qвх=" + F(qIn) + " м3/ч, Qвых=" + F(qOut) + " м3/ч, Qгаз=" + F(qGas) + " м3/ч" +
+                ", Pисточника=" + F(sc.ktSrc.Pressure) + ", Pприёмника=" + F(sc.ktRecv.Pressure) +
+                ", Pгаз.КРТ=" + F(ktGas.Pressure) +
+                ", Converged=" + res.Converged + ", iters=" + res.Iterations +
+                (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет");
+
+            // АССЕРТ 1: подушка с азотной подпиткой не схлопывается до давления пара.
+            Assert.True(sc.tank.GasPressure >= 0.5, rep);
+
+            // АССЕРТ 2: давление нижнего штуцера (HeightFrac = 0.5) между 0.95 и 3.05 бар.
+            Assert.True(pIn >= 0.95 && pIn <= 3.05 && pOut >= 0.95 && pOut <= 3.05, rep);
         }
     }
 }
