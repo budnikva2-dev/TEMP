@@ -249,8 +249,12 @@ namespace TechScheme.Tests
             int[] marks = new[] { 60, 150, 300, 600 };
             var traj = new List<string>();
             double p600 = double.NaN;
+            var isoLog141 = new System.Collections.Generic.List<string>();
+            int isoTick141 = 0;
+            TemperaturePropagator.IsoDiagHook = s => { if (isoTick141 <= 3 || isoTick141 == 600) isoLog141.Add($"t={isoTick141} {s}"); };
             for (int t = 1; t <= 600; t++)
             {
+                isoTick141 = t;
                 res = HydraulicEngine.SimulateTick(sc.objs, sc.conns, SettingsSim(), state, 1.0);
                 if (res.Errors != null && res.Errors.Count > 0)
                     foreach (var e in res.Errors.Take(3)) errs.Add("t" + t + ": " + e);
@@ -262,11 +266,15 @@ namespace TechScheme.Tests
                 }
             }
 
+            TemperaturePropagator.IsoDiagHook = null;
+            System.IO.File.WriteAllLines("IsoDiag_vessel.txt", isoLog141);
+
             string rep =
                 "Траектория подушки (сцена B, вода 100 %, уровень 0.5, 600 тиков): " + string.Join(" | ", traj) +
                 " ; Tёмк=" + F(sc.tank.Temperature) +
                 ", Pисточника=" + F(sc.ktSrc.Pressure) + ", Pприёмника=" + F(sc.ktRecv.Pressure) +
-                (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет");
+                (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет") +
+                " | ISO(" + isoLog141.Count + "): " + string.Join(" ;; ", isoLog141.Take(12));
 
             // АССЕРТ: на 600-м тике подушка должна дойти до Psat(25 °C) ≈ 0.0317 бар (порог 0.05 бар).
             Assert.True(p600 <= 0.05, rep);

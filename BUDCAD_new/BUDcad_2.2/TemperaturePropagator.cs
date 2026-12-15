@@ -1731,6 +1731,7 @@ namespace TechScheme
             double padRelaxExpIso = (nPadPrevIso < 0.0 || nWPadPrevIso < 0.0) ? 0.0 : padRelaxExp;
             IsochoricSplit(N, tCellIso, vEffIso, Math.Max(0.001, obj.GasPressure), xlIso, ygIso, xwIso, // v58.6.1: пол 0.001 (MinPressureBar)
                 out nLiso, out nGiso, out nWiso, out pIso, out gasIso, nPadPrevIso, padRelaxExpIso, nWPadPrevIso);
+            IsoDiagHook?.Invoke($"[ISO-WRAP] id={obj.Id} V={obj.Volume:R} L={obj.LiquidLevel:R} vEff={vEffIso:R} tCell={tCellIso:R} nPadPrev={nPadPrevIso:R} nWPadPrev={nWPadPrevIso:R} relax={padRelaxExpIso:R} pGuess={Math.Max(0.001, obj.GasPressure):R} -> pIso={pIso:R} nGiso={nGiso:R} nWiso={nWiso:R}");
             // R27b-v4: запись молей подушки = УВ-ПАР (БЕЗ сухих газов — азот/воздух всегда
             // целиком в подушке и не конденсируются; их включение в пол переучитывало азотную
             // подушку как УВ-пар: 1.5 → 8.88 бар за 5 тиков, регресс Init_PhaseSplit_Roundtrip)
@@ -2250,6 +2251,10 @@ namespace TechScheme
             return Math.Max(0.001, HydraulicEngine.HydrostaticP(obj, z16)); // v58.6.2: пол 0.001 (согласование с v58.6.1)
         }
 
+        // v58.9.141: диагностический хук расчёта подушки. В продакшене null —
+        // вызовов нет. Подписывается только тестом; физику не меняет.
+        public static Action<string> IsoDiagHook = null;
+
         public static void IsochoricSplit(double[] N, double tC, double vFull, double pGuessBar,
             double[] outXL, double[] outYG, double[] outXW,
             out double nLiq, out double nGas, out double nWater, out double pBar, out bool hasGas,
@@ -2347,6 +2352,7 @@ namespace TechScheme
                 double nGasTot = beta * nUv + nVapH2O + nDry.Sum();
                 double pNew = (nGasTot * 8.314 * TK) / (vG * 100.0);
                 p = 0.5 * p + 0.5 * Math.Max(0.001, Math.Min(300.0, pNew));
+                IsoDiagHook?.Invoke($"[ISO-LOOP] vFull={vFull:R} vW={vW:R} vL={vL:R} vG={vG:R} nUv={nUv:R} beta={beta:R} nVapH2O={nVapH2O:R} nDrySum={nDry.Sum():R} nGasTot={nGasTot:R} pNew={pNew:R} p={p:R}");
                 if (it > 0 && Math.Abs(beta - betaPrev12) < 1e-4 && Math.Abs(p - pPrev12) < 1e-3) break;
             }
 
