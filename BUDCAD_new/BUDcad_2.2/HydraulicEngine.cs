@@ -1629,7 +1629,11 @@ namespace TechScheme
         {
             double vTot = Math.Max(0.0, o.Volume);
             double vLiq = Math.Max(0.0, Math.Min(1.0, o.LiquidLevel)) * vTot;
-            double vGas = Math.Max(0.01 * vTot, vTot - vLiq);
+            // v58.9.143: пол подушки снят. Прежние 0.01·V держали виртуальный газ
+            // в залитом сосуде: ёмкость выходила в 632 раза выше жидкостной,
+            // сосуд не становился жёстким и приток не тормозился.
+            // Численная защита не нужна: pGas ниже уже с полом 0.05.
+            double vGas = Math.Max(0.0, vTot - vLiq);
             double pGas = Math.Max(0.05, o.GasPressure);
             return vGas / Math.Max(0.05, pGas) + vLiq * LiquidComplianceM3PerBarPerM3;
         }
