@@ -102,6 +102,9 @@ namespace TechScheme.Tests
                 double mNow = CellMassKg(sep);
                 double feedTick = qIn * 1.0;
                 double boundTick = (feedTick + qWeirTick) * 1100.0 + 1e-3;
+                System.IO.File.WriteAllText(
+                    System.IO.Path.Combine(System.AppContext.BaseDirectory, "R38_E15_diag.txt"),
+                    sbDiag.ToString());
                 if (!double.IsNaN(mPrev) && t > 1)
                     Assert.True(Math.Abs(mNow - mPrev) <= boundTick,
                         $"тик {t}: масса ячейки изменилась больше, чем приток+перелив: |Δm| = {Math.Abs(mNow - mPrev):0.####} кг > {boundTick:0.####} (Qin={qIn:0.####}, Qw={qWeirTick:0.####})");

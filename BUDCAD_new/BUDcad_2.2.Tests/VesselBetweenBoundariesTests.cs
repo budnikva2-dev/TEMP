@@ -126,6 +126,15 @@ namespace TechScheme.Tests
             // АССЕРТ 2: непрерывность в установившемся режиме — |Qвх − Qвых| < 1 % от среднего.
             double aIn = Math.Abs(qIn), aOut = Math.Abs(qOut);
             double avg = (aIn + aOut) / 2.0;
+
+            System.IO.File.WriteAllText(
+                System.IO.Path.Combine(System.AppContext.BaseDirectory,
+                    "VesselBetween_" + (withWaterComposition ? "water" : "zero") + ".txt"),
+                rep + System.Environment.NewLine +
+                "aIn=" + aIn.ToString("R") + " aOut=" + aOut.ToString("R") +
+                " avg=" + avg.ToString("R") +
+                " assert1=" + (pRec - 0.05 <= pTank && pTank <= pSrc + 0.05) +
+                " assert2=" + (avg > 0.0 && Math.Abs(aIn - aOut) < 0.01 * avg));
             Assert.True(avg > 0.0 && Math.Abs(aIn - aOut) < 0.01 * avg, rep);
         }
 
