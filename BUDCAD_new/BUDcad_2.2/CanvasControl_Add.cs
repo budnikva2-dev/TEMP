@@ -1047,7 +1047,9 @@ namespace TechScheme
                             double qAbs75 = Math.Abs(edge.Q);
                             if (DisplaySettings.FlowUnit == "нм³/ч")
                             {
-                                double pAbs75 = (pIn == null || double.IsNaN(pIn.Pressure) ? 0.0 : pIn.Pressure) + 1.01325;
+                                // v58.9.146: узел АБСОЛЮТНЫЙ (BuildNetwork:2088 без +атм).
+                                // Прежние +1.01325 завышали нм³/ч. Нет узла — 1 атм как н.у.
+                                double pAbs75 = (pIn == null || double.IsNaN(pIn.Pressure) ? 1.01325 : pIn.Pressure);
                                 double t75 = double.IsNaN(o.Temperature) ? 20.0 : o.Temperature;
                                 parts.Add($"Q={DisplaySettings.ToNormalM3h(qAbs75, pAbs75, t75):0.##} нм³/ч");
                             }
@@ -1170,7 +1172,7 @@ namespace TechScheme
                         var nUp78 = HydraulicResult?.FindNode(q78 >= 0 ? hyd.NodeAKey : hyd.NodeBKey);
                         double p78 = (nUp78 == null || double.IsNaN(nUp78.Pressure)) ? 0.0 : nUp78.Pressure;
                         double t78 = double.IsNaN(hyd.TIn) ? 20.0 : hyd.TIn;
-                        parts.Add($"Q={DisplaySettings.ToNormalM3h(q78, p78 + 1.01325, t78):0.##;-0.##} нм³/ч · {hyd.Mode}");
+                        parts.Add($"Q={DisplaySettings.ToNormalM3h(q78, p78 > 0 ? p78 : 1.01325, t78):0.##;-0.##} нм³/ч · {hyd.Mode}"); // v58.9.146: узел абсолютный
                     }
                     else if (DisplaySettings.FlowUnit == "м³/с") parts.Add($"Q={q78:0.####;-0.####} м³/с · {hyd.Mode}");
                     else if (DisplaySettings.FlowUnit == "л/с") parts.Add($"Q={q78 * 1000.0:0.##;-0.##} л/с · {hyd.Mode}");
