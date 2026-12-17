@@ -42,6 +42,9 @@ namespace TechScheme
     public class NetworkEdgeSpec
     {
         public int IndexA, IndexB; public double R; public double Diameter; public double Za, Zb;
+        /// <summary>Единый узел ёмкости: номер штуцера на концах ребра (0 — не ёмкостный конец).
+        /// Для производного давления конца P_pad + столб и фазового отбора. Каркас слияния.</summary>
+        public int NozzleIdA, NozzleIdB;
         public int ConnId; public string ConnName = ""; public double InitialQ = double.NaN;
         public bool IsPipe; public double PipeLength; public double ZetaEq; public bool FrictionGiven; public double FrictionFactor; // v53 (B4): лямбда трубы — для обновления R между пересборками
         /// <summary>v55.17 (реестр п.98): ζ АРМАТУРЫ при сборке (меняется с ActualOpen) и
@@ -247,6 +250,7 @@ namespace TechScheme
         public bool IsPump;
         public bool IsClosed;
         public int IndexA = -1, IndexB = -1;
+        public int NozzleIdA, NozzleIdB; // единый узел ёмкости: номер штуцера конца (0 — не ёмкостный)
         public double Za, Zb;        // R39-2 (Р-10): отметки концов ребра — для книги прайма
         public double PsatPa;        // R39-2 (Р-10): Psat среды трубы — для диагностики/книги
         public double WeirQPotDiag; public bool UnprimedDiag; // TEMP-DIAG R39-2 (сносится при чистке R40)
@@ -2303,7 +2307,7 @@ namespace TechScheme
                 // сопротивление (сложная форма внутреннего пространства); шаровый — почти не даёт.
                 double zetaOk = c.IsCheckValve ? CheckValveZeta(c.CheckValveType) : 0.0;
                 double zetaTotal = zetaArm + zetaElbows + zetaOk + c.AdditionalResistance + (settings.UseLocalResistance ? zetaObj : 0);
-                var edge = new NetworkEdgeSpec { ConnId = c.Id, ConnName = c.Name, IndexA = keyIndex[fromKey], IndexB = keyIndex[toKey], Diameter = c.Diameter > 0 ? c.Diameter : 0.1, Za = fPos.Item3, Zb = tPos.Item3 };
+                var edge = new NetworkEdgeSpec { ConnId = c.Id, ConnName = c.Name, IndexA = keyIndex[fromKey], IndexB = keyIndex[toKey], Diameter = c.Diameter > 0 ? c.Diameter : 0.1, Za = fPos.Item3, Zb = tPos.Item3, NozzleIdA = fromNozzle.Id, NozzleIdB = toNozzle.Id };
                 double rho = PhysicalConstants.DefaultDensityKgM3; var moleFrom = TemperaturePropagator.MoleFromComposition(from);
                 // v53 (B1, аудит): плотность среды в ТРУБЕ — по ФАЗЕ ШТЮЦЕРА (высота относительно
                 // уровня в источнике/приёмнике), а не по факту наличия жидкого состава.
@@ -2801,6 +2805,7 @@ namespace TechScheme
                     // иначе рассинхрон маскирует петлю ρ(P)→R→Q.
                     R = dyn.R[i65], Diameter = e.Diameter, IsCheckValve = e.IsCheckValve, CheckValveType = e.CheckValveType, CheckValveReversed = e.CheckValveReversed, OwnerObjId = e.OwnerObjId, IsPump = e.IsPump, PumpRunningFlag = e.PumpMaxDpPa > 0, IsClosed = dyn.IsClosed[i65], PipeVolume = e.PipeVolume, Density = (dyn != null && dyn.Density != null && dyn.Density[i65] > 0) ? dyn.Density[i65] : e.Density, Za = e.Za, Zb = e.Zb, PsatPa = e.PsatPa, WeirQPotDiag = (dyn.WeirQPot != null && i65 < dyn.WeirQPot.Length) ? dyn.WeirQPot[i65] : 0.0, UnprimedDiag = (dyn.Unprimed != null && i65 < dyn.Unprimed.Length) ? dyn.Unprimed[i65] : false }; // w50: ρ ребра — единая с R/head; R39-2: Za/Zb/PsatPa для книги прайма
                 he.IndexA = e.IndexA; he.IndexB = e.IndexB;
+                he.NozzleIdA = e.NozzleIdA; he.NozzleIdB = e.NozzleIdB;
                 if (dyn.WeirSign != null && i65 < dyn.WeirSign.Length) he.WeirSign = dyn.WeirSign[i65]; // R38 (В.3)
                 if (he.R <= 1e-12) { he.R = 1e-9; res.Warnings.Add($"Связь «{he.ConnName}»: нулевое R -> 1e-9"); }
                 res.Edges.Add(he);
