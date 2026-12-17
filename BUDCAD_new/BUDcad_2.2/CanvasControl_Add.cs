@@ -971,18 +971,21 @@ namespace TechScheme
                 // ΔP стороны — только при обоих валидных узлах (hIn/hOut, cIn/cOut), иначе «—».
                 if (DisplaySettings.AppPressure)
                 {
-                    bool hInV = hIn != null && !double.IsNaN(hIn.Pressure);
-                    bool hOutV = hOut != null && !double.IsNaN(hOut.Pressure);
-                    bool cInV = cIn != null && !double.IsNaN(cIn.Pressure);
-                    bool cOutV = cOut != null && !double.IsNaN(cOut.Pressure);
+                    // v58.9.148: подстановочное давление — не достоверное, в среднем не участвует.
+                    bool hInV = hIn != null && !double.IsNaN(hIn.Pressure) && !hIn.PressureFallback;
+                    bool hOutV = hOut != null && !double.IsNaN(hOut.Pressure) && !hOut.PressureFallback;
+                    bool cInV = cIn != null && !double.IsNaN(cIn.Pressure) && !cIn.PressureFallback;
+                    bool cOutV = cOut != null && !double.IsNaN(cOut.Pressure) && !cOut.PressureFallback;
                     int nH = (hInV ? 1 : 0) + (hOutV ? 1 : 0);
                     int nC = (cInV ? 1 : 0) + (cOutV ? 1 : 0);
                     double pH = nH > 0 ? ((hInV ? hIn.Pressure : 0.0) + (hOutV ? hOut.Pressure : 0.0)) / nH : double.NaN;
                     double pC = nC > 0 ? ((cInV ? cIn.Pressure : 0.0) + (cOutV ? cOut.Pressure : 0.0)) / nC : double.NaN;
                     // ПРАВКА 90 (П6а, решение владельца): сторона под изоляцией помечается «защемлено» —
                     // её давление держится накопителем HxTrappedP, а не решателем.
-                    bool hTrap90 = (hInV && hIn.Isolated) || (hOutV && hOut.Isolated);
-                    bool cTrap90 = (cInV && cIn.Isolated) || (cOutV && cOut.Isolated);
+                    // v58.9.148: отсечённость — факт топологии, не зависит от того,
+                    // известно ли давление. Иначе при подстановке метка пропадала бы.
+                    bool hTrap90 = (hIn != null && hIn.Isolated) || (hOut != null && hOut.Isolated);
+                    bool cTrap90 = (cIn != null && cIn.Isolated) || (cOut != null && cOut.Isolated);
                     parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар");
                     parts.Add($"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
                 }

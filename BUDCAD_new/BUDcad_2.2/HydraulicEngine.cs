@@ -204,6 +204,11 @@ namespace TechScheme
         public string Key; public int ObjId; public int NozzleId; public NozzleRole Role;
         public bool IsBoundary; public double BoundaryP;
         public double Pressure = double.NaN; public double Temperature = double.NaN; public double Imbalance; public bool Isolated;
+        /// <summary>v58.9.148: давление ПОДСТАВЛЕНО константой, а не рассчитано
+        /// (изоляция без накопителя, сан-чек NaN). В расчёте значение участвует
+        /// как прежде, но пользователю показывается «—». Узлы создаются заново
+        /// каждый тик, поэтому признак самоочищается.</summary>
+        public bool PressureFallback;
         /// <summary>R57-3 (ТЗ-Блок 2.3): ёмкостный сток узла-штюцера C·dP/dt (м³/ч) — заполняется
         /// GgaSolver при живом ёмкостном члене (динамика); 0 — узел без ёмкости/статика.
         /// Используется физической метрикой дисбаланса MaxImbalanceRelPhys.</summary>
@@ -2875,7 +2880,7 @@ namespace TechScheme
                                 double pTrap6a = (hn.Role == NozzleRole.HxColdIn || hn.Role == NozzleRole.HxColdOut) ? tp6a[1] : tp6a[0];
                                 if (!double.IsNaN(pTrap6a)) { hn.Pressure = pTrap6a; trapped6a = true; }
                             }
-                            if (!trapped6a) hn.Pressure = 1.0;
+                            if (!trapped6a) { hn.Pressure = 1.0; hn.PressureFallback = true; } // v58.9.148: подстановка, не расчёт
                         }
                     }
                 }
@@ -2983,7 +2988,7 @@ namespace TechScheme
                     else if (double.IsNaN(nW48.Pressure))
                     {
                         res.Warnings.Add("P=NaN (сан-чек w48): узел#" + niW48);
-                        nW48.Pressure = 1.0;
+                        nW48.Pressure = 1.0; nW48.PressureFallback = true; // v58.9.148: подстановка, не расчёт
                     }
                     // R57-5 (ТЗ-Блок 2, физика/ядро — «дренаж при закрытом верхе»): отрицательное
                     // абсолютное давление физически невозможно (вакуумный карман ограничен нулём).
