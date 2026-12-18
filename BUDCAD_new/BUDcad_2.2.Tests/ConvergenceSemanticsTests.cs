@@ -90,6 +90,12 @@ namespace TechScheme.Tests
             var a = Kt("Вход-ТК", 2.0);
             a.Composition[iM] = 1.0; // R31 (В.5): в эталонах состав источника всегда явный
             var tank = new SceneObject { Kind = ObjectKind.Tank, Name = "Е1", X = 300, Y = 0, HeightOverride = 4.0f, VesselDiameter = 1.5, LiquidLevel = 0.3, Temperature = 20.0 };
+            // v2.3-п2 (обоснование сцены, §4.1): у ёмкости был неявный GasPressure=1.0 бар.
+            // Для метанола при 20 °C Psat≈0.13 бар, поэтому 1.0 бар — ИНЕРТНАЯ подушка;
+            // закон §4.3 не даёт источнику 2.0 бар наполнять жидкость (сцена перестала быть
+            // «наполнением» и уходила в равновесие). Задаём давление ниже насыщения —
+            // паровая подушка без инерта, сцена снова проверяет наполнение/SE=false.
+            tank.GasPressure = 0.05;
             tank.LiquidComposition[iM] = 1.0;
             tank.Nozzles.Add(Nz("in", 0.9));
             var c1 = new SceneConnection { Name = "КТ→Емк", FromId = a.Id, ToId = tank.Id, FromPort = "main", ToPort = "in", Diameter = 0.1, Length = 5.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
@@ -144,5 +150,4 @@ namespace TechScheme.Tests
         }
     }
 }
-
 

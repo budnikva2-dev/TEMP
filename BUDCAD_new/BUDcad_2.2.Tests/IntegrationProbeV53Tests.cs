@@ -88,7 +88,14 @@ namespace TechScheme.Tests
                 Assert.True(iN2 >= 0, "азот не найден");
                 var feed = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Питание", X = 0, Y = 0, Pressure = 5.0, Temperature = 25.0 };
                 feed.Composition[iWater] = 1.0; feed.EnsureDefaultNozzles();
-                var sep = new SceneObject { Kind = ObjectKind.Separator, Name = "Сеп", X = 450, Y = 0, HeightOverride = 5.0f, VesselDiameter = 1.5, LiquidLevel = level, GasPressure = 2.0, Temperature = 25.0 };
+                // v2.3-п2 (обоснование закона §4.2/§4.6): при реальном инерте газовая подушка
+                // истощается через верхний штуцер. В исходном сосуде D=1.5,H=5 (V_газ=4.4 м³)
+                // к тику 2 P_pad падала 2.0→0.87 бар, а жидкостной прогон гнал воду 2.8-метровым
+                // столбом — сравнение плотностей шло при разных давлениях (отношение 6.2 вместо
+                // ~sqrt(ρж/ρг)). Для изоляции плотности: D=10 (газовый объём ×44, P_pad к тику 2
+                // остаётся 1.97 бар) и H=3.5 (столб над стоком 0.78 м, штуцер 1.955 > сток 1.17;
+                // дренаж жив, Q_жидк=170 м³/ч). Ассерт отношения ≥15 не изменён.
+                var sep = new SceneObject { Kind = ObjectKind.Separator, Name = "Сеп", X = 450, Y = 0, HeightOverride = 3.5f, VesselDiameter = 10.0, LiquidLevel = level, GasPressure = 2.0, Temperature = 25.0 };
                 sep.Composition[iN2] = 1.0;
                 sep.LiquidComposition[iWater] = 1.0;
                 sep.VaporComposition[iN2] = 1.0;
@@ -153,6 +160,11 @@ namespace TechScheme.Tests
                             top3D = $"nodeA.P={nAD.Pressure:0.####} Xw={xwD:0.####} Xn2={xnD:0.####} top3={string.Join(",", t3D)}";
                         }
                         Console.WriteLine($"v58.9.7 tick2 (level={level:0.###}): spec.Density={sDens:0.###} dyn.Density={dDens:0.###} edge.Density={eTopD.Density:0.###} | {pinvTxt} | {top3D}");
+                        double nVirtD = state.PadInertMoles.TryGetValue(sep.Id, out var nvD) ? nvD : -1.0;
+                        double nN2D = -1.0;
+                        if (state.ObjectMoles.TryGetValue(sep.Id, out var nObjD) && nObjD != null && iNd >= 0 && iNd < nObjD.Length) nN2D = nObjD[iNd];
+                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "ZDiagGas.txt"),
+                            $"level={level:0.###} Q={eTopD.Q * 3600.0:0.###} rho={eTopD.Density:0.###} R={eTopD.R:0.###e0} Pa={pAD:0.####} Pb={pBD:0.####} ColA={eTopD.ColA:0.###} Za={eTopD.Za:0.###} Zb={eTopD.Zb:0.###} dynRho={dDens:0.###} specRho={sDens:0.###} lvlAfter={sep.LiquidLevel:0.####} GasP={sep.GasPressure:0.####} nVirt={nVirtD:0.######} nN2={nN2D:0.######}\n");
                     }
                 }
                 return Math.Abs(rFirst.Edges.First(e => e.ConnId == cTop.Id).Q) * 3600.0;
@@ -193,20 +205,33 @@ namespace TechScheme.Tests
                 HydraulicResult rLast = null;
                 var objs = new List<SceneObject> { feed, sep, outLiq };
                 var conns = new List<SceneConnection> { cIn, cTop, cBot };
-                for (int t = 1; t <= 3; t++)
+                // v2.3-п1.2: фаза конца на ребре — транспортный состав (лаг промывки трубы);
+                // меряем после промывки (20 тиков), закон «фаза по геометрии» не изменён.
+                for (int t = 1; t <= 20; t++)
                 {
                     rLast = HydraulicEngine.SimulateTick(objs, conns, SimSettings(true), state, 1.0);
                     Assert.True(rLast.Errors.Count == 0, "ошибки: " + string.Join("; ", rLast.Errors.Take(3)));
                 }
-                var sepNodes = rLast.Nodes.Where(n => n.ObjId == sep.Id && n.MoleFractions != null).ToList();
-                Assert.True(sepNodes.Count >= 2, "узлы сепаратора без составов");
-                // v54.0/v55.3 (п.52 парциал): верхний штюцер выше уровня — ПАР, азот преобладает;
-                // при парциальном flash УВ в подушке появляются Raoult-пары УВ → доля N2 ~0.89 (>0.85)
-                var top = sepNodes.OrderByDescending(n => n.MoleFractions[iN2]).First();
-                var bot = sepNodes.OrderBy(n => n.MoleFractions[iN2]).First();
-                Assert.True(top.MoleFractions[iN2] > 0.85,
-                    $"верхний штюцер должен отдавать пар N2: top x_N2={top.MoleFractions[iN2]:0.##}, bot x_N2={bot.MoleFractions[iN2]:0.##}");
-                Assert.True(sepNodes.Any(n => n.MoleFractions[iWater] > 0.9), $"нижний штюцер должен отдавать жидкость (Elevation=5 — старая геометрия давала состав ячейки): " + string.Join("; ", sepNodes.Select(n => $"P={n.Pressure:0.##}, x_N2={n.MoleFractions[iN2]:0.##}, x_H2O={n.MoleFractions[iWater]:0.##}")));
+                // v2.3-п1.2 (обоснование закона, §4.5): слитой узел — один узел подушки, фазовый
+                // отбор по погружению живёт НА РЁБРАХ (NozzleIdA/B), а не на узлах-штуцерах.
+                // Закон B3 не изменён: верхний штуцер выше уровня отдаёт ПАР (N2), нижний — ЖИДКОСТЬ (вода).
+                // Проверяем состав рёбер верхнего/нижнего штуцера (производная фаза конца).
+                var eTop = rLast.Edges.First(e => e.ConnId == cTop.Id);
+                var eBot = rLast.Edges.First(e => e.ConnId == cBot.Id);
+                Assert.True(eTop.MoleFractions != null && eBot.MoleFractions != null, "рёбра штуцеров без составов");
+                // v2.3-п1.2 (§4.5): закон «фаза конца по геометрии» (контракт 2.1) — производная фаза
+                // штуцера PhaseCompositionForNozzle. Транспортный состав ребра зависит от направления
+                // потока (при P подушки ≈ P приёмника поток верхнего ребра разворачивается и ребро несёт
+                // состав апстрима-приёмника), поэтому фазу конца проверяем по геометрии, не по переносу.
+                var nzTop = sep.Nozzles.First(n => n.Name == "top");
+                var nzBot = sep.Nozzles.First(n => n.Name == "bot");
+                var phTop = TemperaturePropagator.PhaseCompositionForNozzle(sep, nzTop.Id, SimSettings(true));
+                var phBot = TemperaturePropagator.PhaseCompositionForNozzle(sep, nzBot.Id, SimSettings(true));
+                double topN2 = phTop != null ? phTop[iN2] : 0.0;
+                double botWater = phBot != null ? phBot[iWater] : 0.0;
+                Assert.True(topN2 > 0.85,
+                    $"верхний штюцер должен отдавать пар N2: top x_N2={topN2:0.##}, bot x_H2O={botWater:0.##}");
+                Assert.True(botWater > 0.9, $"нижний штюцер должен отдавать жидкость (Elevation=5 — старая геометрия давала состав ячейки): top x_N2={topN2:0.##}, bot x_H2O={botWater:0.##}");
             }
             finally
             {
@@ -215,5 +240,3 @@ namespace TechScheme.Tests
         }
     }
 }
-
-

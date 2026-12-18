@@ -92,13 +92,18 @@ namespace TechScheme.Tests
             Assert.True(state.ObjectMoles.TryGetValue(tank.Id, out var N), "инвентарь ёмкости не создан");
             // Фазные составы по Raoult: верхний штюцер — пар N2 (строгий якорь, возвращён из v53.1)
             var r5 = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
-            var sepNodes = r5.Nodes.Where(n => n.ObjId == tank.Id && n.MoleFractions != null).ToList();
-            Assert.True(sepNodes.Count >= 2, "узлы ёмкости без составов");
-            var top = sepNodes.OrderByDescending(n => n.MoleFractions[iN2]).First();
-            var bot = sepNodes.OrderBy(n => n.MoleFractions[iN2]).First();
-            Assert.True(top.MoleFractions[iN2] > 0.9, $"верхний штюцер — пар N2: x_N2={top.MoleFractions[iN2]:0.##}");
-            Assert.True(top.MoleFractions[iW] < 0.1, $"вода в паре ≈ Psat/P ≈ 3.8%: y_H2O={top.MoleFractions[iW]:0.##}");
-            Assert.True(bot.MoleFractions[iW] > 0.9, $"нижний штюцер — жидкость: x_H2O={bot.MoleFractions[iW]:0.##}");
+            // v2.3-п1.2 (§5): слитой узел — фазовый состав по геометрии штуцера через производную
+            // фазу конца PhaseCompositionForNozzle (узлов-штуцеров больше нет). закон тот же:
+            // верхний штуцер (выше уровня) — пар N2, нижний (погружён) — жидкость вода.
+            var phasesByNoz = tank.Nozzles
+                .Select(nz => TemperaturePropagator.PhaseCompositionForNozzle(tank, nz.Id, SimSettings()))
+                .Where(x => x != null && x.Sum() > 1e-9).ToList();
+            Assert.True(phasesByNoz.Count >= 2, "меньше двух фазных составов по геометрии штуцеров");
+            var top = phasesByNoz.OrderByDescending(x => x[iN2]).First();
+            var bot = phasesByNoz.OrderBy(x => x[iN2]).First();
+            Assert.True(top[iN2] > 0.9, $"верхний штюцер — пар N2: x_N2={top[iN2]:0.##}");
+            Assert.True(top[iW] < 0.1, $"вода в паре ≈ Psat/P ≈ 3.8%: y_H2O={top[iW]:0.##}");
+            Assert.True(bot[iW] > 0.9, $"нижний штюцер — жидкость: x_H2O={bot[iW]:0.##}");
             // P подушки = N_G·R·T/(V_G·100): сверка с obj.GasPressure (PVT, а не изотерма)
             double vL = tank.LiquidLevel * tank.Volume;
             double vG = Math.Max(0.01 * tank.Volume, tank.Volume - vL);

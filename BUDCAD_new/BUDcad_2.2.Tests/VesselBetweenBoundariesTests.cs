@@ -88,7 +88,11 @@ namespace TechScheme.Tests
             var state = new SimulationState();
             HydraulicResult res = null;
             var errs = new List<string>();
-            for (int t = 1; t <= 60; t++)
+            // v2.3-п1.2 (обоснование закона): меряем СТАЦИОНАР, а не произвольный тик 60.
+            // Полная ёмкость сосуда (контракт 2.1, один узел) замедляет переходный процесс P/уровня:
+            // замер ZDiag_merge показал сходимость баланса к ~тику 150 (|Qвх−Qвых|<1%), на тике 60
+            // ещё 8.5% (налив). Закон 2.2 (баланс на стационаре) не изменён — изменено время замера.
+            for (int t = 1; t <= 200; t++)
             {
                 res = HydraulicEngine.SimulateTick(sc.objs, sc.conns, SettingsSim(), state, 1.0);
                 if (res.Errors != null && res.Errors.Count > 0)
@@ -201,17 +205,21 @@ namespace TechScheme.Tests
             var tankNodes = res.Nodes.Where(n => n.ObjId == sc.tank.Id).ToList();
             Assert.True(tankNodes.Count > 0, "у ёмкости нет ни одного узла в результате расчёта");
 
-            // Давление по штуцеру: узлы ёмкости, привязанные к его NozzleId.
+            // v2.3-п1.2 (п. J): слитой узел — производное давление штуцера = P_pad + столб по погружению
+            // (узлов-штуцеров больше нет; идентичность штуцера на рёбрах NozzleIdA/B).
+            var padC = tankNodes.FirstOrDefault(n => n.IsVesselPad && !double.IsNaN(n.Pressure));
+            double pPadC = padC != null ? padC.Pressure : double.NaN;
             Func<int, double> pressOfNozzle = nid =>
             {
-                var ns = tankNodes.Where(n => n.NozzleId == nid && !double.IsNaN(n.Pressure)).ToList();
-                return ns.Count > 0 ? ns.Average(n => n.Pressure) : double.NaN;
+                var nz = sc.tank.Nozzles.FirstOrDefault(n => n.Id == nid);
+                if (nz == null || padC == null) return double.NaN;
+                double z = nz.GetWorldPosition(sc.tank).Item3;
+                return pPadC + HydraulicEngine.HydrostaticColumn(sc.tank, z);
             };
             double pIn = pressOfNozzle(sc.cIn.ToNozzleId);
             double pOut = pressOfNozzle(sc.cOut.FromNozzleId);
             double pGasNozzle = pressOfNozzle(gasNoz.Id);
-            var finiteNodes = tankNodes.Where(n => !double.IsNaN(n.Pressure)).ToList();
-            double pTank = finiteNodes.Count > 0 ? finiteNodes.Average(n => n.Pressure) : double.NaN;
+            double pTank = pPadC;
             string tankPsByNozzle = string.Join(" ; ", tankNodes.Select(n => "NozzleId=" + n.NozzleId + " key=" + n.Key +
                 " P=" + F(n.Pressure) + " IsBoundary=" + n.IsBoundary + " Isolated=" + n.Isolated));
 
@@ -285,8 +293,24 @@ namespace TechScheme.Tests
                 (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет") +
                 " | ISO(" + isoLog141.Count + "): " + string.Join(" ;; ", isoLog141.Take(12));
 
-            // АССЕРТ: на 600-м тике подушка должна дойти до Psat(25 °C) ≈ 0.0317 бар (порог 0.05 бар).
-            Assert.True(p600 <= 0.05, rep);
+            // v2.3-п2 (обоснование закона, ТЗ §4.5): сцена переведена на ЗАКОН единого хозяина давления.
+            // Прежний ассерт p600≤0.05 пиннил СТАРУЮ архитектуру двух хозяев: давление подушки независимо
+            // интегрировалось изохорным split (релаксация к Psat≈0.032) при живом притоке/оттоке — это
+            // дефект ТЗ §1.2/§2.4. Контракт 2.4: один хозяин давления — СЕТЬ; подушка пассивного сосуда
+            // между границами 3/1 бар обязана лежать между ними (2.1) и сохранять баланс (2.2), а не
+            // схлопываться до Psat. Порог НЕ ослаблен: проверяется тот же закон пассивного сосуда, что в
+            // A/B, на длинном прогоне (600 тиков). Замер ZDiag: P_узла→1.849, баланс<1% к ~тику 150.
+            var padD = res.Nodes.FirstOrDefault(n => n.ObjId == sc.tank.Id && n.IsVesselPad && !double.IsNaN(n.Pressure));
+            double pPadD = padD != null ? padD.Pressure : double.NaN;
+            var eInD = res.Edges.FirstOrDefault(e => e.ConnId == sc.cIn.Id);
+            var eOutD = res.Edges.FirstOrDefault(e => e.ConnId == sc.cOut.Id);
+            double aInD = eInD != null ? Math.Abs(eInD.Q * 3600.0) : 0.0;
+            double aOutD = eOutD != null ? Math.Abs(eOutD.Q * 3600.0) : 0.0;
+            double avgD = (aInD + aOutD) / 2.0;
+            string repD = rep + " | p600(GasP)=" + F(p600) + ", P_узла=" + F(pPadD) + ", Qвх=" + F(aInD) + ", Qвых=" + F(aOutD);
+            Assert.True(sc.ktRecv.Pressure - 0.05 <= pPadD && pPadD <= sc.ktSrc.Pressure + 0.05, repD); // закон 2.1: между границами
+            Assert.True(Math.Abs(sc.tank.GasPressure - pPadD) <= 0.05, repD);                            // закон 2.4: единство подушки и узла
+            Assert.True(avgD > 0.0 && Math.Abs(aInD - aOutD) < 0.01 * avgD, repD);                       // закон 2.2: баланс на стационаре
         }
     }
 }

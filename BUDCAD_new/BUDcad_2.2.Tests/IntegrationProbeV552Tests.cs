@@ -88,15 +88,19 @@ namespace TechScheme.Tests
             var state = new SimulationState();
             HydraulicResult r = null;
             for (int t = 1; t <= 5; t++) { r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0); Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3))); }
-            var top = r.Nodes.First(n => n.ObjId == tank.Id && n.NozzleId == tank.Nozzles.First(x => x.Name == "top").Id);
-            double yC3 = top.MoleFractions[iC3], yC4 = top.MoleFractions[iC4];
+            // v2.3-п1.2 (§5): закон Дальтона/Raoult фазы конца — на слитом узле через производную
+            // фазу штуцера по геометрии (узлов-штуцеров больше нет). Верхний штюцер выше уровня — пар.
+            var nzTopV = tank.Nozzles.First(x => x.Name == "top");
+            var topX = TemperaturePropagator.PhaseCompositionForNozzle(tank, nzTopV.Id, SimSettings());
+            Assert.True(topX != null && topX.Sum() > 1e-9, "фаза верхнего штюцера не получена");
+            double yC3 = topX[iC3], yC4 = topX[iC4];
             double psC3 = ComponentLibrary.Items[iC3].SaturationPressure(25.0, out _, out _);
             double psC4 = ComponentLibrary.Items[iC4].SaturationPressure(25.0, out _, out _);
             double ratio = (0.667 * psC3) / (0.333 * psC4);
             if (yC4 > 1e-6) Assert.InRange(yC3 / yC4, ratio * 0.4, ratio * 2.5);
             else Assert.True(yC3 >= 0, "y_C4=0 (бутан полностью жидкий) — Raoult только для C3");
-            Assert.True(Math.Abs(top.MoleFractions.Sum() - 1.0) < 1e-6, "сумма фазных долей ≠ 1");
-            System.Diagnostics.Trace.WriteLine($"[V552] yC3={yC3:0.####} yC4={yC4:0.####} yN2={top.MoleFractions[iN2]:0.####} PsatC3={psC3:0.##} PsatC4={psC4:0.##} ratio={ratio:0.##}");
+            Assert.True(Math.Abs(topX.Sum() - 1.0) < 1e-6, "сумма фазных долей ≠ 1");
+            System.Diagnostics.Trace.WriteLine($"[V552] yC3={yC3:0.####} yC4={yC4:0.####} yN2={topX[iN2]:0.####} PsatC3={psC3:0.##} PsatC4={psC4:0.##} ratio={ratio:0.##}");
         }
 
         // ---- Эталон ревью п.4: полный ПИД-цикл уровня (PV = уровень ёмкости) ----

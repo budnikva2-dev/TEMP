@@ -596,6 +596,7 @@ namespace TechScheme
             var eb = new int[M];
             var R0 = new double[M];
             var head = new double[M];
+            var colA = new double[M]; var colB = new double[M]; // v2.3-п1.2: столб ёмкостных концов (Па)
             var Q = new double[M];
             var Qprev = new double[M];
             var G = new double[M];
@@ -609,6 +610,7 @@ namespace TechScheme
                 eb[m] = local.ContainsKey(e.IndexB) ? local[e.IndexB] : -1;
                 R0[m] = Math.Max(1e-12, e.R);
                 head[m] = e.Density * settings.Gravity * (e.Zb - e.Za);
+                colA[m] = e.ColA; colB[m] = e.ColB; // v2.3-п1.2: столб концов (0 — не ёмкостный)
                 // Исключаем ФАКТИЧЕСКИ закрытую арматуру (v21-B4): признак — IsClosed из BuildNetwork
                 // (ActualOpen ≤ 0.001). Порог «R > 1e8» зависел от диаметра и рвал приоткрытые клапаны.
                 activeEdge[m] = !e.IsClosed;
@@ -629,8 +631,10 @@ namespace TechScheme
                 if (eb[m] < 0) bFixedP[m] = specNodes[e.IndexB].BoundaryP * 1e5;
             }
 
-            Func<int, double[], double> pa = (m, arr) => ea[m] >= 0 ? arr[ea[m]] : aFixedP[m];
-            Func<int, double[], double> pb = (m, arr) => eb[m] >= 0 ? arr[eb[m]] : bFixedP[m];
+            // v2.3-п1.2: давление конца = подушка + столб ёмкостного конца (ColA/ColB, Па).
+            // Столб — константа тика → производные не меняются; dpNet/EdgeEval/balanceNorm несут его автоматически.
+            Func<int, double[], double> pa = (m, arr) => (ea[m] >= 0 ? arr[ea[m]] : aFixedP[m]) + colA[m];
+            Func<int, double[], double> pb = (m, arr) => (eb[m] >= 0 ? arr[eb[m]] : bFixedP[m]) + colB[m];
 
             // v58.3.3 (К1, Д-Е-5а — задача 6.2): ПОТОЛОК ШАГА |dP/dt| ЁМКОСТИ ЗА ТИК.
             // Обратные потоки вокруг остановленного насоса давали ΔP=R·Q² (~183 бар при

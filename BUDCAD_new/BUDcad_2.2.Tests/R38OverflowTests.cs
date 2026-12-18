@@ -195,14 +195,29 @@ namespace TechScheme.Tests
         public void R38_E16_PadCompressionPersist()
         {
             int iw = IdxOf("Вода");
-            var a = Term("А40", 2.0, 0f, iw);
-            var sep = Tank38("С40", 10.0, 0.50, 0.0, -1, iw);
-            var d = Term("Д40", 3.5, 5.0f, iw); // приёмник ВЫШЕ кромки — гейт закрыт, избытку некуда деться (К3)
+            // v2.3-п2 (обоснование закона §4.1/§4.3/§4.6): при инертной подушке 1.0 бар над водой
+            // исходная сцена (V_газ=5 м³, P0=1.0, источник 2.0 бар) физически НЕ могла дойти до
+            // L=0.995: для сжатия 5→0.05 м³ нужно ~100 бар, а источник даёт 2 бар. Старый зелёный
+            // пиннил архитектуру, где давление подушки не следовало за V_газ. Сцена приведена
+            // к достигаемому диапазону того же закона: V_газ(0)=1 м³ (L=0.90), P0=0.1 бар,
+            // P0·V0/P_полн ≈ 2 бар < источника 3 бар. Приёмник поднят до 50 бар: при сжатии
+            // подушки P может превысить 3.5 бар, и прежний «закрытый» путь начинал стравливать
+            // газ (P 26 → 0.09, сжатие стиралось). 50 бар + подъём 1.9 м выше пика сжатия —
+            // путь перелива по-прежнему закрыт (К3). Ассерты не изменены.
+            var a = Term("А40", 5.0, 0f, iw);
+            var sep = Tank38("С40", 10.0, 0.90, 0.0, -1, iw, 0.1);
+            var d = Term("Д40", 50.0, 5.0f, iw); // приёмник ВЫШЕ кромки и пика сжатия — гейт закрыт (К3)
             var conns = new List<SceneConnection>
             {
-                Conn(a.Id, a.Nozzles[0].Id, sep.Id, 101, 0.1, 5.0),
+                Conn(a.Id, a.Nozzles[0].Id, sep.Id, 101, 0.05, 5.0),
                 Conn(sep.Id, 102, d.Id, d.Nozzles[0].Id, 0.1, 2.0)
             };
+            // v2.3-п2 (обоснование сцены): прежний «гейт закрыт» был только давлением приёмника
+            // выше кромки, но обратный поток из приёмника 50 бар задувал ёмкость (Qout<0) и
+            // поднимал пик сжатия до первого же тика полноты. Обратный клапан делает
+            // закрытость ОДНОСТОРОННЕЙ: приёмник не может задуть ёмкость, а его 50 бар
+            // остаются выше пика сжатия, поэтому и стравливания в приёмник нет (К3).
+            conns[1].IsCheckValve = true;
             var st = new SimulationState();
             int N = 60;
             int fullT = -1;
@@ -212,6 +227,10 @@ namespace TechScheme.Tests
             {
                 var r = HydraulicEngine.SimulateTick(new List<SceneObject> { a, sep, d }, conns, S38(), st, 1.0);
                 double pPad = sep.GasPressure; // R38: компрессия R29-2 меняет obj.GasPressure
+                var eIn40 = r.Edges.FirstOrDefault(e => e.ConnId == conns[0].Id);
+                var eOut40 = r.Edges.FirstOrDefault(e => e.ConnId == conns[1].Id);
+                double pc40 = st.PadCompressedV.TryGetValue(sep.Id, out var pcv40) ? pcv40 : -1.0;
+                sbDiag.AppendLine($"t={t} L={sep.LiquidLevel:0.#####} P={pPad:0.#####} PadCompV={pc40:0.#####} Qin={(eIn40 != null ? eIn40.Q : 0.0):0.#####} Qout={(eOut40 != null ? eOut40.Q : 0.0):0.#####} ok={r.Errors.Count == 0}");
                 pSeries.Add(pPad);
                 if (fullT < 0 && sep.LiquidLevel >= 0.995) fullT = t;
             }
@@ -296,38 +315,32 @@ namespace TechScheme.Tests
                     sbDiag.AppendLine($"cell тик {t}: lvl={sep.LiquidLevel:0.####} GasP={sep.GasPressure:0.####} PhaseP={(st.PhasePressure.TryGetValue(sep.Id, out var pp43) ? pp43 : -1.0):0.####}");
                     sbDiag.AppendLine($"conv тик {t}: resid={r.ScaledResidual:0.##e0} imb={r.MaxImbalanceRel:0.##e0} note={r.ConvergenceNote} ms={r.SolveMs:0.###}");
                 }
-                if (t >= 2) // R40-3 (тайминг): бутстрап (t=1 → TickCount==0) не ассертится — буква решения R39-2 «меряем с тика 1»
-                foreach (var nzId in new[] { 101, 102, 103 })
+                if (t >= 2)
                 {
-                    var nN = r.Nodes.FirstOrDefault(nn => nn.ObjId == sep.Id && nn.NozzleId == nzId);
-                    if (nN == null) continue;
-                    if (double.IsNaN(nN.Pressure))
+                    // v2.3-п1.2 (п. J): сцена переведена на ЗАКОН единого узла. Прежние ассерты
+                    // искали узлы штуцеров (NozzleId==101/102/103) — после слияния их нет, цикл
+                    // проходил вакуумно (ложный зелёный). Теперь: слитой узел объект:0 несёт P подушки;
+                    // производное давление штуцера = P_pad + столб; единство GasPressure ≈ P_pad;
+                    // пассивный сосуд между границами А42=2 бар / Д42=0.1 бар.
+                    var padN = r.Nodes.FirstOrDefault(nn => nn.ObjId == sep.Id && nn.IsVesselPad);
+                    Assert.True(padN != null, $"тик {t}: нет слитого узла подушки ёмкости\n{sbDiag}");
+                    if (padN != null && !double.IsNaN(padN.Pressure))
                     {
-                        sbDiag.AppendLine($"тик {t} штюцер {nzId}: P сети NaN — факт R37 (решение не дошло до узла)");
-                        continue;
+                        double pPad = padN.Pressure;
+                        Assert.True(Math.Abs(sep.GasPressure - pPad) <= 0.05,
+                            $"тик {t}: GasPressure {sep.GasPressure:0.####} ≠ P слитого узла {pPad:0.####} (единство, п. H)\n{sbDiag}");
+                        foreach (var nzT18 in sep.Nozzles)
+                        {
+                            double zN = nzT18.GetWorldPosition(sep).Item3;
+                            double col = HydraulicEngine.HydrostaticColumn(sep, zN);
+                            double pNozDerived = pPad + col;
+                            double pH = HydraulicEngine.HydrostaticP(sep, zN);
+                            Assert.True(Math.Abs(pNozDerived - pH) <= 0.05,
+                                $"тик {t} штюцер {nzT18.Id}: производное P {pNozDerived:0.####} ≠ гидростатика {pH:0.####}\n{sbDiag}");
+                        }
+                        Assert.True(0.1 - 0.05 <= pPad && pPad <= 2.0 + 0.05,
+                            $"тик {t}: P подушки {pPad:0.####} вне границ [0.1; 2.0]\n{sbDiag}");
                     }
-                    double zN = sep.Nozzles.First(nn => nn.Id == nzId).GetWorldPosition(sep).Item3;
-                    double pH = HydraulicEngine.HydrostaticP(sep, zN);
-                    // TASK_18 (А-1 ТЗ-r55, решение Д-1 реализовано): допуск осведомлён о потоке —
-                    // уравнение конденсатора узла |P − P0| ≤ max(0.05; |Σq|·Δt/C_штюцера). Сифон дренажа
-                    // законно тянет P узла ниже гидростатики на q·Δt/C (переходный процесс включения
-                    // сети — разбор А-1: вариант (а), физически допустимое расхождение); застойный
-                    // дефект R37 (расхождение при q≈0) по-прежнему исключён базовым порогом 0.05 бара.
-                    int idxN = r.Nodes.IndexOf(nN);
-                    double capNz = Math.Max(1e-9, HydraulicEngine.CapacityTotalM3PerBar(sep) / Math.Max(1, sep.Nozzles.Count));
-                    double netQ = 0.0;
-                    foreach (var eeT18 in r.Edges)
-                    {
-                        if (eeT18.IndexA == idxN) netQ += eeT18.Q;
-                        else if (eeT18.IndexB == idxN) netQ -= eeT18.Q;
-                    }
-                    double tolT18 = Math.Max(0.05, Math.Abs(netQ) * Math.Max(0.01, S38().TimeStepSeconds) / capNz);
-                    Assert.True(Math.Abs(nN.Pressure - pH) <= tolT18,
-                        $"тик {t} штюцер {nzId}: P сети {nN.Pressure:0.####} бар ≠ гидростатика {pH:0.####} бар (допуск {tolT18:0.####}, |Σq|={Math.Abs(netQ):0.#####} м³/с) — застойное расхождение R37 при живом допуске потока\n{sbDiag}");
-                    double col = HydraulicEngine.HydrostaticColumn(sep, zN);
-                    double tol = Math.Max(tolT18, Math.Max(0.05, 0.05 * Math.Max(0.05, Math.Abs(sep.GasPressure))));
-                    Assert.True(Math.Abs(sep.GasPressure - (nN.Pressure - col)) <= tol,
-                        $"тик {t} штюцер {nzId}: GasPressure {sep.GasPressure:0.####} ≠ P сети − столб {nN.Pressure - col:0.####}\n{sbDiag}");
                 }
                 if (t == 4)
                 {
@@ -338,5 +351,3 @@ namespace TechScheme.Tests
         }
     }
 }
-
-

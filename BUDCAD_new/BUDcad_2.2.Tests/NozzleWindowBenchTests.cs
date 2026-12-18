@@ -152,7 +152,10 @@ namespace TechScheme.Tests
                     double mKg = CellMassKg(tank);
                     masses.Add(mKg);
                     Assert.True(mKg <= 1.05 * 997.0 * tank.Volume,
-                        "S1 " + m.Name + ": масса сверх вместимости m=" + mKg.ToString("0.#", Inv));
+                        "S1 " + m.Name + ": масса сверх вместимости m=" + mKg.ToString("0.#", Inv)
+                        + " t=" + t + " L=" + tank.LiquidLevel.ToString("0.#####", Inv)
+                        + " WL=" + tank.WaterLevel.ToString("0.#####", Inv)
+                        + " P=" + tank.GasPressure.ToString("0.#####", Inv));
                 }
                 double gasAvg = (nTicks > 0) ? sumG / nTicks : 0.0;
                 // v58.9.2: печать факта, цели и staleness (средняя |факт − цель|)

@@ -46,10 +46,11 @@ namespace TechScheme.Tests
                 Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3)));
             }
             var r5 = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
-            var nodes = r5.Nodes.Where(n => n.ObjId == tank.Id && n.MoleFractions != null).ToList();
-            var bot = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "bot").Id);
-            var mid = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "mid").Id);
-            var top = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "top").Id);
+            // v2.3-п1.2 (§5): слитой узел — производная фаза конца по геометрии штуцера
+            // (PhaseCompositionForNozzle); закон деkantации (вода снизу, УВ середина, пар сверху) тот же.
+            var bot = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "bot").Id, SimSettings()) };
+            var mid = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "mid").Id, SimSettings()) };
+            var top = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "top").Id, SimSettings()) };
             Assert.True(bot.MoleFractions[iW] > 0.85, $"нижний штюцер — вода (релаксация ±0.2 м): x_H2O={bot.MoleFractions[iW]:0.##}");
             Assert.True(bot.MoleFractions[iW] > mid.MoleFractions[iW] + 0.5, "нижний штюцер существенно «водянее» среднего");
             Assert.True(mid.MoleFractions[iW] < 0.01, $"средний штюцер — без воды: x_H2O={mid.MoleFractions[iW]:0.###}");

@@ -461,9 +461,11 @@ namespace TechScheme.Tests
             var st = St(); var state = new SimulationState();
             HydraulicResult r = null;
             for (int t = 1; t <= 300; t++) r = HydraulicEngine.SimulateTick(objs, conns, st, state, 1.0);
-            var node = r.Nodes.FirstOrDefault(n => n.ObjId == sep.Id && n.NozzleId == sep.Nozzles[0].Id);
-            Assert.True(node != null, "узел штуцера не найден");
-            double xw = (node.MoleFractions != null && iw < node.MoleFractions.Length) ? node.MoleFractions[iw] : 0.0;
+            // v2.3-п1.2 (§5): слитой узел — состав конца дренажного штюцера через производную фазу
+            // по геометрии (вода-слой снизу доходит до нижнего штюцера). Узла-штуцера больше нет.
+            double[] xNoz66 = TemperaturePropagator.PhaseCompositionForNozzle(sep, sep.Nozzles[0].Id, st);
+            Assert.True(xNoz66 != null && xNoz66.Sum() > 1e-9, "фаза дренажного штюцера не получена");
+            double xw = (iw < xNoz66.Length) ? xNoz66[iw] : 0.0;
             Assert.True(xw > 0.5,
                 $"вода не дошла до штуцера: x_вода={xw:0.####}, WaterLevel={sep.WaterLevel:0.#####}, LiquidLevel={sep.LiquidLevel:0.#####}, объём={sep.Volume:0.###} м3, порог слияния 0.3%={0.003 * sep.Volume:0.####} м3");
         }
