@@ -1,0 +1,29 @@
+тик 0: lvl=0,95 Qin=2,7148 Qout=0,0001 gate=0 weirQ=0 Wbv=0 m=9970,7 Ppad=3,7135
+  R39node тик 0: 429:n338 P=5 iso=False
+  R39node тик 0: 430:0 P=3,713472 iso=False
+  R39node тик 0: 431:n342 P=0,1 iso=False
+  R39edge тик 0: conn=252 Q=2,71475928 rho=997 WeirGate=0 WeirQ=0 WeirSign=0
+  R39edge тик 0: conn=253 Q=0,0000666 rho=997 WeirGate=0 WeirQ=0 WeirSign=0
+  R39cell тик 0: GasP=3,7135 lvl=0,95
+тик 1: lvl=1 Qin=0,1297 Qout=0,0001 gate=0 weirQ=0 Wbv=0 m=10099,9 Ppad=4,6721
+  R39node тик 1: 429:n338 P=5 iso=False
+  R39node тик 1: 430:0 P=4,67207 iso=False
+  R39node тик 1: 431:n342 P=0,1 iso=False
+  R39edge тик 1: conn=252 Q=0,12966861 rho=997 WeirGate=0 WeirQ=0 WeirSign=0
+  R39edge тик 1: conn=253 Q=0,00014286 rho=5,1428 WeirGate=0 WeirQ=0 WeirSign=0
+  R39cell тик 1: GasP=4,6721 lvl=1
+тик 2: lvl=1 Qin=0,1908 Qout=0,1908 gate=1 weirQ=0,1908 Wbv=0,19077088 m=10099,8 Ppad=4,6557
+  R39node тик 2: 429:n338 P=5 iso=False
+  R39node тик 2: 430:0 P=4,655702 iso=False
+  R39node тик 2: 431:n342 P=0,1 iso=False
+  R39edge тик 2: conn=252 Q=0,19083317 rho=997 WeirGate=0 WeirQ=0 WeirSign=0
+  R39edge тик 2: conn=253 Q=0,19084426 rho=996,9328 WeirGate=1 WeirQ=0,19077088 WeirSign=1
+  R39cell тик 2: GasP=4,6557 lvl=1
+тик 3: lvl=1 Qin=0,2978 Qout=0,2978 gate=1 weirQ=0,2977 Wbv=0,29769659 m=10099,7 Ppad=46,4295
+тик 4: lvl=1 Qin=0,2768 Qout=0,2976 gate=1 weirQ=0,2976 Wbv=0,29757311 m=10078,8 Ppad=200
+тик 5: lvl=1 Qin=0,2294 Qout=0,2794 gate=1 weirQ=0,2794 Wbv=0,27937216 m=10029 Ppad=200
+тик 6: lvl=1 Qin=0,1875 Qout=0,2375 gate=1 weirQ=0,2374 Wbv=0,23740122 m=9979,1 Ppad=200
+тик 7: lvl=0,9959 Qin=0,1478 Qout=0,1978 gate=1 weirQ=0,1978 Wbv=0,19777209 m=9929,3 Ppad=26,2946
+тик 8: lvl=0,9915 Qin=0,1089 Qout=0,1533 gate=1 weirQ=0,1532 Wbv=0,15318018 m=9885,1 Ppad=11,4573
+тик 9: lvl=0,9861 Qin=0,0618 Qout=0,1157 gate=1 weirQ=0,1156 Wbv=0,1156146 m=9831,6 Ppad=9,599
+тик 10: lvl=0,9789 Qin=0,0014 Qout=0,0752 gate=1 weirQ=0,0751 Wbv=0,07513937 m=9759,3 Ppad=9,2279

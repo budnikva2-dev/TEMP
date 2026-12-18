@@ -1,0 +1,433 @@
+# ТЗ: внешний API и подключаемые LLM-провайдеры для BUDcad
+
+**Адаптация универсального ТЗ под предметную область BUDcad 2.3.** Структура сохранена, доменные понятия (KB, chat, intent, learning) заменены на сущности BUDcad: сценарии, тесты, калибровки, артефакты, диагностические хуки. Инфраструктурные разделы (архитектура транспорта, безопасность, LLM-провайдеры) — без изменений.
+
+---
+
+## 0. Контекст BUDcad (для программиста)
+
+**Приложение:** десктопный гидравлический/PVT-симулятор техсхем, WinForms, .NET 8, C#. Каталог: `D:\Работа\И --- И ---\Репозитории GITHUB\CRM1\TEMP\BUDCAD_new`. Исходники — `BUDcad_2.2\`, тесты — `BUDcad_2.2.Tests\`. Корень git выше, pathspec с префиксом `BUDCAD_new/`. Текущее: HEAD `7672478`, `v58.9.148`, база тестов **659 / 654 / 4 / 1** (total / green / red / skipped).
+
+**Доменные сущности, которые API должен уметь читать и (под write-режимом) менять:**
+
+| Сущность | Где живёт | Что важно |
+|---|---|---|
+| Объекты схемы | `SceneObject` / `HydraulicResult.Nodes` | vessel, pipe, pump, compressor, ejector, HX/HEN, furnace |
+| Узлы сети | `HydraulicNode` (`Pressure`, `Temperature`, `Imbalance`, `Isolated`, `PressureFallback`, `CapacityM3PerBar`, `IsBoundary`) | один узел на штуцер у ёмкости — **это будет меняться** (единый узел, см. досье) |
+| Рёбра | `NetworkEdgeSpec` (`OwnerObjId`, …) | **нет поля `NozzleId`** — добавляется в этапе 1 по ёмкости |
+| Штуцера | `Nozzle` + `HydrostaticP` / `HydrostaticColumn` | гидростатика уже есть, фаза геометрическая (`PhaseCompositionForNozzle`) |
+| Подушка | `state.PadVaporMoles`, `state.PadWaterVaporMoles`, `state.PadCompressedV`, `GasPressure` | molы пара, molы воды, сжатый объём |
+| Уровень | `LiquidLevel`, `WaterLevel`, `HcLevel` (доли [0..1]) | два уровня — вода и УВ-жидкость |
+| Тесты | xUnit, `BUDcad_2.2.Tests\` | 659 шт., 4 базовых красных (см. досье) |
+| Сценарии | тесты вида `VesselBetween_*`, `R38_*`, `W13_*`, `R34_*`, `S1_*`, `D97b_*`, `Э14_Сцена_Димы`, `WaterPad_*` | **intent** в терминах ТЗ = код сценария/теста |
+| Калибровки | программа D1–D5 | готовится к выдаче |
+| Артефакты | `bin\Release\net8.0-windows\*.txt` (`B1_closure.txt`, `D97b_balance.txt`, `IsochoricSplit_24combos.txt`, `IsoDiag_vessel.txt`, …) | тесты пишут сюда длинные замеры |
+| Диагностика | `IsoDiagHook` (`Action<string>`), `Logger`, `clipped`-счётчики | хук подписывается тестом, в продакшене null |
+| Настройки | `DisplaySettings` (`PressureUnit`, `PressureIn`), `AppVersionStamp` | `PressureIn` — только шкала, базис не конвертирует |
+| Базовые красные | `VesselBetween_ZeroComposition_*`, `VesselBetween_WaterComposition_*`, `WaterPad_InputGridScan_*` (намеренно), `R38_E15_OverflowBalance` | не лечить через API — это эталоны, не баги |
+
+**Существенное ограничение:** правки движка идут по регламенту досье (раздел 1.2, фазы Ask/Edit/Build, стоп-условия). API не должен давать агенту возможность обходить фазы; изменение кода — только человеком или отдельным процессом, не через API. API — **только чтение состояния, запуск тестов/сценариев и (под флагом) правка настроек/сцен**, но не правка движка.
+
+---
+
+## 1. Назначение
+
+Дать BUDcad:
+
+1. **Локальный HTTP API** (`127.0.0.1`) для внешних AI-агентов и скриптов: чтение состояния схемы, результатов тестов/сценариев/калибровок, артефактов; запуск тестов/сценариев; управление симуляцией (загрузка сцены, тик, сброс); запись настроек и сцен — под отдельным флагом.
+2. **Абстракцию LLM-провайдеров** (Яндекс, GigaChat, DeepSeek, MiMo, Ollama, любой OpenAI-совместимый) с единым интерфейсом, слотами, ретраями, бюджетами, аудитом.
+3. **Режим «ИИ внутри приложения»**: встроенный агент (по кнопке/расписанию/событию), который ходит через тот же API или сервисные делегаты; умеет читать состояние, запускать тесты, анализировать красные, предлагать правки в формате патча/диффа (но не применять их к движку).
+
+**Что НЕ входит в API (важно):** правка `BUDcad_2.2\*.cs` (движок), обход регламента фаз Ask/Edit/Build, изменение эталонов тестов, ослабление порогов. API — инструмент для агента-рецензента, не для агента-исполнителя кода. Исполнитель кода — отдельный процесс по регламенту досье.
+
+---
+
+## 2. Термины (адаптированные)
+
+- **API** — локальный HTTP-сервер BUDcad, префикс `/api/v1/`.
+- **Агент** — внешний (LLM + код) или встроенный исполнитель, вызывающий API.
+- **Провайдер** — LLM-провайдер (см. раздел 7).
+- **Слот провайдера** — конфигурация одного провайдера.
+- **Сценарий** — xUnit-тест вида `VesselBetween_*`, `R38_E15_*` и т.п. (intent в терминах универсального ТЗ). Идентификатор сценария = полное имя теста.
+- **Калибровка** — программа D1–D5 (набор сценариев).
+- **Артефакт** — файл в `bin\Release\net8.0-windows\`, который пишет тест/хук.
+- **Диагностика** — прогон с подписанным `IsoDiagHook` / счётчиками (`clipped`, `rejected_inflow_kg`).
+- **Write-режим** — отдельный флаг `EnableApiWrites` (default false), разрешающий изменяющие вызовы (настройки, загрузка сцен, запуск симуляции, запись сцен).
+- **Destructive** — загрузка сцены поверх текущей, сброс симуляции, запись файла сцены, запуск процесса.
+
+---
+
+## 3. Архитектура API
+
+**Слои (обязательно разделить):**
+
+1. **Транспорт** — HTTP-сервер на `127.0.0.1`, порт из настроек (default **8710**). `HttpListener` или Kestrel — на выбор стека. Только localhost, внешний доступ запрещён.
+2. **Маршруты** — разбор пути/метода, JSON-конверт, коды ошибок. Один модуль на домен:
+   - `Routes/Health.cs`
+   - `Routes/Settings.cs`
+   - `Routes/State.cs`
+   - `Routes/Sim.cs` (загрузка/тик/сброс/снимок)
+   - `Routes/Objects.cs` (объекты, штуцера, подушка)
+   - `Routes/Network.cs` (узлы, рёбра, потоки)
+   - `Routes/Tests.cs` (прогон тестов, последний результат, артефакты)
+   - `Routes/Scenarios.cs` (сценарии, прогон, последний)
+   - `Routes/Calibration.cs` (D1–D5, misses)
+   - `Routes/Diagnostics.cs` (артефакты, хуки, счётчики)
+   - `Routes/Chat.cs` (LLM-диалог о схеме)
+   - `Routes/Learning.cs` (предложенные правки — см. раздел 8)
+   - `Routes/Audit.cs`
+3. **Сервисные делегаты** — интерфейсы, которые маршруты вызывают. Реализуются приложением; API не дублирует бизнес-логику:
+   - `ITestRunner` — прогон xUnit по фильтру, чтение последнего результата.
+   - `IScenarioRunner` — прогон сценария/группы, чтение результата.
+   - `ISimController` — загрузка сцены, тик, сброс, снимок.
+   - `IStateReader` — чтение `SimulationState`, объектов, узлов, рёбер, подушек.
+   - `IArtifactReader` — чтение файлов из `AppContext.BaseDirectory`.
+   - `ILlmGateway` — вызов провайдера (раздел 7).
+   - `IAuditWriter` — запись в `api_audit.jsonl`, `llm_audit.jsonl`.
+4. **Аутентификация / лимиты / аудит** — middleware на транспорте.
+
+**Требования:**
+
+- Только `127.0.0.1`.
+- JSON camelCase, UTF-8 без BOM; ошибки `{error, message}`.
+- Graceful start/stop; kill switch — флаг `ApiEnabled` в настройках, **читается на каждом запросе** (не только при старте), чтобы отключение работало без перезапуска.
+- API не блокирует UI; тяжёлые операции (прогон тестов, тик симуляции) — async с таймаутом.
+- Прогон тестов из API — **отдельный процесс** (`dotnet test` / внутренний runner), не in-process, чтобы не блокировать UI и не тащить xUnit в продакшен-сборку. Результат — через артефакт (`test_result.json` в `bin\Release\...`).
+- API работает даже при неактивной симуляции (чтение состояния → пустое/последнее).
+
+---
+
+## 4. Безопасность
+
+- **Bearer token** в `Authorization: Bearer <token>`. `/health` — без токена.
+- Токен в отдельном файле `<Data>\api_token.txt` (hex ≥48), генерируется при первом старте. **Не** в основном settings, **не** возвращается в `/settings`, **не** пишется в лог/аудит.
+- **Write-режим** — флаг `EnableApiWrites` (default false). Без него все изменяющие вызовы → `403 writes_disabled`.
+- **Destructive** (загрузка сцены поверх, сброс симуляции, запись файла сцены, запуск процесса) → `400 confirmation_required` без `confirmed=true`.
+- **Rate limit** — скользящее окно (default 120 req/min), `/health` вне лимита; превышение → `429`.
+- **Аудит** — `api_audit.jsonl`: `ts, method, path, status, duration_ms, size, error, client_ip`. Ротация (default 1000 строк). Отдельно `llm_audit.jsonl` для вызовов LLM.
+- **Валидация** — по схемам, allowlist сценариев/инструментов; неизвестное — отклонять. Особенно важно для `POST /scenarios/run`: только сценарии из белого списка (`VesselBetween_*`, `R38_*`, `W13_*`, `R34_*`, `S1_*`, `D97b_*`, `Э14_Сцена_Димы`, `WaterPad_*`, `Nozzle_Phase_*`, `Gas_Line_*`, `R57Block2Tests`, `TankStationInvariantTests`, `T1_HeatLossZero_*`). Никаких «произвольных» фильтров — только из списка.
+
+---
+
+## 5. Состав API
+
+### Группа Health
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/health` (без токена) | статус | `status`, `version`, `uptime_s`, `api_enabled`, `sim_ready`, `test_baseline` |
+
+### Группа Settings
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/settings` | whitelist настроек | `display{pressureUnit}`, `apiWrites`, `llmReady`, `embedAgentEnabled` |
+| PUT | `/settings` (write) | изменить whitelist | `{display.pressureUnit}` → `{ok}` |
+
+**Не включать:** `api_token`, `apiKeyRef`, `clientSecret` — маскируются в `/settings/full` (если такой эндпоинт будет).
+
+### Группа State
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/state` | сводка | `sim{tick, time_s, scene, running}`, `objects_count`, `nodes_count`, `edges_count`, `test_baseline{total, green, red, skipped, red_list[]}`, `scenarios_last`, `calibration_last`, `llm_ready`, `api_writes`, `embed_agent_enabled` |
+
+### Группа Simulation (write-режим, destructive — `confirmed=true`)
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| POST | `/sim/load` | загрузить сцену | `{scene_id}` → `{ok, scene_id, objects_count}` |
+| POST | `/sim/tick` | прогнать N тиков | `{n}` → `{ok, tick, time_s, objects_count}` |
+| POST | `/sim/reset` (destructive) | сброс | `{confirmed=true}` → `{ok}` |
+| POST | `/sim/snapshot` | снимок в артефакт | `{name?}` → `{path}` |
+
+### Группа Objects / Network (чтение)
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/objects` | список объектов | `items[{id, kind, name, pressure, temperature, level}]` |
+| GET | `/objects/{id}` | деталь | `{id, kind, pressure, temperature, liquid_level, water_level, hc_level, gas_pressure, pressure_fallback, isolated}` |
+| GET | `/objects/{id}/nozzles` | штуцера | `items[{nozzle_id, z, phase, pressure, flow}]` |
+| GET | `/objects/{id}/pad` | подушка | `{n_vapor_kmol, n_water_kmol, n_dry_kmol, v_gas_m3, p_pad_bar, relax_exp}` |
+| GET | `/network` | топология | `nodes[], edges[]` |
+| GET | `/network/nodes` | узлы | `items[{id, obj_id, nozzle_id?, pressure, temperature, capacity_m3_per_bar, is_boundary, pressure_fallback}]` |
+| GET | `/network/edges` | рёбра | `items[{id, owner_obj_id, nozzle_id?, from, to, flow_kg_s, dp_bar}]` |
+
+> **Пометка для программиста:** в этапе 1 по ёмкости (единый узел) `nozzle_id` появится на ребре. API-поля должны быть готовы к этому — предусмотреть nullable `nozzle_id`, но не заполнять до этапа 1.
+
+### Группа Tests
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| POST | `/tests/run` | прогон xUnit (фильтр по имени) | `{filter?, parallel?}` → `{total, green, red, skipped, red_list[], artifacts[]}` |
+| GET | `/tests/last` | последний результат | `{ts, total, green, red, skipped, red_list[], artifacts[]}` |
+| GET | `/tests/red-list` | базовые красные + история | `{baseline[], current[], delta[]}` |
+
+> Прогон — отдельным процессом, результат через `test_result.json` в `bin\Release\...`. Таймаут (default 600 с). Длинные сообщения ассертов — в артефакт, API возвращает путь.
+
+### Группа Scenarios
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/scenarios` | список (allowlist) | `items[{id, kind, group, description}]` |
+| POST | `/scenarios/run` | прогон сценария | `{id}` → `{ok, id, result, artifact?}` |
+| GET | `/scenarios/last` | последний | `{id, ts, ok, result}` |
+
+**Allowlist:** см. раздел 4. Сценарий = полное имя xUnit-теста.
+
+### Группа Calibration (D1–D5)
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| POST | `/calibration/run` | прогон D1–D5 | `{program: "D1-D5"}` → `{ok, results[]}` |
+| GET | `/calibration/last` | последний | `{ts, ok, results[]}` |
+| GET | `/calibration/misses` | промахи | `items[{scenario_id, expected, actual, delta}]` |
+
+### Группа Diagnostics
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/diagnostics/artifacts` | список артефактов | `items[{name, size, mtime}]` |
+| GET | `/diagnostics/artifacts/{name}` | содержимое | `{name, content}` (limit: файл ≤ 1 МБ; больше — потоково) |
+| POST | `/diagnostics/run` | прогон с хуком | `{scenario, hook: "iso|clipped|rejected_inflow"}` → `{artifact_path}` |
+
+> Хук `IsoDiagHook` уже есть; для остальных — по аналогии (`Action<string>`). API только подписывает/снимает хук, не меняет движок.
+
+### Группа Chat (LLM-диалог о схеме)
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| POST | `/chat` | вопрос о схеме | `{query, context?}` → `{answer, route, references[], model_used, confidence, steps[]}` |
+| GET | `/chat/history` | история | `items[{ts, query, answer, model_used}]` |
+
+> `context` — `{object_ids?, scenario?, include_artifacts?}`. Ответ — только по фактам состояния; если модель не уверена — `confidence < 0.5` и `steps[]` с запросами к API (встроенный агент).
+
+### Группа Learning (предложенные правки — НЕ применение к движку)
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/learning/pending` | предложения из красных/промахов | `items[{id, source, summary, patch_diff?, risk}]` |
+| POST | `/learning/propose` | добавить предложение | `{source, summary, patch_diff?}` → `{id}` |
+| POST | `/learning/apply` (write) | **пометить** применённым (не применять код) | `{id}` → `{ok}` |
+| POST | `/learning/reject` | отклонить | `{id}` → `{ok}` |
+
+> **Важно:** `/learning/apply` **не** правит `BUDcad_2.2\*.cs`. Он только фиксирует, что предложение принято владельцем; правку вносит отдельный процесс по регламенту досье. Если нужно иначе — согласовать отдельно.
+
+### Группа Audit
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/audit` | сводка | `{api_calls, llm_calls, scenarios_run, tests_run}` |
+| GET | `/audit/llm` | вызовы LLM | `items[{ts, provider, model, duration_ms, tokens, error}]` |
+
+### Форматы
+
+- **Пагинация:** `limit`/`offset` (default 100, max 500).
+- **ID записей** — стабильный: для сценариев — полное имя теста; для артефактов — имя файла; для предложений — хэш текста.
+- **Ошибки:** `400 bad_request`, `401 unauthorized`, `403 writes_disabled|confirmation_required`, `404 not_found`, `405 method_not_allowed`, `409 conflict`, `429 rate_limited`, `503 not_configured` (LLM не настроен), `504 timeout`, `500 internal_error`.
+- **`/chat`** возвращает: `answer, route, references[], model_used, confidence, memory_source?, steps[], error`.
+
+---
+
+## 6. Документация (обязательна)
+
+- **`README_API.md`** — 60–120 строк: включение, auth, лимиты, аудит, таблица всех эндпоинтов, 5–7 примеров `curl`, раздел Python-клиента, безопасность, ограничения (важно: **правка движка через API не входит**).
+- **OpenAPI/Swagger JSON** (желательно) — для генераторов и валидаторов. Минимум — JSON-схема ключевых ответов.
+- **`sample_client.py`** — `requests` основной, `urllib` fallback; класс `ApiClient` с методами на все эндпоинты; иерархия исключений (`AuthError`, `ForbiddenError`, `RateLimitError`, `ApiError`); CLI (`health`, `state`, `objects`, `tests-run`, `scenarios-run`, `calibration-run`, `chat "..."`, `audit`).
+- **Правило репозитория:** при изменении API — обновлять README и клиент в том же коммите; в ревью — пункт «сверь клиент/доки с маршрутами».
+
+---
+
+## 7. Подключаемые LLM-провайдеры
+
+### 7.1. Абстракция
+
+`ILlmGateway`:
+- `AskAsync(prompt, options, ct)`
+- `AskRawAsync(...)`
+- `Name`
+- `IsAvailableAsync()`
+- `PreferMainModel`
+
+**Адаптеры по схемам авторизации:**
+
+- **Bearer** (OpenAI-совместимые, DeepSeek, MiMo, Ollama OpenAI-API).
+- **API-Key в заголовке** (Яндекс).
+- **OAuth** (GigaChat: токен 30 мин, кэш, обновление; обход сертификата — только если иначе нельзя, с пометкой «временный»).
+- **Локальный** (Ollama/llama.cpp).
+
+**Слоты (до N, default 6):** `{name, kind, baseUrl, model, authKind, apiKeyRef, oauth{clientId, clientSecret, scope}, timeoutSec, maxTokens, temperature, enabled, priority}`.
+
+**Активный провайдер + fallback-цепочка** по приоритету.
+
+**Кэш токенов** — потокобезопасный (`lock`/`Semaphore`), TTL, сброс при 401 + один повтор.
+
+**Ретраи** — только на сетевые / 5xx / 429, с backoff; не на 4xx (кроме 401-сброса).
+
+**Бюджеты:** `CloudCallsPerDay`, `AuditCallsPerDay` (0 = без лимита), отдельные счётчики; `RegisterCloudCall` только при успехе.
+
+**Политики:** `ForceCloud`, `AutoCloudOnFailure { Ask, Always, Never }`, `PreferMainModel`, `Enable7B/EnableCloud` — читаются маршрутом, не только UI.
+
+**Аудит LLM:** кто ответил (провайдер/модель), время, токены, ошибка. В `llm_audit.jsonl`.
+
+**Добавление нового провайдера** — конфиг + адаптер (или плагин), без правки ядра. В настройках UI — вкладка «Провайдеры/Модели»: список слотов, добавить/удалить/приоритет/тест подключения.
+
+### 7.2. Настройки (состав)
+
+- `LlmProviders[]` (слоты), `ActiveProviderIndex`, `FallbackOrder[]`.
+- `CloudCallsPerDay`, `AuditCallsPerDay`, `AutoCloudOnFailure`, `ForceCloud`, `PreferMainModel`.
+- `LlmTimeoutSec`, `LlmMaxRetries`, `LlmRetryBackoffMs`.
+- `EnableLlmAudit`, `LlmAuditPath`.
+- Секреты (`apiKey`/`clientSecret`) — в защищённом хранилище / отдельном файле, не в общем `settings`; в `/settings/full` — маскированы.
+
+### 7.3. Требования
+
+- Провайдер не «роняет» приложение: ошибка → понятный отказ / фолбэк.
+- Все вызовы — async, с таймаутом и отменой.
+- Логи/аудит без секретов.
+- **Тесты:** подставной транспорт (без реальной сети) для каждой схемы auth; 401 → сброс + повтор; параллельные вызовы → одна авторизация.
+
+### 7.4. Специфика BUDcad
+
+- LLM-контекст **должен** включать состояние схемы (`/state`, `/objects/{id}`), результаты последнего прогона (`/tests/last`), артефакты (`/diagnostics/artifacts/{name}`) — но не секреты и не внутренние ключи.
+- Системный промт: «ты — рецензент BUDcad, отвечай по фактам состояния; если не знаешь — предложи сценарий/диагностику, не выдумывай числа». Запрещено «предлагать правку порога» без обоснования законом (регламент 1.8).
+- Для встроенного агента — отдельный системный промт с явным запретом на `destructive` без `confirmed=true` и на `learning/apply` без явного решения владельца.
+
+---
+
+## 8. Режим «ИИ внутри приложения»
+
+Два режима, можно совмещать:
+
+1. **LLM как сервис приложения** — приложение вызывает провайдера через `ILlmGateway`; ИИ «внутри» как внешний вызов (уже сейчас).
+2. **Встроенный агент (`agent-in-app`)** — приложение само запускает агента (кнопка / расписание / событие), который ходит по тому же API (localhost) или напрямую по сервисным делегатам. Плюсы: один контракт для внешних и внутренних агентов; агент видит всё, что видит API; можно автоматизировать разбор красных / прогон сценариев / анализ артефактов.
+
+**Требования к встроенному агенту:**
+
+- Отдельный флаг `EnableEmbeddedAgent` (default **false**), отдельный токен/права, отдельный аудит `agent_audit.jsonl`.
+- **Запуск:** вручную (кнопка), по расписанию, по событию (например, после N промахов калибровки / после прогона тестов с новыми красными).
+- **Изоляция:** не может вызывать `destructive` без `confirmed`; лимит шагов/времени; kill switch (`AgentEnabled`, читается на каждом шаге).
+- **Конфиг:** провайдер/модель, системный промт, разрешённые эндпоинты (allowlist), лимиты.
+- **Логи:** что сделал, что предложил, что применил; **undo** для write-операций (для `settings`/`sim.load` — желательно; для `learning.apply` — не применяет код, откат не нужен).
+- **Ограничение по BUDcad:** встроенный агент **не** правит `BUDcad_2.2\*.cs`. Максимум — предлагает патч в `learning/propose`, владелец решает. Если агент пытается обойти — блокировать на уровне middleware (allowlist эндпоинтов).
+
+**Сценарий «прочитать → предложить → применить → проверить» через API** (критерий приёмки):
+
+1. `GET /tests/red-list` — получить базовые красные + новые.
+2. `GET /diagnostics/artifacts` → `GET /diagnostics/artifacts/{name}` — прочитать артефакты.
+3. `GET /objects/{id}/pad` — прочитать подушку.
+4. `POST /learning/propose` — предложить правку.
+5. Владелец: `POST /learning/apply` (после ручного решения).
+6. `POST /tests/run` — проверить, что база не сдвинулась.
+
+---
+
+## 9. Тестирование
+
+- **Unit:** маршруты (прямой вызов), auth/лимиты/аудит, парсеры, валидация, allowlist сценариев.
+- **Integration in-process:** HTTP через `HttpClient` на случайном порту; без реальной сети/процессов; подставные `ITestRunner`/`IScenarioRunner`/`ISimController`/`ILlmGateway`.
+- **LLM:** подставной транспорт для каждой схемы auth; 401-повтор; параллельная авторизация.
+- **Негативные:** 401/403/404/405/409/429/503/504 — обязательны.
+- **Ротация аудита, rate limit** — отдельными тестами.
+- **Артефакты:** тест пишет в `AppContext.BaseDirectory`, API читает — проверить оба пути (CWD и `AppContext.BaseDirectory`; известная ловушка из сессии — `File.WriteAllLines("...")` пишет в CWD, не в `bin\Release`).
+- **База не сдвигается:** после реализации API прогнать полный набор — ожидание **659 / 654 / 4 / 1** без изменений. Если сдвинулось — API задел физику (чего быть не должно). Это отдельный тест приёмки.
+
+---
+
+## 10. Поставка и версионирование
+
+- Версия API в `/health` (`version`) и в пути (`/api/v1/`).
+- Обратная совместимость: новые поля — только добавление; удаление/переименование — новая версия.
+- `README_API.md` + `sample_client.py` + OpenAPI — в репозитории рядом с кодом.
+- **Чек-лист ревью:** «эндпоинт ↔ README ↔ клиент ↔ тест».
+- **Версия приложения:** `AppVersionStamp` уже есть (`v58.9.148`); API-версия — отдельно, не путать.
+
+---
+
+## 11. Приложения
+
+### 11.1. Таблица эндпоинтов (фрагмент)
+
+| Метод | Путь | Назначение | Ключевые поля |
+|---|---|---|---|
+| GET | `/health` | статус | `status`, `version`, `uptime_s`, `sim_ready`, `test_baseline` |
+| GET | `/state` | сводка | `sim`, `objects_count`, `test_baseline`, `llm_ready` |
+| GET | `/objects` | список | `items[{id, kind, pressure, temperature, level}]` |
+| GET | `/objects/{id}/pad` | подушка | `{n_vapor_kmol, n_water_kmol, n_dry_kmol, v_gas_m3, p_pad_bar, relax_exp}` |
+| POST | `/tests/run` | прогон | `{filter}` → `{total, green, red, skipped, red_list[]}` |
+| GET | `/tests/last` | последний | `{ts, total, green, red, skipped, red_list[]}` |
+| POST | `/scenarios/run` | сценарий | `{id}` → `{ok, id, result}` |
+| POST | `/calibration/run` | D1–D5 | `{program}` → `{ok, results[]}` |
+| GET | `/diagnostics/artifacts` | список | `items[{name, size, mtime}]` |
+| GET | `/diagnostics/artifacts/{name}` | содержимое | `{name, content}` |
+| POST | `/chat` | вопрос | `{query}` → `{answer, references[], model_used, confidence}` |
+| POST | `/learning/propose` | предложить | `{source, summary, patch_diff?}` → `{id}` |
+
+### 11.2. Пример `curl`
+
+```bash
+curl -s http://127.0.0.1:8710/api/v1/health
+
+curl -s -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8710/api/v1/state
+
+curl -s -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8710/api/v1/objects/14/pad
+
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"filter":"VesselBetween"}' \
+  http://127.0.0.1:8710/api/v1/tests/run
+
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"почему давление подушки 0.317 бар?"}' \
+  http://127.0.0.1:8710/api/v1/chat
+```
+
+### 11.3. Пример Python (фрагмент)
+
+```python
+class ApiClient:
+    def __init__(self, base_url="http://127.0.0.1:8710/api/v1",
+                 token=None, timeout=60.0):
+        ...
+    def health(self): return self._get("/health", auth=False)
+    def state(self): return self._get("/state")
+    def objects(self): return self._get("/objects")
+    def object_pad(self, obj_id): return self._get(f"/objects/{obj_id}/pad")
+    def tests_run(self, filter=None): return self._post("/tests/run", {"filter": filter})
+    def tests_last(self): return self._get("/tests/last")
+    def scenarios_run(self, scenario_id): return self._post("/scenarios/run", {"id": scenario_id})
+    def calibration_run(self, program="D1-D5"): return self._post("/calibration/run", {"program": program})
+    def chat(self, query, timeout=None): return self._post("/chat", {"query": query}, timeout=timeout)
+    def learning_propose(self, source, summary, patch_diff=None):
+        return self._post("/learning/propose",
+                          {"source": source, "summary": summary, "patch_diff": patch_diff})
+```
+
+Исключения: `AuthError` (401), `ForbiddenError` (403), `RateLimitError` (429), `ApiError` (прочие). Токен: аргумент → env `BUDCAD_API_TOKEN` → файл `Data/api_token.txt`.
+
+---
+
+## 12. Критерии приёмки
+
+1. API поднимается на `127.0.0.1:8710`, `/health` отвечает без токена, остальное — `401` без токена.
+2. `EnableApiWrites=false` (default) → все изменяющие вызовы `403 writes_disabled`; destructive без `confirmed=true` → `400 confirmation_required`.
+3. Rate limit (120 req/min) и аудит (`api_audit.jsonl`) работают; ротация подтверждена.
+4. `README_API.md` + OpenAPI + `sample_client.py` (requests+urllib) в репозитории; примеры выполняются.
+5. Провайдеры: минимум Яндекс, GigaChat, DeepSeek, MiMo, Ollama; добавление нового — конфиг+адаптер; 401-сброс и параллельная авторизация покрыты тестами с подставным транспортом.
+6. Встроенный агент (`EnableEmbeddedAgent=true`) проходит сценарий «прочитать → предложить → применить → проверить» через API; есть аудит `agent_audit.jsonl` и kill switch (`AgentEnabled`).
+7. **База тестов не сдвинулась:** полный прогон после реализации API — `659 / 654 / 4 / 1`. Если сдвинулось — API задел физику, откат и разбор.
+8. **Правка движка через API недоступна:** grep по маршрутам — нет эндпоинтов, пишущих в `BUDcad_2.2\*.cs`; `learning/apply` только помечает предложение, не применяет код.
+9. **Allowlist сценариев** работает: `POST /scenarios/run` с неизвестным id → `404`; с известным из allowlist — запуск.
+10. **Артефакты читаются** из `AppContext.BaseDirectory` (не CWD) — отдельный тест на путь.
+
+---
+
+## 13. Что адаптировано и почему (для ревьюера ТЗ)
+
+| Универсальное ТЗ | BUDcad | Почему |
+|---|---|---|
+| KB (knowledge base of intents) | Сценарии (`VesselBetween_*`, `R38_*`, …) + артефакты (`*.txt`) | У BUDcad «база знаний» — это эталонные сценарии и артефакты прогонов, а не отдельная KB |
+| Chat (диалог с LLM) | `/chat` о схеме + `/chat/history` | Сохранено; контекст — состояние схемы, тесты, артефакты |
+| Operator tools (intent → action) | `/scenarios/run`, `/sim/*`, `/tests/run` | «Intent» = код сценария/теста; «action» = прогон/тик/загрузка сцены |
+| Memory (audit/store/graph/episodes/dialog) | `/audit`, `/diagnostics/artifacts`, `/tests/last`, `/scenarios/last` | У BUDcad «память» — это артефакты и история прогонов, а не граф диалогов |
+| Learning (propose/apply/reject/dataset) | `/learning/*` — **предложения правок**, не применение к движку | В BUDcad «обучение» = предложить патч из разбора красных; применение — только владелец, отдельным процессом по регламенту |
+| Calibration | D1–D5 (программа проверки сценариев) | Прямое соответствие |
+| Tests | xUnit, `BUDcad_2.2.Tests` | Прямое соответствие; прогон — отдельным процессом |
+| Destructive (удаление, запись файлов, запуск процессов) | `sim.load` поверх, `sim.reset`, запись сцены, запуск `dotnet test` | Запуск процесса — destructive, требует `confirmed=true` |
+| «Приложение вызывает провайдера» | То же; плюс контекст BUDcad (состояние, тесты) | Без изменений по сути |
+| «Embedded agent» | Может читать/запускать/предлагать; **не** правит движок | Ключевое ограничение: регламент досье (1.2, фазы Ask/Edit/Build) — только для человека/отдельного процесса |
+
+---
+
+**Конец ТЗ.** Программисту: начинать с раздела 0 (контекст), затем 3 (архитектура), 5 (эндпоинты), 12 (приёмка). Правки движка через API — запрещены; это не ограничение реализации, это ограничение предметной области.

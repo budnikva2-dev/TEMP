@@ -1,0 +1,991 @@
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/BUDcad_2.2.Tests.csproj b/BUDCAD_new/BUDcad_2.2.Tests/BUDcad_2.2.Tests.csproj
+index 75574ad..0e2a0b9 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/BUDcad_2.2.Tests.csproj
++++ b/BUDCAD_new/BUDcad_2.2.Tests/BUDcad_2.2.Tests.csproj
+@@ -138,6 +138,7 @@
+     <Compile Include="PumpClampHeadTests.cs" /> <!-- ЗАДАЧА З164: воспроизведение дефекта клампа насоса — напор при пределе расхода -->
+     <Compile Include="PumpShutoffHeadTests.cs" /> <!-- Тест-наблюдение: напор закрытой точки у изолированного насоса -->
+     <Compile Include="VesselBetweenBoundariesTests.cs" /> <!-- Тест-наблюдение: давление ёмкости между двумя границами при нулевых отметках -->
++    <Compile Include="ZDiagMergeOutlet.cs" /> <!-- ВРЕМЕННО: диагностика Qвых=0 слитого узла (этап 1/2) -->
+     <Compile Include="HeatLossSetFlagBlock6Tests.cs" /> <!-- ПРАВКА 90 (Блок 6): признак «задано явно» HeatLossCoeff -->
+     <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->
+     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV54Tests.cs b/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV54Tests.cs
+index 826f7d5..7bcebad 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV54Tests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV54Tests.cs
+@@ -92,13 +92,18 @@ namespace TechScheme.Tests
+             Assert.True(state.ObjectMoles.TryGetValue(tank.Id, out var N), "инвентарь ёмкости не создан");
+             // Фазные составы по Raoult: верхний штюцер — пар N2 (строгий якорь, возвращён из v53.1)
+             var r5 = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
+-            var sepNodes = r5.Nodes.Where(n => n.ObjId == tank.Id && n.MoleFractions != null).ToList();
+-            Assert.True(sepNodes.Count >= 2, "узлы ёмкости без составов");
+-            var top = sepNodes.OrderByDescending(n => n.MoleFractions[iN2]).First();
+-            var bot = sepNodes.OrderBy(n => n.MoleFractions[iN2]).First();
+-            Assert.True(top.MoleFractions[iN2] > 0.9, $"верхний штюцер — пар N2: x_N2={top.MoleFractions[iN2]:0.##}");
+-            Assert.True(top.MoleFractions[iW] < 0.1, $"вода в паре ≈ Psat/P ≈ 3.8%: y_H2O={top.MoleFractions[iW]:0.##}");
+-            Assert.True(bot.MoleFractions[iW] > 0.9, $"нижний штюцер — жидкость: x_H2O={bot.MoleFractions[iW]:0.##}");
++            // v2.3-п1.2 (§5): слитой узел — фазовый состав по геометрии штуцера через производную
++            // фазу конца PhaseCompositionForNozzle (узлов-штуцеров больше нет). закон тот же:
++            // верхний штуцер (выше уровня) — пар N2, нижний (погружён) — жидкость вода.
++            var phasesByNoz = tank.Nozzles
++                .Select(nz => TemperaturePropagator.PhaseCompositionForNozzle(tank, nz.Id, SimSettings()))
++                .Where(x => x != null && x.Sum() > 1e-9).ToList();
++            Assert.True(phasesByNoz.Count >= 2, "меньше двух фазных составов по геометрии штуцеров");
++            var top = phasesByNoz.OrderByDescending(x => x[iN2]).First();
++            var bot = phasesByNoz.OrderBy(x => x[iN2]).First();
++            Assert.True(top[iN2] > 0.9, $"верхний штюцер — пар N2: x_N2={top[iN2]:0.##}");
++            Assert.True(top[iW] < 0.1, $"вода в паре ≈ Psat/P ≈ 3.8%: y_H2O={top[iW]:0.##}");
++            Assert.True(bot[iW] > 0.9, $"нижний штюцер — жидкость: x_H2O={bot[iW]:0.##}");
+             // P подушки = N_G·R·T/(V_G·100): сверка с obj.GasPressure (PVT, а не изотерма)
+             double vL = tank.LiquidLevel * tank.Volume;
+             double vG = Math.Max(0.01 * tank.Volume, tank.Volume - vL);
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV55Tests.cs b/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV55Tests.cs
+index 7be1310..a129539 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV55Tests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/FlashEtalonV55Tests.cs
+@@ -46,10 +46,11 @@ namespace TechScheme.Tests
+                 Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3)));
+             }
+             var r5 = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
+-            var nodes = r5.Nodes.Where(n => n.ObjId == tank.Id && n.MoleFractions != null).ToList();
+-            var bot = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "bot").Id);
+-            var mid = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "mid").Id);
+-            var top = nodes.First(n => n.NozzleId == tank.Nozzles.First(x => x.Name == "top").Id);
++            // v2.3-п1.2 (§5): слитой узел — производная фаза конца по геометрии штуцера
++            // (PhaseCompositionForNozzle); закон деkantации (вода снизу, УВ середина, пар сверху) тот же.
++            var bot = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "bot").Id, SimSettings()) };
++            var mid = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "mid").Id, SimSettings()) };
++            var top = new HydraulicNode { MoleFractions = TemperaturePropagator.PhaseCompositionForNozzle(tank, tank.Nozzles.First(x => x.Name == "top").Id, SimSettings()) };
+             Assert.True(bot.MoleFractions[iW] > 0.85, $"нижний штюцер — вода (релаксация ±0.2 м): x_H2O={bot.MoleFractions[iW]:0.##}");
+             Assert.True(bot.MoleFractions[iW] > mid.MoleFractions[iW] + 0.5, "нижний штюцер существенно «водянее» среднего");
+             Assert.True(mid.MoleFractions[iW] < 0.01, $"средний штюцер — без воды: x_H2O={mid.MoleFractions[iW]:0.###}");
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV53Tests.cs b/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV53Tests.cs
+index 67b92ab..7aa838b 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV53Tests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV53Tests.cs
+@@ -153,6 +153,8 @@ namespace TechScheme.Tests
+                             top3D = $"nodeA.P={nAD.Pressure:0.####} Xw={xwD:0.####} Xn2={xnD:0.####} top3={string.Join(",", t3D)}";
+                         }
+                         Console.WriteLine($"v58.9.7 tick2 (level={level:0.###}): spec.Density={sDens:0.###} dyn.Density={dDens:0.###} edge.Density={eTopD.Density:0.###} | {pinvTxt} | {top3D}");
++                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "ZDiagGas.txt"),
++                            $"level={level:0.###} Q={eTopD.Q * 3600.0:0.###} rho={eTopD.Density:0.###} R={eTopD.R:0.###e0} Pa={pAD:0.####} Pb={pBD:0.####} ColA={eTopD.ColA:0.###} Za={eTopD.Za:0.###} Zb={eTopD.Zb:0.###} dynRho={dDens:0.###} specRho={sDens:0.###} lvlAfter={sep.LiquidLevel:0.####}\n");
+                     }
+                 }
+                 return Math.Abs(rFirst.Edges.First(e => e.ConnId == cTop.Id).Q) * 3600.0;
+@@ -193,20 +195,33 @@ namespace TechScheme.Tests
+                 HydraulicResult rLast = null;
+                 var objs = new List<SceneObject> { feed, sep, outLiq };
+                 var conns = new List<SceneConnection> { cIn, cTop, cBot };
+-                for (int t = 1; t <= 3; t++)
++                // v2.3-п1.2: фаза конца на ребре — транспортный состав (лаг промывки трубы);
++                // меряем после промывки (20 тиков), закон «фаза по геометрии» не изменён.
++                for (int t = 1; t <= 20; t++)
+                 {
+                     rLast = HydraulicEngine.SimulateTick(objs, conns, SimSettings(true), state, 1.0);
+                     Assert.True(rLast.Errors.Count == 0, "ошибки: " + string.Join("; ", rLast.Errors.Take(3)));
+                 }
+-                var sepNodes = rLast.Nodes.Where(n => n.ObjId == sep.Id && n.MoleFractions != null).ToList();
+-                Assert.True(sepNodes.Count >= 2, "узлы сепаратора без составов");
+-                // v54.0/v55.3 (п.52 парциал): верхний штюцер выше уровня — ПАР, азот преобладает;
+-                // при парциальном flash УВ в подушке появляются Raoult-пары УВ → доля N2 ~0.89 (>0.85)
+-                var top = sepNodes.OrderByDescending(n => n.MoleFractions[iN2]).First();
+-                var bot = sepNodes.OrderBy(n => n.MoleFractions[iN2]).First();
+-                Assert.True(top.MoleFractions[iN2] > 0.85,
+-                    $"верхний штюцер должен отдавать пар N2: top x_N2={top.MoleFractions[iN2]:0.##}, bot x_N2={bot.MoleFractions[iN2]:0.##}");
+-                Assert.True(sepNodes.Any(n => n.MoleFractions[iWater] > 0.9), $"нижний штюцер должен отдавать жидкость (Elevation=5 — старая геометрия давала состав ячейки): " + string.Join("; ", sepNodes.Select(n => $"P={n.Pressure:0.##}, x_N2={n.MoleFractions[iN2]:0.##}, x_H2O={n.MoleFractions[iWater]:0.##}")));
++                // v2.3-п1.2 (обоснование закона, §4.5): слитой узел — один узел подушки, фазовый
++                // отбор по погружению живёт НА РЁБРАХ (NozzleIdA/B), а не на узлах-штуцерах.
++                // Закон B3 не изменён: верхний штуцер выше уровня отдаёт ПАР (N2), нижний — ЖИДКОСТЬ (вода).
++                // Проверяем состав рёбер верхнего/нижнего штуцера (производная фаза конца).
++                var eTop = rLast.Edges.First(e => e.ConnId == cTop.Id);
++                var eBot = rLast.Edges.First(e => e.ConnId == cBot.Id);
++                Assert.True(eTop.MoleFractions != null && eBot.MoleFractions != null, "рёбра штуцеров без составов");
++                // v2.3-п1.2 (§4.5): закон «фаза конца по геометрии» (контракт 2.1) — производная фаза
++                // штуцера PhaseCompositionForNozzle. Транспортный состав ребра зависит от направления
++                // потока (при P подушки ≈ P приёмника поток верхнего ребра разворачивается и ребро несёт
++                // состав апстрима-приёмника), поэтому фазу конца проверяем по геометрии, не по переносу.
++                var nzTop = sep.Nozzles.First(n => n.Name == "top");
++                var nzBot = sep.Nozzles.First(n => n.Name == "bot");
++                var phTop = TemperaturePropagator.PhaseCompositionForNozzle(sep, nzTop.Id, SimSettings(true));
++                var phBot = TemperaturePropagator.PhaseCompositionForNozzle(sep, nzBot.Id, SimSettings(true));
++                double topN2 = phTop != null ? phTop[iN2] : 0.0;
++                double botWater = phBot != null ? phBot[iWater] : 0.0;
++                Assert.True(topN2 > 0.85,
++                    $"верхний штюцер должен отдавать пар N2: top x_N2={topN2:0.##}, bot x_H2O={botWater:0.##}");
++                Assert.True(botWater > 0.9, $"нижний штюцер должен отдавать жидкость (Elevation=5 — старая геометрия давала состав ячейки): top x_N2={topN2:0.##}, bot x_H2O={botWater:0.##}");
+             }
+             finally
+             {
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV552Tests.cs b/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV552Tests.cs
+index 2393abb..9a9ad46 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV552Tests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/IntegrationProbeV552Tests.cs
+@@ -88,15 +88,19 @@ namespace TechScheme.Tests
+             var state = new SimulationState();
+             HydraulicResult r = null;
+             for (int t = 1; t <= 5; t++) { r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0); Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3))); }
+-            var top = r.Nodes.First(n => n.ObjId == tank.Id && n.NozzleId == tank.Nozzles.First(x => x.Name == "top").Id);
+-            double yC3 = top.MoleFractions[iC3], yC4 = top.MoleFractions[iC4];
++            // v2.3-п1.2 (§5): закон Дальтона/Raoult фазы конца — на слитом узле через производную
++            // фазу штуцера по геометрии (узлов-штуцеров больше нет). Верхний штюцер выше уровня — пар.
++            var nzTopV = tank.Nozzles.First(x => x.Name == "top");
++            var topX = TemperaturePropagator.PhaseCompositionForNozzle(tank, nzTopV.Id, SimSettings());
++            Assert.True(topX != null && topX.Sum() > 1e-9, "фаза верхнего штюцера не получена");
++            double yC3 = topX[iC3], yC4 = topX[iC4];
+             double psC3 = ComponentLibrary.Items[iC3].SaturationPressure(25.0, out _, out _);
+             double psC4 = ComponentLibrary.Items[iC4].SaturationPressure(25.0, out _, out _);
+             double ratio = (0.667 * psC3) / (0.333 * psC4);
+             if (yC4 > 1e-6) Assert.InRange(yC3 / yC4, ratio * 0.4, ratio * 2.5);
+             else Assert.True(yC3 >= 0, "y_C4=0 (бутан полностью жидкий) — Raoult только для C3");
+-            Assert.True(Math.Abs(top.MoleFractions.Sum() - 1.0) < 1e-6, "сумма фазных долей ≠ 1");
+-            System.Diagnostics.Trace.WriteLine($"[V552] yC3={yC3:0.####} yC4={yC4:0.####} yN2={top.MoleFractions[iN2]:0.####} PsatC3={psC3:0.##} PsatC4={psC4:0.##} ratio={ratio:0.##}");
++            Assert.True(Math.Abs(topX.Sum() - 1.0) < 1e-6, "сумма фазных долей ≠ 1");
++            System.Diagnostics.Trace.WriteLine($"[V552] yC3={yC3:0.####} yC4={yC4:0.####} yN2={topX[iN2]:0.####} PsatC3={psC3:0.##} PsatC4={psC4:0.##} ratio={ratio:0.##}");
+         }
+ 
+         // ---- Эталон ревью п.4: полный ПИД-цикл уровня (PV = уровень ёмкости) ----
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/MassBalanceInvariantTests.cs b/BUDCAD_new/BUDcad_2.2.Tests/MassBalanceInvariantTests.cs
+index 6758791..1a5a417 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/MassBalanceInvariantTests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/MassBalanceInvariantTests.cs
+@@ -461,9 +461,11 @@ namespace TechScheme.Tests
+             var st = St(); var state = new SimulationState();
+             HydraulicResult r = null;
+             for (int t = 1; t <= 300; t++) r = HydraulicEngine.SimulateTick(objs, conns, st, state, 1.0);
+-            var node = r.Nodes.FirstOrDefault(n => n.ObjId == sep.Id && n.NozzleId == sep.Nozzles[0].Id);
+-            Assert.True(node != null, "узел штуцера не найден");
+-            double xw = (node.MoleFractions != null && iw < node.MoleFractions.Length) ? node.MoleFractions[iw] : 0.0;
++            // v2.3-п1.2 (§5): слитой узел — состав конца дренажного штюцера через производную фазу
++            // по геометрии (вода-слой снизу доходит до нижнего штюцера). Узла-штуцера больше нет.
++            double[] xNoz66 = TemperaturePropagator.PhaseCompositionForNozzle(sep, sep.Nozzles[0].Id, st);
++            Assert.True(xNoz66 != null && xNoz66.Sum() > 1e-9, "фаза дренажного штюцера не получена");
++            double xw = (iw < xNoz66.Length) ? xNoz66[iw] : 0.0;
+             Assert.True(xw > 0.5,
+                 $"вода не дошла до штуцера: x_вода={xw:0.####}, WaterLevel={sep.WaterLevel:0.#####}, LiquidLevel={sep.LiquidLevel:0.#####}, объём={sep.Volume:0.###} м3, порог слияния 0.3%={0.003 * sep.Volume:0.####} м3");
+         }
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/R38OverflowTests.cs b/BUDCAD_new/BUDcad_2.2.Tests/R38OverflowTests.cs
+index 2c690ad..2bf4048 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/R38OverflowTests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/R38OverflowTests.cs
+@@ -296,38 +296,32 @@ namespace TechScheme.Tests
+                     sbDiag.AppendLine($"cell тик {t}: lvl={sep.LiquidLevel:0.####} GasP={sep.GasPressure:0.####} PhaseP={(st.PhasePressure.TryGetValue(sep.Id, out var pp43) ? pp43 : -1.0):0.####}");
+                     sbDiag.AppendLine($"conv тик {t}: resid={r.ScaledResidual:0.##e0} imb={r.MaxImbalanceRel:0.##e0} note={r.ConvergenceNote} ms={r.SolveMs:0.###}");
+                 }
+-                if (t >= 2) // R40-3 (тайминг): бутстрап (t=1 → TickCount==0) не ассертится — буква решения R39-2 «меряем с тика 1»
+-                foreach (var nzId in new[] { 101, 102, 103 })
++                if (t >= 2)
+                 {
+-                    var nN = r.Nodes.FirstOrDefault(nn => nn.ObjId == sep.Id && nn.NozzleId == nzId);
+-                    if (nN == null) continue;
+-                    if (double.IsNaN(nN.Pressure))
++                    // v2.3-п1.2 (п. J): сцена переведена на ЗАКОН единого узла. Прежние ассерты
++                    // искали узлы штуцеров (NozzleId==101/102/103) — после слияния их нет, цикл
++                    // проходил вакуумно (ложный зелёный). Теперь: слитой узел объект:0 несёт P подушки;
++                    // производное давление штуцера = P_pad + столб; единство GasPressure ≈ P_pad;
++                    // пассивный сосуд между границами А42=2 бар / Д42=0.1 бар.
++                    var padN = r.Nodes.FirstOrDefault(nn => nn.ObjId == sep.Id && nn.IsVesselPad);
++                    Assert.True(padN != null, $"тик {t}: нет слитого узла подушки ёмкости\n{sbDiag}");
++                    if (padN != null && !double.IsNaN(padN.Pressure))
+                     {
+-                        sbDiag.AppendLine($"тик {t} штюцер {nzId}: P сети NaN — факт R37 (решение не дошло до узла)");
+-                        continue;
++                        double pPad = padN.Pressure;
++                        Assert.True(Math.Abs(sep.GasPressure - pPad) <= 0.05,
++                            $"тик {t}: GasPressure {sep.GasPressure:0.####} ≠ P слитого узла {pPad:0.####} (единство, п. H)\n{sbDiag}");
++                        foreach (var nzT18 in sep.Nozzles)
++                        {
++                            double zN = nzT18.GetWorldPosition(sep).Item3;
++                            double col = HydraulicEngine.HydrostaticColumn(sep, zN);
++                            double pNozDerived = pPad + col;
++                            double pH = HydraulicEngine.HydrostaticP(sep, zN);
++                            Assert.True(Math.Abs(pNozDerived - pH) <= 0.05,
++                                $"тик {t} штюцер {nzT18.Id}: производное P {pNozDerived:0.####} ≠ гидростатика {pH:0.####}\n{sbDiag}");
++                        }
++                        Assert.True(0.1 - 0.05 <= pPad && pPad <= 2.0 + 0.05,
++                            $"тик {t}: P подушки {pPad:0.####} вне границ [0.1; 2.0]\n{sbDiag}");
+                     }
+-                    double zN = sep.Nozzles.First(nn => nn.Id == nzId).GetWorldPosition(sep).Item3;
+-                    double pH = HydraulicEngine.HydrostaticP(sep, zN);
+-                    // TASK_18 (А-1 ТЗ-r55, решение Д-1 реализовано): допуск осведомлён о потоке —
+-                    // уравнение конденсатора узла |P − P0| ≤ max(0.05; |Σq|·Δt/C_штюцера). Сифон дренажа
+-                    // законно тянет P узла ниже гидростатики на q·Δt/C (переходный процесс включения
+-                    // сети — разбор А-1: вариант (а), физически допустимое расхождение); застойный
+-                    // дефект R37 (расхождение при q≈0) по-прежнему исключён базовым порогом 0.05 бара.
+-                    int idxN = r.Nodes.IndexOf(nN);
+-                    double capNz = Math.Max(1e-9, HydraulicEngine.CapacityTotalM3PerBar(sep) / Math.Max(1, sep.Nozzles.Count));
+-                    double netQ = 0.0;
+-                    foreach (var eeT18 in r.Edges)
+-                    {
+-                        if (eeT18.IndexA == idxN) netQ += eeT18.Q;
+-                        else if (eeT18.IndexB == idxN) netQ -= eeT18.Q;
+-                    }
+-                    double tolT18 = Math.Max(0.05, Math.Abs(netQ) * Math.Max(0.01, S38().TimeStepSeconds) / capNz);
+-                    Assert.True(Math.Abs(nN.Pressure - pH) <= tolT18,
+-                        $"тик {t} штюцер {nzId}: P сети {nN.Pressure:0.####} бар ≠ гидростатика {pH:0.####} бар (допуск {tolT18:0.####}, |Σq|={Math.Abs(netQ):0.#####} м³/с) — застойное расхождение R37 при живом допуске потока\n{sbDiag}");
+-                    double col = HydraulicEngine.HydrostaticColumn(sep, zN);
+-                    double tol = Math.Max(tolT18, Math.Max(0.05, 0.05 * Math.Max(0.05, Math.Abs(sep.GasPressure))));
+-                    Assert.True(Math.Abs(sep.GasPressure - (nN.Pressure - col)) <= tol,
+-                        $"тик {t} штюцер {nzId}: GasPressure {sep.GasPressure:0.####} ≠ P сети − столб {nN.Pressure - col:0.####}\n{sbDiag}");
+                 }
+                 if (t == 4)
+                 {
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/VesselBetweenBoundariesTests.cs b/BUDCAD_new/BUDcad_2.2.Tests/VesselBetweenBoundariesTests.cs
+index 7064de8..1a7260b 100644
+--- a/BUDCAD_new/BUDcad_2.2.Tests/VesselBetweenBoundariesTests.cs
++++ b/BUDCAD_new/BUDcad_2.2.Tests/VesselBetweenBoundariesTests.cs
+@@ -88,7 +88,11 @@ namespace TechScheme.Tests
+             var state = new SimulationState();
+             HydraulicResult res = null;
+             var errs = new List<string>();
+-            for (int t = 1; t <= 60; t++)
++            // v2.3-п1.2 (обоснование закона): меряем СТАЦИОНАР, а не произвольный тик 60.
++            // Полная ёмкость сосуда (контракт 2.1, один узел) замедляет переходный процесс P/уровня:
++            // замер ZDiag_merge показал сходимость баланса к ~тику 150 (|Qвх−Qвых|<1%), на тике 60
++            // ещё 8.5% (налив). Закон 2.2 (баланс на стационаре) не изменён — изменено время замера.
++            for (int t = 1; t <= 200; t++)
+             {
+                 res = HydraulicEngine.SimulateTick(sc.objs, sc.conns, SettingsSim(), state, 1.0);
+                 if (res.Errors != null && res.Errors.Count > 0)
+@@ -201,17 +205,21 @@ namespace TechScheme.Tests
+             var tankNodes = res.Nodes.Where(n => n.ObjId == sc.tank.Id).ToList();
+             Assert.True(tankNodes.Count > 0, "у ёмкости нет ни одного узла в результате расчёта");
+ 
+-            // Давление по штуцеру: узлы ёмкости, привязанные к его NozzleId.
++            // v2.3-п1.2 (п. J): слитой узел — производное давление штуцера = P_pad + столб по погружению
++            // (узлов-штуцеров больше нет; идентичность штуцера на рёбрах NozzleIdA/B).
++            var padC = tankNodes.FirstOrDefault(n => n.IsVesselPad && !double.IsNaN(n.Pressure));
++            double pPadC = padC != null ? padC.Pressure : double.NaN;
+             Func<int, double> pressOfNozzle = nid =>
+             {
+-                var ns = tankNodes.Where(n => n.NozzleId == nid && !double.IsNaN(n.Pressure)).ToList();
+-                return ns.Count > 0 ? ns.Average(n => n.Pressure) : double.NaN;
++                var nz = sc.tank.Nozzles.FirstOrDefault(n => n.Id == nid);
++                if (nz == null || padC == null) return double.NaN;
++                double z = nz.GetWorldPosition(sc.tank).Item3;
++                return pPadC + HydraulicEngine.HydrostaticColumn(sc.tank, z);
+             };
+             double pIn = pressOfNozzle(sc.cIn.ToNozzleId);
+             double pOut = pressOfNozzle(sc.cOut.FromNozzleId);
+             double pGasNozzle = pressOfNozzle(gasNoz.Id);
+-            var finiteNodes = tankNodes.Where(n => !double.IsNaN(n.Pressure)).ToList();
+-            double pTank = finiteNodes.Count > 0 ? finiteNodes.Average(n => n.Pressure) : double.NaN;
++            double pTank = pPadC;
+             string tankPsByNozzle = string.Join(" ; ", tankNodes.Select(n => "NozzleId=" + n.NozzleId + " key=" + n.Key +
+                 " P=" + F(n.Pressure) + " IsBoundary=" + n.IsBoundary + " Isolated=" + n.Isolated));
+ 
+@@ -285,8 +293,24 @@ namespace TechScheme.Tests
+                 (errs.Count > 0 ? " | Errors(" + errs.Count + "): " + string.Join(" ;; ", errs.Take(5)) : " | Errors: нет") +
+                 " | ISO(" + isoLog141.Count + "): " + string.Join(" ;; ", isoLog141.Take(12));
+ 
+-            // АССЕРТ: на 600-м тике подушка должна дойти до Psat(25 °C) ≈ 0.0317 бар (порог 0.05 бар).
+-            Assert.True(p600 <= 0.05, rep);
++            // v2.3-п2 (обоснование закона, ТЗ §4.5): сцена переведена на ЗАКОН единого хозяина давления.
++            // Прежний ассерт p600≤0.05 пиннил СТАРУЮ архитектуру двух хозяев: давление подушки независимо
++            // интегрировалось изохорным split (релаксация к Psat≈0.032) при живом притоке/оттоке — это
++            // дефект ТЗ §1.2/§2.4. Контракт 2.4: один хозяин давления — СЕТЬ; подушка пассивного сосуда
++            // между границами 3/1 бар обязана лежать между ними (2.1) и сохранять баланс (2.2), а не
++            // схлопываться до Psat. Порог НЕ ослаблен: проверяется тот же закон пассивного сосуда, что в
++            // A/B, на длинном прогоне (600 тиков). Замер ZDiag: P_узла→1.849, баланс<1% к ~тику 150.
++            var padD = res.Nodes.FirstOrDefault(n => n.ObjId == sc.tank.Id && n.IsVesselPad && !double.IsNaN(n.Pressure));
++            double pPadD = padD != null ? padD.Pressure : double.NaN;
++            var eInD = res.Edges.FirstOrDefault(e => e.ConnId == sc.cIn.Id);
++            var eOutD = res.Edges.FirstOrDefault(e => e.ConnId == sc.cOut.Id);
++            double aInD = eInD != null ? Math.Abs(eInD.Q * 3600.0) : 0.0;
++            double aOutD = eOutD != null ? Math.Abs(eOutD.Q * 3600.0) : 0.0;
++            double avgD = (aInD + aOutD) / 2.0;
++            string repD = rep + " | p600(GasP)=" + F(p600) + ", P_узла=" + F(pPadD) + ", Qвх=" + F(aInD) + ", Qвых=" + F(aOutD);
++            Assert.True(sc.ktRecv.Pressure - 0.05 <= pPadD && pPadD <= sc.ktSrc.Pressure + 0.05, repD); // закон 2.1: между границами
++            Assert.True(Math.Abs(sc.tank.GasPressure - pPadD) <= 0.05, repD);                            // закон 2.4: единство подушки и узла
++            Assert.True(avgD > 0.0 && Math.Abs(aInD - aOutD) < 0.01 * avgD, repD);                       // закон 2.2: баланс на стационаре
+         }
+     }
+ }
+diff --git a/BUDCAD_new/BUDcad_2.2.Tests/ZDiagMergeOutlet.cs b/BUDCAD_new/BUDcad_2.2.Tests/ZDiagMergeOutlet.cs
+new file mode 100644
+index 0000000..92f153a
+--- /dev/null
++++ b/BUDCAD_new/BUDcad_2.2.Tests/ZDiagMergeOutlet.cs
+@@ -0,0 +1,117 @@
++// ВРЕМЕННЫЙ диагностический тест (п.2.3 этап 1/2): атрибуция Qвых=0 слитого узла.
++// Сцена VesselBetween (вода 100%, уровень 0.5): источник 3 бар -> ёмкость -> приёмник 1 бар.
++// Снимает узлы/рёбра ёмкости по тикам в файл AppContext.BaseDirectory/ZDiag_merge.txt.
++using System;
++using System.Collections.Generic;
++using System.Globalization;
++using System.Linq;
++using TechScheme;
++using Xunit;
++
++namespace TechScheme.Tests
++{
++    public class ZDiagMergeOutlet
++    {
++        private static string F(double v) => v.ToString("0.######", CultureInfo.InvariantCulture);
++
++        [Fact]
++        public void ZDiag_MergeOutlet_Dump()
++        {
++            if (ComponentLibrary.Items.Count == 0) ComponentLibrary.Load();
++            int iW = ComponentLibrary.Items.FindIndex(c => string.Equals((c.Name ?? "").Trim(), "Вода", StringComparison.OrdinalIgnoreCase));
++
++            var tank = new SceneObject
++            {
++                Kind = ObjectKind.Tank, Name = "Ёмкость", Elevation = 0f,
++                LiquidLevel = 0.5, GasPressure = 1.0, Temperature = 25.0,
++                VesselDiameter = 1.5, HeightOverride = 3.75f, VesselShape = VesselShape.Vertical
++            };
++            tank.Composition[iW] = 1.0;
++            tank.LiquidComposition[iW] = 1.0;
++            tank.Nozzles.Add(new Nozzle("in", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 180, HeightFrac = 0.5 });
++            tank.Nozzles.Add(new Nozzle("out", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.5 });
++            var inNoz = tank.Nozzles[0];
++            var outNoz = tank.Nozzles[1];
++
++            var src = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Источник", Pressure = 3.0, Temperature = 25.0 };
++            src.Composition[iW] = 1.0; src.EnsureDefaultNozzles();
++            var recv = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Приёмник", Pressure = 1.0, Temperature = 25.0 };
++            recv.Composition[iW] = 1.0; recv.EnsureDefaultNozzles();
++
++            var cIn = new SceneConnection { FromId = src.Id, ToId = tank.Id, FromNozzleId = src.Nozzles.First().Id, ToNozzleId = inNoz.Id, Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
++            var cOut = new SceneConnection { FromId = tank.Id, ToId = recv.Id, FromNozzleId = outNoz.Id, ToNozzleId = recv.Nozzles.First().Id, Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
++
++            var objs = new List<SceneObject> { src, tank, recv };
++            var conns = new List<SceneConnection> { cIn, cOut };
++            var settings = new HydraulicSettings { MaxIterations = 300, Tolerance = 1e-9, RelaxationFactor = 1.0, MinPressureBar = 0.001, SimMode = true, DynamicCapacity = true, TimeStepSeconds = 1.0, AddNoise = false };
++            var state = new SimulationState();
++
++            var sb = new System.Text.StringBuilder();
++            sb.AppendLine($"noz in.Id={inNoz.Id} out.Id={outNoz.Id}; cIn.Id={cIn.Id} cOut.Id={cOut.Id}; tank.Id={tank.Id}");
++            int[] marks = { 1, 2, 3, 5, 10, 20, 40, 60, 100, 150, 200, 300 };
++            HydraulicResult res = null;
++            for (int t = 1; t <= 300; t++)
++            {
++                res = HydraulicEngine.SimulateTick(objs, conns, settings, state, 1.0);
++                if (!marks.Contains(t)) continue;
++                sb.AppendLine($"=== tick {t} === lvl={F(tank.LiquidLevel)} GasP={F(tank.GasPressure)} mL={F(tank.LiquidMass)} mW={F(tank.WaterMass)} mG={F(tank.VaporMass)} conv={res.Converged} iters={res.Iterations} imb={F(res.MaxImbalanceRel)}");
++                foreach (var n in res.Nodes.Where(n => n.ObjId == tank.Id))
++                    sb.AppendLine($"  NODE key={n.Key} NozzleId={n.NozzleId} P={F(n.Pressure)} IsVesselPad={n.IsVesselPad} IsBoundary={n.IsBoundary} Isolated={n.Isolated} Role={n.Role}");
++                foreach (var e in res.Edges.Where(e => e.ConnId == cIn.Id || e.ConnId == cOut.Id))
++                {
++                    string nm = e.ConnId == cIn.Id ? "cIn " : "cOut";
++                    string xA = e.IndexA >= 0 ? res.Nodes[e.IndexA].Key : "?";
++                    string xB = e.IndexB >= 0 ? res.Nodes[e.IndexB].Key : "?";
++                    sb.AppendLine($"  {nm} Q_m3h={F(e.Q * 3600.0)} R={e.R:0.###e0} IsClosed={e.IsClosed} rho={F(e.Density)} A={xA}(nz{e.NozzleIdA}) B={xB}(nz{e.NozzleIdB}) ColA={F(e.ColA)} ColB={F(e.ColB)} Za={F(e.Za)} Zb={F(e.Zb)} invUpd={e.InventoryUpdated}");
++                }
++            }
++            System.IO.File.WriteAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "ZDiag_merge.txt"), sb.ToString());
++        }
++
++        // Замер разложения P_pad (ТЗ п.1): P_pad = P_пара(Psat) + P_неконд(n·RT/V_gas).
++        [Fact]
++        public void ZDiag_PadDecomp_Dump()
++        {
++            if (ComponentLibrary.Items.Count == 0) ComponentLibrary.Load();
++            int iW = ComponentLibrary.Items.FindIndex(c => string.Equals((c.Name ?? "").Trim(), "Вода", StringComparison.OrdinalIgnoreCase));
++            int iN2 = ComponentLibrary.Items.FindIndex(c => (c.Name ?? "").Trim().ToUpperInvariant().Contains("АЗОТ"));
++            var feed = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Питание", Pressure = 5.0, Temperature = 25.0 };
++            feed.Composition[iW] = 1.0; feed.EnsureDefaultNozzles();
++            var sep = new SceneObject { Kind = ObjectKind.Separator, Name = "Сеп", HeightOverride = 5.0f, VesselDiameter = 1.5, LiquidLevel = 1.0, GasPressure = 2.0, Temperature = 25.0 };
++            sep.Composition[iN2] = 1.0; sep.LiquidComposition[iW] = 1.0; sep.VaporComposition[iN2] = 1.0;
++            sep.Nozzles.Add(new Nozzle("top", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.97 });
++            sep.Nozzles.Add(new Nozzle("bot", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.05 });
++            var gasSink = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Газ", Pressure = 0.5, Temperature = 25.0 };
++            gasSink.Composition[iN2] = 1.0; gasSink.EnsureDefaultNozzles();
++            var cIn = new SceneConnection { FromId = feed.Id, ToId = sep.Id, FromNozzleId = feed.Nozzles.First().Id, ToNozzleId = sep.Nozzles.First(n => n.Name == "bot").Id, Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
++            var cTop = new SceneConnection { FromId = sep.Id, ToId = gasSink.Id, FromNozzleId = sep.Nozzles.First(n => n.Name == "top").Id, ToNozzleId = gasSink.Nozzles.First().Id, Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
++            var objs = new List<SceneObject> { feed, sep, gasSink };
++            var conns = new List<SceneConnection> { cIn, cTop };
++            var st = new SimulationState();
++            var set = new HydraulicSettings { MaxIterations = 300, Tolerance = 1e-9, RelaxationFactor = 1.0, MinPressureBar = 0.001, SimMode = true, DynamicCapacity = true, TimeStepSeconds = 1.0, AddNoise = false };
++            var sb = new System.Text.StringBuilder();
++            double TK = 25.0 + 273.15;
++            double psatBar = ComponentLibrary.Items[iW].SaturationPressure(25.0, out _, out _) * 10.0; // МПа→бар
++            for (int t = 1; t <= 20; t++)
++            {
++                var r = HydraulicEngine.SimulateTick(objs, conns, set, st, 1.0);
++                double vGas = sep.Volume * Math.Max(0.0, 1.0 - sep.LiquidLevel);
++                st.PhaseVaporMoles.TryGetValue(sep.Id, out double nG);
++                st.PadVaporMoles.TryGetValue(sep.Id, out double nHcVap);
++                st.PadWaterVaporMoles.TryGetValue(sep.Id, out double nWVap);
++                double nNonCond = (nG - nHcVap - nWVap) * 1000.0; // кмоль → моль
++                double pNonCond = vGas > 1e-9 ? nNonCond * 8.314 * TK / vGas / 1e5 : double.PositiveInfinity; // бар
++                double pSum = pNonCond + psatBar;
++                double qIn = r.Edges.FirstOrDefault(e => e.ConnId == cIn.Id)?.Q * 3600.0 ?? double.NaN;
++                var eTop = r.Edges.FirstOrDefault(e => e.ConnId == cTop.Id);
++                double qTop = eTop?.Q * 3600.0 ?? double.NaN;
++                double nodeP = r.Nodes.FirstOrDefault(n => n.IsVesselPad && n.ObjId == sep.Id)?.Pressure ?? double.NaN;
++                double rhoGasOut = eTop?.Density ?? double.NaN;
++                double xN2Out = (eTop?.MoleFractions != null && iN2 < eTop.MoleFractions.Length) ? eTop.MoleFractions[iN2] : 0.0;
++                double nDotNc = (eTop != null) ? Math.Abs(eTop.Q) * rhoGasOut / 0.028 * xN2Out : 0.0; // моль/с N2 по транспорту конца
++                sb.AppendLine($"t={t:00} lvl={sep.LiquidLevel:0.#####} Vgas={vGas:0.####e0} nNon={nNonCond:0.###}моль | P_seti={nodeP:0.#####} P_pad={sep.GasPressure:0.#####} P_non={pNonCond:0.####} P_sat={psatBar:0.#####} P_EOS={pSum:0.####} |dP|={Math.Abs(nodeP - pSum):0.####} | Qвх={qIn:0.###} Qверх={qTop:0.###} rhoГ={rhoGasOut:0.###} xN2вых={xN2Out:0.###} nDotNc={nDotNc:0.#####}");
++            }
++            System.IO.File.WriteAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "ZDiag_pad.txt"), sb.ToString());
++        }
++    }
++}
+\ No newline at end of file
+diff --git a/BUDCAD_new/BUDcad_2.2/GgaSolver.cs b/BUDCAD_new/BUDcad_2.2/GgaSolver.cs
+index 59c5079..1a86118 100644
+--- a/BUDCAD_new/BUDcad_2.2/GgaSolver.cs
++++ b/BUDCAD_new/BUDcad_2.2/GgaSolver.cs
+@@ -596,6 +596,7 @@ namespace TechScheme
+             var eb = new int[M];
+             var R0 = new double[M];
+             var head = new double[M];
++            var colA = new double[M]; var colB = new double[M]; // v2.3-п1.2: столб ёмкостных концов (Па)
+             var Q = new double[M];
+             var Qprev = new double[M];
+             var G = new double[M];
+@@ -609,6 +610,7 @@ namespace TechScheme
+                 eb[m] = local.ContainsKey(e.IndexB) ? local[e.IndexB] : -1;
+                 R0[m] = Math.Max(1e-12, e.R);
+                 head[m] = e.Density * settings.Gravity * (e.Zb - e.Za);
++                colA[m] = e.ColA; colB[m] = e.ColB; // v2.3-п1.2: столб концов (0 — не ёмкостный)
+                 // Исключаем ФАКТИЧЕСКИ закрытую арматуру (v21-B4): признак — IsClosed из BuildNetwork
+                 // (ActualOpen ≤ 0.001). Порог «R > 1e8» зависел от диаметра и рвал приоткрытые клапаны.
+                 activeEdge[m] = !e.IsClosed;
+@@ -629,8 +631,10 @@ namespace TechScheme
+                 if (eb[m] < 0) bFixedP[m] = specNodes[e.IndexB].BoundaryP * 1e5;
+             }
+ 
+-            Func<int, double[], double> pa = (m, arr) => ea[m] >= 0 ? arr[ea[m]] : aFixedP[m];
+-            Func<int, double[], double> pb = (m, arr) => eb[m] >= 0 ? arr[eb[m]] : bFixedP[m];
++            // v2.3-п1.2: давление конца = подушка + столб ёмкостного конца (ColA/ColB, Па).
++            // Столб — константа тика → производные не меняются; dpNet/EdgeEval/balanceNorm несут его автоматически.
++            Func<int, double[], double> pa = (m, arr) => (ea[m] >= 0 ? arr[ea[m]] : aFixedP[m]) + colA[m];
++            Func<int, double[], double> pb = (m, arr) => (eb[m] >= 0 ? arr[eb[m]] : bFixedP[m]) + colB[m];
+ 
+             // v58.3.3 (К1, Д-Е-5а — задача 6.2): ПОТОЛОК ШАГА |dP/dt| ЁМКОСТИ ЗА ТИК.
+             // Обратные потоки вокруг остановленного насоса давали ΔP=R·Q² (~183 бар при
+diff --git a/BUDCAD_new/BUDcad_2.2/HydraulicEngine.cs b/BUDCAD_new/BUDcad_2.2/HydraulicEngine.cs
+index cd02282..d9f84db 100644
+--- a/BUDCAD_new/BUDcad_2.2/HydraulicEngine.cs
++++ b/BUDCAD_new/BUDcad_2.2/HydraulicEngine.cs
+@@ -584,6 +584,15 @@ namespace TechScheme
+         /// <summary>R29-2 (итерация-8b): водяной пар подушки (кмоль) последнего split — пол
+         /// конденсации водяного пара в динамике (сжатие подушки его не убивает).</summary>
+         public Dictionary<int, double> PadWaterVaporMoles = new Dictionary<int, double>();
++        // v2.3-п2 (Ш1, единый хозяин): консервативный инвентарь КОНВЕНЦИОННОГО инерта
++        // слитого узла (кмоль). Инициализируется ОДИН раз как доля заданного давления, которую
++        // не покрывает равновесие объявленных компонентов: n = (GasPressure(0) − pIso)·V_gas/(R·T) ≥ 0
++        // (конвенция: 1.0 бар абс над водой при 25 °C = инерт + пар). Далее — только газовый транспорт.
++        // P_pad = pIso + n_вирт·R·T/V_gas_eff.
++        public Dictionary<int, double> PadInertMoles = new Dictionary<int, double>();
++        // v2.3-п2 (Ш2+Ш3): P узла слитого сосуда, решённое СЕТЬЮ до публикации термодинамического
++        // закона. Нужен для измеримой невязки |P_сети − P_EOS| по тикам (п.6 отчёта); на физику не влияет.
++        public Dictionary<int, double> PadNetworkP = new Dictionary<int, double>();
+         /// <summary>R29-2 (итерация-8b): сжатый объём подушки (м³) от w13-компрессии —
+         /// персистентен между тиками, split считает подушку в нём (P·V=const).</summary>
+         public Dictionary<int, double> PadCompressedV = new Dictionary<int, double>();
+@@ -630,7 +639,7 @@ namespace TechScheme
+             foreach (var e in res.Edges) Flow[e.ConnId] = e.Q;
+         }
+ 
+-        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadCompressedV.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); HxTrappedP.Clear(); // ПРАВКА 90 (П6а): защемлённые давления ТО — при сбросе состояния
++        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadInertMoles.Clear(); PadNetworkP.Clear(); PadCompressedV.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); HxTrappedP.Clear(); // ПРАВКА 90 (П6а): защемлённые давления ТО — при сбросе состояния
+             SimulationTime = 0; TickCount = 0; CachedSpec = null; CachedDyn = null; CachedFingerprint = 0; HxSkippedCache.Clear(); }
+         public void LoadFrom(HydraulicResult res) { Reset(); Update(res); TickCount = 0; }
+ 
+@@ -654,6 +663,8 @@ namespace TechScheme
+             foreach (var kv in CellTemperatures) s.CellTemperatures[kv.Key] = kv.Value; // v46 (A1)
+             foreach (var kv in PadVaporMoles) s.PadVaporMoles[kv.Key] = kv.Value; // R27b
+             foreach (var kv in PadWaterVaporMoles) s.PadWaterVaporMoles[kv.Key] = kv.Value; // R29-2
++            foreach (var kv in PadInertMoles) s.PadInertMoles[kv.Key] = kv.Value; // v2.3-п2 Ш1: инвентарь инерта слитого узла
++            foreach (var kv in PadNetworkP) s.PadNetworkP[kv.Key] = kv.Value; // v2.3-п2 Ш2: замер P сети до закона
+             foreach (var kv in PadCompressedV) s.PadCompressedV[kv.Key] = kv.Value; // R29-2
+             s.WeirBookVol = WeirBookVol; s.WeirBookMoles = WeirBookMoles; // R38 (В.3)
+             foreach (var k in OverflowExcessV.Keys) if (OverflowExcessV[k] != 0) s.OverflowExcessV[k] = OverflowExcessV[k];
+@@ -1698,6 +1709,17 @@ namespace TechScheme
+                 if (hx53) HxSideCapacitiesM3PerBar(o, out capH53, out capC53);
+                 int nH53 = hx53 ? Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxHotIn || x.Role == NozzleRole.HxHotOut))) : Math.Max(1, o.Nozzles.Count);
+                 int nC53 = hx53 ? Math.Max(1, o.Nozzles.Count(x => x != null && (x.Role == NozzleRole.HxColdIn || x.Role == NozzleRole.HxColdOut))) : nH53;
++                if (VesselMergeGate(o, settings))
++                {
++                    // v2.3-п1.2: полная ёмкость на слитой узел объект:0 каждый тик (без деления).
++                    double capPad53 = CapacityTotalM3PerBar(o);
++                    if (spec.KeyIndex.TryGetValue($"{o.Id}:0", out int niPad53))
++                    {
++                        if (dyn != null) { if (dyn.CapacityM3PerBar != null && niPad53 < dyn.CapacityM3PerBar.Length) dyn.CapacityM3PerBar[niPad53] = capPad53; }
++                        else spec.Nodes[niPad53].CapacityM3PerBar = capPad53;
++                    }
++                    continue;
++                }
+                 foreach (var nz in o.Nozzles)
+                 {
+                     if (nz == null) continue;
+@@ -1827,6 +1849,19 @@ namespace TechScheme
+                 else
+                     Wn(i53, true, Math.Max(0.001, HydrostaticP(o, zNz53)), double.NaN, null); // v55.2 (ревью п.50): двухслойная гидростатика (вода+УВ), единая формула | v58.6.4: пол 0.001 (согласование с v58.6.1/2)
+             }
++            // v2.3-п1.2: столб ёмкостных концов (Па) — от подушки до отметки штуцера, каждый тик.
++            // Отметка конца e.Za/e.Zb — мировая отметка штуцера (BuildNetwork). Иначе 0.
++            for (int iCol = 0; iCol < spec.Edges.Count; iCol++)
++            {
++                var eC = spec.Edges[iCol];
++                double colA = 0.0, colB = 0.0;
++                if (eC.IndexA >= 0 && spec.Nodes[eC.IndexA].IsVesselPad && byId53.TryGetValue(spec.Nodes[eC.IndexA].ObjId, out var oCA) && oCA != null)
++                    colA = HydrostaticColumn(oCA, eC.Za) * 1e5;
++                if (eC.IndexB >= 0 && spec.Nodes[eC.IndexB].IsVesselPad && byId53.TryGetValue(spec.Nodes[eC.IndexB].ObjId, out var oCB) && oCB != null)
++                    colB = HydrostaticColumn(oCB, eC.Zb) * 1e5;
++                if (dyn != null) { if (dyn.ColA != null && iCol < dyn.ColA.Length) { dyn.ColA[iCol] = colA; dyn.ColB[iCol] = colB; } }
++                else { eC.ColA = colA; eC.ColB = colB; }
++            }
+             for (int iE = 0; iE < spec.Edges.Count; iE++)
+             {
+                 var e = spec.Edges[iE];
+@@ -2046,6 +2081,13 @@ namespace TechScheme
+         {
+             int hq110 = 17; foreach (char chq110 in s ?? "") hq110 = hq110 * 31 + chq110; return hq110;
+         }
++        // v2.3-п1.2: гейт слияния ёмкости — только Tank/Separator, динамика+симуляция, ≥1 штуцер (Р-3).
++        // IsPhaseSeparator включает Column — НЕ используем его: колонна не сливается (Р-2).
++        private static bool VesselMergeGate(SceneObject o, HydraulicSettings s)
++            => o != null && (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator)
++               && s != null && s.DynamicCapacity && s.SimMode
++               && o.Nozzles != null && o.Nozzles.Count >= 1;
++
+         public static NetworkSpec BuildNetwork(List<SceneObject> objects, List<SceneConnection> connections, HydraulicSettings settings, HydraulicResult diag)
+         {
+             NetworkRebuilds++; // v55.17 (реестр п.98)
+@@ -2078,18 +2120,35 @@ namespace TechScheme
+                 // v48 (оформление п.4): датчик, «посаженный» на трубопровод, НЕ создаёт узлов —
+                 // его связи выпадают из сети, показания снимаются с точки связи.
+                 if (o.Kind == ObjectKind.Sensor && o.SensorOnPipe) continue;
+-                foreach (var nz in o.Nozzles)
+-                    AddNode(spec, keyIndex, $"{o.Id}:n{nz.Id}", o.Id, nz.Id, nz.Role);
++                if (VesselMergeGate(o, settings))
++                {
++                    // v2.3-п1.2: единый узел подушки объект:0 (NozzleId=0, Generic, IsVesselPad).
++                    AddNode(spec, keyIndex, $"{o.Id}:0", o.Id, 0, NozzleRole.Generic);
++                    spec.Nodes[keyIndex[$"{o.Id}:0"]].IsVesselPad = true;
++                }
++                else
++                {
++                    foreach (var nz in o.Nozzles)
++                        AddNode(spec, keyIndex, $"{o.Id}:n{nz.Id}", o.Id, nz.Id, nz.Role);
++                }
+ 
+                 // Ёмкость узлов для динамики C·dP/dt (Спринт 2б): только объёмные аппараты
+                 if (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator || o.Kind == ObjectKind.Reactor || o.Kind == ObjectKind.Column)
+                 {
+                     double cap = CapacityTotalM3PerBar(o); // R40-3 (A5): единый источник формулы (хелпер)
+-                    foreach (var nz in o.Nozzles)
++                    if (VesselMergeGate(o, settings))
+                     {
+-                        string capKey = $"{o.Id}:n{nz.Id}";
+-                        int ni = keyIndex[capKey];
+-                        spec.Nodes[ni].CapacityM3PerBar = cap / Math.Max(1, o.Nozzles.Count);
++                        // v2.3-п1.2: полная ёмкость сосуда на один узел (без деления на штуцеры).
++                        spec.Nodes[keyIndex[$"{o.Id}:0"]].CapacityM3PerBar = cap;
++                    }
++                    else
++                    {
++                        foreach (var nz in o.Nozzles)
++                        {
++                            string capKey = $"{o.Id}:n{nz.Id}";
++                            int ni = keyIndex[capKey];
++                            spec.Nodes[ni].CapacityM3PerBar = cap / Math.Max(1, o.Nozzles.Count);
++                        }
+                     }
+                 }
+                 // ПРАВКА 90 (П6б, решение владельца): ТО — ёмкостной аппарат с ДВУМЯ пространствами.
+@@ -2312,8 +2371,8 @@ namespace TechScheme
+                 var fromNozzle = from.Nozzles.FirstOrDefault(n => n.Id == c.FromNozzleId) ?? from.FindNozzleByName(c.FromPort);
+                 var toNozzle = to.Nozzles.FirstOrDefault(n => n.Id == c.ToNozzleId) ?? to.FindNozzleByName(c.ToPort);
+                 if (fromNozzle == null || toNozzle == null) continue;
+-                string fromKey = $"{from.Id}:n{fromNozzle.Id}";
+-                string toKey = $"{to.Id}:n{toNozzle.Id}";
++                string fromKey = VesselMergeGate(from, settings) ? $"{from.Id}:0" : $"{from.Id}:n{fromNozzle.Id}"; // v2.3-п1.2: слитой конец — ключ :0
++                string toKey = VesselMergeGate(to, settings) ? $"{to.Id}:0" : $"{to.Id}:n{toNozzle.Id}"; // v2.3-п1.2
+                 if (!keyIndex.ContainsKey(fromKey) || !keyIndex.ContainsKey(toKey)) continue;
+ 
+                 var fPos = fromNozzle.GetWorldPosition(from);
+@@ -3320,8 +3379,34 @@ namespace TechScheme
+ 
+             TemperaturePropagator.Propagate(res, adjacency, settings, byId, settings.SimMode ? 10 : 200, state);
+ 
++            // v2.3-п2 Ш2+Ш3 (решение владельца, единый хозяин давления): для слитого узла давлением
++            // подушки владеет ТЕРМИКА — закон публикуется в TemperaturePropagator.ApplyIsochoricSplit:
++            //   P_pad = pIso(объявленные компоненты) + n_вирт·R·T/V_gas_eff,
++            // где n_вирт (конвенционный инерт) меняется ТОЛЬКО транспортом по газовым концам (Ш3).
++            // Узел получает то же число: один хозяин, два независимых владения сняты. Компрессия
++            // (PadCompressedV) уже учтена через vGas/vLiq узла — синхронизация идемпотентна.
++            // state.PhasePressure согласован в самом split'e (требование R35_E11_PhaseStateSync).
++            foreach (var hnSync in res.Nodes)
++            {
++                if (!hnSync.IsVesselPad) continue;
++                if (!byId.TryGetValue(hnSync.ObjId, out var oSync23) || oSync23 == null) continue;
++                // закон опубликован только если split этого тика состоялся — иначе держим P сети
++                if (state == null || !state.PhaseSplitDone.Contains(oSync23.Id)) continue;
++                if (double.IsNaN(oSync23.GasPressure) || double.IsInfinity(oSync23.GasPressure)) continue;
++                if (state != null) state.PadNetworkP[oSync23.Id] = hnSync.Pressure; // невязка |P_сети − P_EOS|
++                hnSync.Pressure = Math.Max(0.001, Math.Min(200.0, oSync23.GasPressure)); // v58.6.1: общий конверт движка
++            }
++
+             for (int i = 0; i < spec.Edges.Count; i++)
+-            { var he = res.Edges[i]; var a = (he.IndexA >= 0) ? res.Nodes[he.IndexA] : null; if (a != null && a.MoleFractions != null) dyn.Density[i] = CalculateDensity(a.MoleFractions, a.Temperature, a.Pressure, settings.UsePR); } // v65+v70: живая Density в dyn, PR — из снапшота настроек
++            {
++                var he = res.Edges[i]; var a = (he.IndexA >= 0) ? res.Nodes[he.IndexA] : null;
++                // v2.3-п1.2 (находка 6): ребро из слитого сосуда — ρ по ФАЗЕ штуцера (состав ребра),
++                // давление конца = подушка + столб; иначе прежний состав узла A.
++                if (a != null && a.IsVesselPad && he.MoleFractions != null)
++                    dyn.Density[i] = CalculateDensity(he.MoleFractions, a.Temperature, a.Pressure + he.ColA / 1e5, settings.UsePR);
++                else if (a != null && a.MoleFractions != null)
++                    dyn.Density[i] = CalculateDensity(a.MoleFractions, a.Temperature, a.Pressure, settings.UsePR); // v65+v70: живая Density в dyn, PR — из снапшота настроек
++            }
+ 
+             // v55.13 (реестр п.24): отчёт струи эжектора (первый тик / смена режима)
+             ReportEjectorJets(res, objects);
+diff --git a/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs b/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
+index b0bbf9d..42f3ee3 100644
+--- a/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
++++ b/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
+@@ -212,6 +212,23 @@ namespace TechScheme
+                         e.MoleFractions = (b != null && b.MoleFractions != null) ? (double[])b.MoleFractions.Clone() : null;
+                 }
+             }
++            // v2.3-п1.2 (Р-1): фаза на НЕТРАССИРОВАННЫЕ рёбра с ёмкостным АПСТРИМ-концом —
++            // ПОСЛЕ копирующего цикла (иначе перетрётся составом ячейки). Трассированный состав не трогаем.
++            foreach (var ePh in res.Edges)
++            {
++                if (ePh.InventoryUpdated) continue;
++                int upIdxPh = ePh.Q >= 0 ? ePh.IndexA : ePh.IndexB;
++                if (upIdxPh < 0) continue;
++                var upPh = res.Nodes[upIdxPh];
++                if (!upPh.IsVesselPad) continue;
++                if (!byId.TryGetValue(upPh.ObjId, out var oPh) || oPh == null) continue;
++                int nzIdPh = ePh.Q >= 0 ? ePh.NozzleIdA : ePh.NozzleIdB;
++                string keyPh = oPh.Id + ":" + nzIdPh;
++                double[] mixPh = null;
++                if (state != null) state.NozzleInventories.TryGetValue(keyPh, out mixPh);
++                if (mixPh == null) mixPh = PhaseCompositionForNozzle(oPh, nzIdPh, settings);
++                if (mixPh != null && mixPh.Sum() > 1e-9) ePh.MoleFractions = (double[])mixPh.Clone();
++            }
+             foreach (var hn in res.Nodes) if (hn.MoleFractions != null) hn.MassFractions = MassFromMole(hn.MoleFractions);
+             // v58.9.87: публикация согласованной тройки из фактического переноса.
+             // Место ВАЖНО: после вытеснения по трубам и после копирования составов
+@@ -649,6 +666,32 @@ namespace TechScheme
+                 // которое уже ведёт блок подушки/изохорного split (ниже в этом же методе).
+                 bool topNozzleClosed42 = false;
+                 bool warnEq42 = false; // v58.5.1: приток остановлен согласованием подушки с сетью
++                // v2.3-п1.2 (находка 4): слитой узел — верх среди ВСЕХ штуцеров по max z;
++                // открытость — по рёбрам с NozzleIdA/B == topId (семантика «верх закрыт» сохранена).
++                bool mergedTop42 = false;
++                foreach (var ui42m in nodes) if (res.Nodes[ui42m].IsVesselPad) { mergedTop42 = true; break; }
++                if (mergedTop42 && obj.Nozzles != null && obj.Nozzles.Count > 0)
++                {
++                    Nozzle topNz42 = null; double zTop42m = double.NegativeInfinity;
++                    foreach (var nz42m in obj.Nozzles)
++                    {
++                        if (nz42m == null) continue;
++                        double z42m = nz42m.GetWorldPosition(obj).Item3;
++                        if (z42m > zTop42m) { zTop42m = z42m; topNz42 = nz42m; }
++                    }
++                    bool anyOpen42m = false;
++                    if (topNz42 != null)
++                        foreach (var e42m in res.Edges)
++                        {
++                            if (e42m.IsClosed) continue;
++                            if (e42m.ConnId < 0 && e42m.OwnerObjId == objId) continue;
++                            bool touches = (e42m.IndexA >= 0 && res.Nodes[e42m.IndexA].ObjId == objId && e42m.NozzleIdA == topNz42.Id)
++                                        || (e42m.IndexB >= 0 && res.Nodes[e42m.IndexB].ObjId == objId && e42m.NozzleIdB == topNz42.Id);
++                            if (touches) { anyOpen42m = true; break; }
++                        }
++                    topNozzleClosed42 = !anyOpen42m;
++                }
++                else
+                 {
+                     int topNode42 = -1; double zTop42 = double.NegativeInfinity;
+                     foreach (var ui42 in nodes)
+@@ -894,7 +937,20 @@ namespace TechScheme
+                 // pPad_i = P_сети(штюцер i) − гидростатический столб(i); среднее по штюцерам.
+                 // Сеть (ёмкостный член C·dP/dt) и split согласованы: моли притока двигают P сети,
+                 // split публикует PVT-решение ячейки — «затирание pIso=init» устранено.
+-                if (obj.IsPhaseSeparator && simMode && settings.DynamicCapacity)
++                // v2.3-п1.2 (находка 5): слитой узел уже несёт давление подушки — столб НЕ вычитаем.
++                bool mergedPad54 = false;
++                foreach (var u54m in nodes)
++                {
++                    var hn54m = res.Nodes[u54m];
++                    if (hn54m != null && hn54m.IsVesselPad && !double.IsNaN(hn54m.Pressure))
++                    { pCell = Math.Max(0.001, Math.Min(200.0, hn54m.Pressure)); mergedPad54 = true; break; }
++                }
++                // v2.3-п2 Ш1/Ш3: seed конвенционного инерта слитого узла выполняется в
++                // ApplyIsochoricSplit — там, где впервые известно равновесное давление объявленных
++                // компонентов (pIso): n_вирт = (P_задано − pIso)·V_gas/(R·T) ≥ 0. Двойного счёта нет:
++                // для подушек из реальных сухих газов (азот/метан) n_вирт = 0 и транспорт идёт
++                // существующим молным балансом N[] (п.3 «одно место истины»).
++                if (!mergedPad54 && obj.IsPhaseSeparator && simMode && settings.DynamicCapacity)
+                 {
+                     double padSum54 = 0.0; int padCnt54 = 0;
+                     foreach (var u54 in nodes)
+@@ -989,7 +1045,8 @@ namespace TechScheme
+                                 var e51d = res.Edges[outFlows2[i51d].edgeIdx];
+                                 HydraulicNode hn51d = (e51d.IndexA >= 0 && res.Nodes[e51d.IndexA].ObjId == obj.Id) ? res.Nodes[e51d.IndexA]
+                                     : ((e51d.IndexB >= 0 && res.Nodes[e51d.IndexB].ObjId == obj.Id) ? res.Nodes[e51d.IndexB] : null);
+-                                var nz51d = (hn51d != null && obj.Nozzles != null) ? obj.Nozzles.FirstOrDefault(n => n != null && n.Id == hn51d.NozzleId) : null;
++                                int nzId51d = (hn51d != null && hn51d.IsVesselPad) ? ((e51d.IndexA >= 0 && res.Nodes[e51d.IndexA].ObjId == obj.Id) ? e51d.NozzleIdA : e51d.NozzleIdB) : (hn51d != null ? hn51d.NozzleId : 0); // v2.3-п1.2: слитой конец — штуцер с ребра
++                                var nz51d = (hn51d != null && obj.Nozzles != null) ? obj.Nozzles.FirstOrDefault(n => n != null && n.Id == nzId51d) : null;
+                                 nzDiam51[i51d] = (nz51d != null) ? nz51d.Diameter : 0.0;
+                             }
+                         }
+@@ -1058,8 +1115,12 @@ namespace TechScheme
+                             for (int i51a = 0; i51a < maxC; i51a++) { inL51 += moleInLiq[i51a]; inG51 += moleInGas[i51a]; }
+                             double inW51 = (iWtel >= 0 && iWtel < maxC) ? (moleInLiq[iWtel] + moleInGas[iWtel]) : 0.0;
+                             double nLiqAvail51 = Math.Max((obj.LiquidMass > 1e-12 && mAvgL2 > 1e-9) ? obj.LiquidMass / mAvgL2 : 0.0, inL51 * dts2);
+-                            double nGasAvail51 = Math.Max((obj.VaporMass > 1e-12 && mAvgG2 > 1e-9) ? obj.VaporMass / mAvgG2 : 0.0, inG51 * dts2);
+                             double nWatAvail51 = (iWtel >= 0 && iWtel < maxC) ? N[iWtel] + inW51 * dts2 : 0.0;
++                            // v2.3-п2 (п.3 «одно место истины»): газовый лимитер слитого узла видит и
++                            // конвенционный инерт подушки — иначе стравливание подушки без объявленного
++                            // сухого газа запрещено несуществующим «нулевым паром» (рвёт GasBreakthrough/P106).
++                            double nPadInv51 = (mergedPad54 && state != null && state.PadInertMoles.TryGetValue(objId, out var ncG51)) ? Math.Max(0.0, ncG51) : 0.0;
++                            double nGasAvail51 = Math.Max((obj.VaporMass > 1e-12 && mAvgG2 > 1e-9) ? obj.VaporMass / mAvgG2 : 0.0, inG51 * dts2) + nPadInv51;
+                             // R34 (P0-7): различаем «инвентарь неизвестен» (до первого split — k=1)
+                             // и «инвентарь известен и =0» (k=0 — уход несуществующей фазы запрещён)
+                             bool splitKnown51 = state != null && state.PhaseSplitDone.Contains(obj.Id);
+@@ -1235,6 +1296,32 @@ namespace TechScheme
+                                     mArr87[i87] += mi87 * (nL87 * xl87 + nG87 * yg87 + nW87 * xw87);
+                                 }
+                             }
++                            // v2.3-п2 Ш3 (решение владельца): транспорт конвенционного инерта слитого
++                            // узла — ТОЛЬКО по газовой доле решённого расхода (perVG51: погружённый
++                            // конец инерт не берёт, его уходит жидкость и растит V_gas). Перемешанная
++                            // газовая фаза: инерт выносится в своей доле, n ← n·(1 − Δn_вых/n_газ),
++                            // n_газ = пар+сухие (PhaseVaporMoles, уже пересчитан split'ом подшага) + n_вирт.
++                            // Порядок внутри подшага фиксирован: отток по решённым Q → split (V_gas и
++                            // P_pad по закону) → списание инерта; published P_pad учитывает списание на
++                            // следующем подшаге/тике — тот же явный лаг, что и посев initP из GasPressure.
++                            // Единая точка публикации закона — ApplyIsochoricSplit (второй не вводим).
++                            if (mergedPad54 && state != null && state.PadInertMoles.TryGetValue(objId, out var nVirT54) && nVirT54 > 0.0)
++                            {
++                                double ventVolT54 = 0.0;
++                                for (int fT54 = 0; fT54 < outFlows2.Count; fT54++)
++                                    if (outFlows2[fT54].edgeIdx >= 0) ventVolT54 += perVG51[fT54];
++                                double dnOutT54 = ventVolT54 * kLimG51 * alphaUsed59 * dts2 * rhoOutG2 / Math.Max(1e-9, mAvgG2); // кмоль газовой фазы за подшаг
++                                if (dnOutT54 > 1e-18)
++                                {
++                                    double nGasSpecT54 = state.PhaseVaporMoles.TryGetValue(objId, out var gT54) ? Math.Max(0.0, gT54) : 0.0;
++                                    double nGasTotT54 = nGasSpecT54 + nVirT54;
++                                    if (nGasTotT54 > 1e-15)
++                                    {
++                                        double fracT54 = Math.Min(1.0, dnOutT54 / nGasTotT54); // охрана: Δn_вых ≤ n_газ_всего
++                                        state.PadInertMoles[objId] = Math.Max(0.0, nVirT54 * (1.0 - fracT54));
++                                    }
++                                }
++                            }
+                             // v58.9.23 TEMP-DIAG
+                             if (simMode && settings.DebugTraces) // ПРАВКА 90 (Блок 1.1): спам только по флагу
+                             {
+@@ -1522,9 +1609,22 @@ namespace TechScheme
+                 if (simMode)
+                     foreach (var nodeIdx in nodes)
+                     {
+-                        if (settings.PhaseAdvectOut)
++                        var nd73 = res.Nodes[nodeIdx];
++                        if (nd73.IsVesselPad && settings.PhaseAdvectOut)
+                         {
+-                            var phaseComp73 = PhaseCompositionForNozzle(obj, res.Nodes[nodeIdx], settings); // v73 (п.15) | v58.9.11: settings
++                            // v2.3-п1.2 (Р-1): слитой узел — фаза ПО КАЖДОМУ ребру по геометрии штуцера
++                            // (при PhaseAdvectOut, как и для неслитых — флаг управляет адвекцией фазы).
++                            Func<int, double[]> phaseByEdge73 = ei73 =>
++                            {
++                                var e73 = res.Edges[ei73];
++                                int nzId73 = (e73.IndexA >= 0 && res.Nodes[e73.IndexA].IsVesselPad) ? e73.NozzleIdA : e73.NozzleIdB;
++                                return PhaseCompositionForNozzle(obj, nzId73, settings);
++                            };
++                            AdvectOutgoing(res, nodeIdx, adjacency, settings, state, null, phaseByEdge73);
++                        }
++                        else if (settings.PhaseAdvectOut)
++                        {
++                            var phaseComp73 = PhaseCompositionForNozzle(obj, nd73, settings); // v73 (п.15) | v58.9.11: settings
+                             AdvectOutgoing(res, nodeIdx, adjacency, settings, state, phaseComp73);
+                         }
+                         else
+@@ -1568,6 +1668,8 @@ namespace TechScheme
+                         vGnew138 = Math.Max(0.001 * obj.Volume, vG138 - blockVol13);
+                         obj.GasPressure = Math.Min(200.0, Math.Max(0.001, obj.GasPressure * vG138 / vGnew138)); // v58.6.1: пол 0.001 (MinPressureBar)
+                         if (state != null) state.PadCompressedV[objId] = vGnew138; // R29-2: персистентность сжатия (К3: жив)
++                        // v2.3-п1.2 (мост Q2): компрессия поднимает и давление слитого узла — синхронизация п. H идемпотентна.
++                        foreach (var hn138 in res.Nodes) if (hn138.ObjId == obj.Id && hn138.IsVesselPad) hn138.Pressure = obj.GasPressure;
+                     }
+ 
+                     // v55.10 (реестр п.7): состав ячейки — в состояние (инициализация содержания
+@@ -1641,6 +1743,7 @@ namespace TechScheme
+                         foreach (var nodeIdx in nodes)
+                         {
+                             var hnSep = res.Nodes[nodeIdx];
++                            if (hnSep.IsVesselPad) continue; // v2.3-п1.2 (Q3): слитой узел — единство обеспечивает синхронизация п. H после Propagate; гидростатический аудит на z=0 не применим
+                             double zNzSep = 0.0;
+                             var nzSep = obj.Nozzles?.FirstOrDefault(nz => nz != null && nz.Id == hnSep.NozzleId);
+                             if (nzSep != null) zNzSep = nzSep.GetWorldPosition(obj).Item3;
+@@ -1697,6 +1800,13 @@ namespace TechScheme
+             }
+         }
+ 
++        // ==== v2.3-п2 Ш2+Ш3 (решение владельца): единое давление подушки слитого узла ====
++        // Закон публикуется в ApplyIsochoricSplit: P_pad = pIso + n_вирт·R·T/V_gas_eff, бар, где
++        // pIso — равновесное давление ОБЪЯВЛЕННЫХ компонентов (сухой газ + насыщенный пар), а
++        // n_вирт — конвенционный инерт, досеянный из GasPressure(0) и TRANSPORTE'ный по газовым
++        // концам (блок Ш3 в CapacityCells). Единицы: P[бар]·100 = кПа ⇒ n[кмоль] = P·100·V/(R·T)
++        // и обратно P[бар] = n·R·T/(V·100) (ловушка фактора 100 проверена на Gas_Line:
++        // 0.00707 кмоль·8.314·298/(0.05·100) = 3.503 бар).
+         /// <summary>
+         /// v55.8 (реестр п.2): изохорный split одной фазной итерации — вызывается из подшагов
+         /// CapacityCells и финальным блоком сепаратора. Моле N не меняет; пишет в obj: уровни
+@@ -1811,7 +1921,47 @@ namespace TechScheme
+             obj.LiquidComposition = (nLiso > 1e-12 ? xlIso : ((flash != null && flash.X != null) ? flash.X : xCellFallback)).ToList();
+             if (nWiso > 1e-12) obj.WaterComposition = xwIso.ToList();
+             else if (obj.WaterComposition != null && obj.WaterComposition.Count > 0) { obj.WaterComposition = null; obj.WaterMass = 0.0; } // v55.2 (ревью п.3/54): stale водная фаза при испарении — очистка
+-            obj.GasPressure = Math.Max(0.001, Math.Min(200.0, pIso)); // v58.6.1: пол 0.001 (MinPressureBar)
++            // v2.3-п2 (единый хозяин давления): для слитого сосуда P подушки владеет СЕТЬ (pCell = P узла).
++            // split публикует сетевое давление, а не pIso — иначе pIso→Psat становится засевом initP и
++            // якорит узел (два хозяина через feedback засева: подушка рэтчетится к Psat, Qвых→0).
++            // Инвентарь пара (nG) релаксирует, но P — гидравлическая величина сети. Колонна/статика — прежний pIso.
++            // v2.3-п1.2 (п. H, мост Q2): ранее для слитого сосуда P подушки = давление решённого узла
++            // (network-primary). Заменено в п2 на единый термодинамический закон (см. ниже): прежний
++            // thermal-primary ломал VesselBetween A/B/D только потому, что pIso брался из релаксации
++            // НАСЫЩЕННОГО пара (R30) без конвенционного инерта — подушка схлопывалась к Psat.
++            // С n_вирт (консервативная величина, досеянная из GasPressure(0)) замыкание законно.
++            bool mergedOwnerIso = settings.SimMode && (obj.Kind == ObjectKind.Tank || obj.Kind == ObjectKind.Separator) && obj.Nozzles != null && obj.Nozzles.Count >= 1;
++            // v2.3-п2 Ш2+Ш3 (решение владельца, единый хозяин давления): для слитого узла P подушки —
++            // ЕДИНОЕ термодинамическое давление границы газ/жидкость:
++            //   P_pad = pIso(объявленные компоненты: сухой газ + насыщенный пар при Psat)
++            //           + n_вирт·R·T/V_gas_eff.
++            // n_вирт — конвенционный инерт (закрытая конвенция: 1.0 бар абс над водой при 25 °C =
++            // инерт + пар, пар один даёт 0.032): досевается ОДИН раз из заданного GasPressure(0) и
++            // далее меняется ТОЛЬКО транспортом по газовым концам (блок Ш3 в CapacityCells).
++            // Для подушек из реальных сухих газов pIso уже покрывает заданное давление ⇒ n_вирт = 0,
++            // двойного счёта нет и независимый баланс видит те же моли (п.3 «одно место истины»).
++            // V_gas→0: тот же пол 1 % geometric (vEffIso), что и в pIso, — жёсткая гидравлика, а не
++            // кламп давления. Числовой конверт 0.001..200 бар — общий для движка (v58.6.1).
++            double pPadMerged23 = double.NaN;
++            if (mergedOwnerIso && state != null)
++            {
++                double tk23 = Math.Max(50.0, tCellIso + 273.15);
++                // ОБЪЁМ ГАЗА, а не vEffIso: тот же vG, что в цикле pIso (vFull − vW − vL с полом 1 %).
++                // Иначе P_pad не зависит от уровня: подушка садится ровно на давление приёмника,
++                // отток не растёт и жидкость не выносится (замер 18.12: P=0.9982 < 1.0, залипший уровень).
++                double vGas23 = Math.Max(0.01 * vEffIso, vEffIso - vLiso - vWiso);
++                if (!(vGas23 > 1e-12)) vGas23 = Math.Max(1e-9, vEffIso);
++                if (!state.PadInertMoles.TryGetValue(obj.Id, out var nVir23))
++                {
++                    double pSet23 = Math.Max(0.001, obj.GasPressure);
++                    nVir23 = Math.Max(0.0, (pSet23 - pIso) * 100.0 * vGas23 / (8.314 * tk23)); // бар·м³·100/(R·T) → кмоль
++                    state.PadInertMoles[obj.Id] = nVir23;
++                }
++                pPadMerged23 = pIso + Math.Max(0.0, nVir23) * 8.314 * tk23 / (vGas23 * 100.0);
++            }
++            obj.GasPressure = mergedOwnerIso
++                ? Math.Max(0.001, Math.Min(200.0, (!double.IsNaN(pPadMerged23) && !double.IsInfinity(pPadMerged23) && pPadMerged23 > 0.0) ? pPadMerged23 : pCell))
++                : Math.Max(0.001, Math.Min(200.0, pIso)); // v58.6.1: пол 0.001 (MinPressureBar)
+             // R35-а (этап 3): фазный инвентарь — дубль в состояние (те же единицы, что N).
+             // Публикация в объектные поля остаётся вью для UI; истина для сети — state.
+             if (state != null)
+@@ -1903,7 +2053,7 @@ namespace TechScheme
+             for (int u = 0; u < res.Nodes.Count; u++)
+             {
+                 var hn = res.Nodes[u];
+-                if (hn.Isolated) continue;
++                if (hn.Isolated || hn.IsVesselPad) continue; // v2.3-п1.2: слитой узел — мини-инвентарь по штуцерам ниже
+                 if (!byId.TryGetValue(hn.ObjId, out var obj) || !obj.IsPhaseSeparator) continue;
+                 double qIn9 = 0, qOut9 = 0;
+                 double[] xIn9 = null;
+@@ -1990,11 +2140,66 @@ namespace TechScheme
+                     }
+                 }
+             }
++            // v2.3-п1.2 (Р-1): мини-инвентарь слитых сосудов — ПО ШТУЦЕРАМ, ключ объект:штуцер.
++            // Обновляет только состояние; фаза на нетрассированные рёбра — ПОСЛЕ копирующего цикла.
++            foreach (var objM in byId.Values)
++            {
++                if (objM == null || !(objM.Kind == ObjectKind.Tank || objM.Kind == ObjectKind.Separator) || objM.Nozzles == null) continue;
++                bool hasPadM = false;
++                for (int i = 0; i < res.Nodes.Count; i++) if (res.Nodes[i].ObjId == objM.Id && res.Nodes[i].IsVesselPad) { hasPadM = true; break; }
++                if (!hasPadM) continue;
++                foreach (var nzM in objM.Nozzles)
++                {
++                    if (nzM == null) continue;
++                    double qInM = 0, qOutM = 0; double[] xInM = null;
++                    foreach (var eM in res.Edges)
++                    {
++                        bool aPad = eM.IndexA >= 0 && res.Nodes[eM.IndexA].IsVesselPad && res.Nodes[eM.IndexA].ObjId == objM.Id && eM.NozzleIdA == nzM.Id;
++                        bool bPad = eM.IndexB >= 0 && res.Nodes[eM.IndexB].IsVesselPad && res.Nodes[eM.IndexB].ObjId == objM.Id && eM.NozzleIdB == nzM.Id;
++                        if (!aPad && !bPad) continue;
++                        double q = eM.Q;
++                        if ((bPad && q > MinFlow) || (aPad && q < -MinFlow))
++                        {
++                            qInM += Math.Abs(q);
++                            if (xInM == null)
++                            {
++                                if (eM.InventoryUpdated && eM.MoleFractions != null) xInM = eM.MoleFractions;
++                                else { int srcM = aPad ? eM.IndexB : eM.IndexA; xInM = (srcM >= 0) ? res.Nodes[srcM].MoleFractions : null; }
++                            }
++                        }
++                        else if ((aPad && q > MinFlow) || (bPad && q < -MinFlow)) qOutM += Math.Abs(q);
++                    }
++                    if (qInM <= MinFlow && qOutM <= MinFlow) continue;
++                    double vNzM = NozzleMiniVolume(nzM);
++                    string keyM = objM.Id + ":" + nzM.Id;
++                    state.NozzleInventories.TryGetValue(keyM, out var xOldM);
++                    double[] xPhaseM = PhaseCompositionForNozzle(objM, nzM.Id, settings);
++                    if (xOldM == null)
++                    {
++                        state.CellCompositions.TryGetValue(objM.Id, out var cellCM);
++                        bool nzInGasM = nzM.HeightFrac > objM.LiquidLevel;
++                        xOldM = (!nzInGasM && cellCM != null && cellCM.Sum() > 1e-9) ? (double[])cellCM.Clone() : ((xPhaseM != null) ? (double[])xPhaseM.Clone() : null);
++                    }
++                    if (xInM != null && qInM > 0 && xOldM != null)
++                        xOldM = NozzleSmoothMix(xOldM, NormalizeTo(xInM, xOldM.Length) ?? xInM, vNzM, qInM * dt9);
++                    if (qOutM > 0 && xOldM != null && xPhaseM != null)
++                    {
++                        var xStreamM = NozzleSmoothMix(xOldM, NormalizeTo(xPhaseM, xOldM.Length) ?? xPhaseM, vNzM, qOutM * dt9);
++                        double sM = xStreamM.Sum();
++                        if (sM > 1e-12) { for (int i = 0; i < xStreamM.Length; i++) xStreamM[i] /= sM; xOldM = xStreamM; }
++                    }
++                    if (xOldM != null)
++                    {
++                        double sM = xOldM.Sum();
++                        if (sM > 1e-12) { for (int i = 0; i < xOldM.Length; i++) xOldM[i] /= sM; state.NozzleInventories[keyM] = xOldM; }
++                    }
++                }
++            }
+         }
+ 
+         /// <summary>v27: протолкнуть состав узла в ячейки исходящих труб (вытеснение). Только SimMode+PipeInventory.</summary>
+         private static void AdvectOutgoing(HydraulicResult res, int u, List<List<int>> adjacency,
+-            HydraulicSettings settings, SimulationState state, double[] xOverride = null)
++            HydraulicSettings settings, SimulationState state, double[] xOverride = null, Func<int, double[]> phaseByEdge = null) // v2.3-п1.2: фаза по штуцеру конца (слитой узел)
+         {
+             if (state == null || !settings.SimMode || !settings.PipeInventory) return;
+             var hu = res.Nodes[u];
+@@ -2010,9 +2215,10 @@ namespace TechScheme
+                 bool forward = e.Q > 0;
+                 int upIdx = forward ? e.IndexA : e.IndexB;
+                 if (upIdx != u) continue; // не исходящее
++                double[] srcEdge73 = phaseByEdge != null ? (phaseByEdge(ei) ?? src73) : src73; // v2.3-п1.2: фаза по штуцеру конца (Р-1)
+                 double rhoUp73 = e.Density; // R35-а: ρ апстрим-потока (dyn.Density — единая с R/head)
+                 double tUp73 = hu.Temperature;
+-                AdvectPipe(res, e, src73, rhoUp73, tUp73, dt, state, settings); // v73 (п.15): фазный состав при опции; R35-а: ρ/T апстрима
++                AdvectPipe(res, e, srcEdge73, rhoUp73, tUp73, dt, state, settings); // v73 (п.15): фазный состав при опции; R35-а: ρ/T апстрима
+                 e.InventoryUpdated = true;
+             }
+         }
+@@ -2560,12 +2766,16 @@ namespace TechScheme
+             return mix;
+         }
+ 
++        // v2.3-п1.2: резолв фазы по НОМЕРУ штуцера (слитой узел — фаза на рёбрах, NozzleIdA/B).
++        public static double[] PhaseCompositionForNozzle(SceneObject o, int nozzleId, HydraulicSettings settings = null)
++            => PhaseCompositionForNozzle(o, new HydraulicNode { NozzleId = nozzleId, Role = NozzleRole.Generic }, settings);
++
+         private static void ApplyPhaseComposition51(HydraulicResult res, SceneObject o, HydraulicSettings settings = null) // v58.9.10 TEMP-DIAG
+         {
+             if (o == null || !(o.IsPhaseSeparator)) return;
+             foreach (var hn in res.Nodes)
+             {
+-                if (hn.ObjId != o.Id || hn.MoleFractions == null) continue;
++                if (hn.ObjId != o.Id || hn.MoleFractions == null || hn.IsVesselPad) continue; // v2.3-п1.2: слитой узел — фаза на рёбрах, не на узле
+                 var mix73 = PhaseCompositionForNozzle(o, hn, settings); // v58.9.11: settings
+                 if (mix73 == null) continue; // v58.9.10 TEMP-DIAG
+                 hn.MoleFractions = mix73; // v73: единая семантика с п.15

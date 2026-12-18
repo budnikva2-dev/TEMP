@@ -1,0 +1,49 @@
+noz in.Id=357 out.Id=358; cIn.Id=260 cOut.Id=261; tank.Id=442
+=== tick 1 === lvl=0.510063 GasP=1.016375 mL=0 mW=3356.465355 mG=0.074813 conv=True iters=7 imb=0
+  NODE key=442:0 NozzleId=0 P=1.016375 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=277.508601 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=0 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=64.060215 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=0 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 2 === lvl=0.518794 GasP=1.033485 mL=0 mW=3413.92122 mG=0.07348 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.033485 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=276.096924 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=294.089718 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=70.849693 R=2,934e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=294.089718 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 3 === lvl=0.527157 GasP=1.051092 mL=0 mW=3468.95286 mG=0.072203 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.051092 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=274.643569 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=549.254634 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=75.570962 R=3,161e7 IsClosed=False rho=971.224173 A=442:0(nz358) B=444:n360(nz360) ColA=549.254634 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 5 === lvl=0.543039 GasP=1.085989 mL=0 mW=3573.465382 mG=0.069778 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.085989 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=271.702341 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=1029.562492 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=85.401431 R=3,195e7 IsClosed=False rho=976.799148 A=442:0(nz358) B=444:n360(nz360) ColA=1029.562492 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 10 === lvl=0.578423 GasP=1.174477 mL=0 mW=3806.306583 mG=0.064375 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.174477 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=264.198034 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=2098.513896 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=106.367918 R=3,195e7 IsClosed=False rho=992.83331 A=442:0(nz358) B=444:n360(nz360) ColA=2098.513896 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 20 === lvl=0.633535 GasP=1.346335 mL=0 mW=4168.967005 mG=0.055959 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.346335 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=249.309774 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=3765.723446 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=137.693033 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=3765.723446 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 40 === lvl=0.69679 GasP=1.620596 mL=0 mW=4585.219996 mG=0.0463 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.620596 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=224.171791 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=5691.652068 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=175.675105 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=5691.652068 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 60 === lvl=0.722003 GasP=1.764699 mL=0 mW=4751.129914 mG=0.04245 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.764699 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=209.99318 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=6466.325267 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=192.399581 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=6466.325267 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 100 === lvl=0.733495 GasP=1.839432 mL=0 mW=4826.757161 mG=0.040695 conv=True iters=6 imb=0
+  NODE key=442:0 NozzleId=0 P=1.839432 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=202.298258 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=6821.50937 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=200.47481 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=6821.50937 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 150 === lvl=0.734699 GasP=1.847635 mL=0 mW=4834.678658 mG=0.040511 conv=True iters=5 imb=0
+  NODE key=442:0 NozzleId=0 P=1.847635 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=201.437643 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=6858.802817 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=201.33954 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=6858.802817 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 200 === lvl=0.734764 GasP=1.848077 mL=0 mW=4835.1031 mG=0.040502 conv=True iters=4 imb=0
+  NODE key=442:0 NozzleId=0 P=1.848077 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=201.391216 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=6860.801553 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=201.38598 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=6860.801553 ColB=0 Za=2.025 Zb=1.17 invUpd=True
+=== tick 300 === lvl=0.734767 GasP=1.848101 mL=0 mW=4835.126958 mG=0.040501 conv=True iters=3 imb=0
+  NODE key=442:0 NozzleId=0 P=1.848101 IsVesselPad=True IsBoundary=False Isolated=False Role=Generic
+  cIn  Q_m3h=201.388605 R=3,195e7 IsClosed=False rho=993.012 A=443:n359(nz359) B=442:0(nz357) ColA=0 ColB=6860.913904 Za=1.17 Zb=2.025 invUpd=True
+  cOut Q_m3h=201.38859 R=3,195e7 IsClosed=False rho=993.012 A=442:0(nz358) B=444:n360(nz360) ColA=6860.913904 ColB=0 Za=2.025 Zb=1.17 invUpd=True

@@ -1,0 +1,18 @@
+diff --git a/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs b/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
+index 4b0677d..27af47a 100644
+--- a/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
++++ b/BUDCAD_new/BUDcad_2.2/TemperaturePropagator.cs
+@@ -1882,7 +1882,12 @@ namespace TechScheme
+             obj.LiquidComposition = (nLiso > 1e-12 ? xlIso : ((flash != null && flash.X != null) ? flash.X : xCellFallback)).ToList();
+             if (nWiso > 1e-12) obj.WaterComposition = xwIso.ToList();
+             else if (obj.WaterComposition != null && obj.WaterComposition.Count > 0) { obj.WaterComposition = null; obj.WaterMass = 0.0; } // v55.2 (ревью п.3/54): stale водная фаза при испарении — очистка
+-            obj.GasPressure = Math.Max(0.001, Math.Min(200.0, pIso)); // v58.6.1: пол 0.001 (MinPressureBar)
++            // v2.3-п2 (единый хозяин давления): для слитого сосуда P подушки владеет СЕТЬ (pCell = P узла).
++            // split публикует сетевое давление, а не pIso — иначе pIso→Psat становится засевом initP и
++            // якорит узел (два хозяина через feedback засева: подушка рэтчетится к Psat, Qвых→0).
++            // Инвентарь пара (nG) релаксирует, но P — гидравлическая величина сети. Колонна/статика — прежний pIso.
++            bool mergedOwnerIso = settings.SimMode && (obj.Kind == ObjectKind.Tank || obj.Kind == ObjectKind.Separator) && obj.Nozzles != null && obj.Nozzles.Count >= 1;
++            obj.GasPressure = mergedOwnerIso ? Math.Max(0.001, Math.Min(200.0, pCell)) : Math.Max(0.001, Math.Min(200.0, pIso)); // v58.6.1: пол 0.001 (MinPressureBar)
+             // R35-а (этап 3): фазный инвентарь — дубль в состояние (те же единицы, что N).
+             // Публикация в объектные поля остаётся вью для UI; истина для сети — state.
+             if (state != null)

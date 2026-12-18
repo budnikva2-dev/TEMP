@@ -1,0 +1,46 @@
+level=0,5 Q=4215,743 rho=2,778 R=4,504e4 Pa=1,1167 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,417 specRho=2,373 lvlAfter=0,5336
+level=1 Q=605,049 rho=992,854 R=1,61e7 Pa=0,3283 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,622 lvlAfter=0,9941
+level=0,5 Q=4215,743 rho=2,778 R=4,504e4 Pa=1,1167 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,387 specRho=2,373 lvlAfter=0,5336
+level=1 Q=605,049 rho=992,854 R=1,61e7 Pa=0,3283 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,622 lvlAfter=0,9941
+level=0,5 Q=4042,058 rho=2,641 R=4,281e4 Pa=0,8489 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,081 specRho=2,076 lvlAfter=0,5338
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=4215,743 rho=2,778 R=4,504e4 Pa=1,1167 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,417 specRho=2,373 lvlAfter=0,5336
+level=1 Q=605,049 rho=992,854 R=1,61e7 Pa=0,3283 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,622 lvlAfter=0,9941
+level=0,5 Q=4215,743 rho=2,778 R=4,504e4 Pa=1,1167 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,417 specRho=2,373 lvlAfter=0,5336
+level=1 Q=605,049 rho=992,854 R=1,61e7 Pa=0,3283 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,622 lvlAfter=0,9941
+level=0,5 Q=4796,803 rho=3,451 R=5,594e4 Pa=2,1377 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=3,707 specRho=3,494 lvlAfter=0,5327
+level=1 Q=329,068 rho=992,854 R=1,61e7 Pa=0,0317 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,371 lvlAfter=0,9925
+level=0,5 Q=4215,743 rho=2,778 R=4,504e4 Pa=1,1167 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,417 specRho=2,373 lvlAfter=0,5336
+level=1 Q=605,049 rho=992,854 R=1,61e7 Pa=0,3283 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,012 specRho=992,622 lvlAfter=0,9941
+level=0,5 Q=4150,31 rho=2,724 R=4,416e4 Pa=0,8656 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,104 specRho=2,094 lvlAfter=0,5337
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=4151,112 rho=2,725 R=4,417e4 Pa=0,866 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,105 specRho=2,094 lvlAfter=0,5337
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=4151,112 rho=2,725 R=4,417e4 Pa=0,866 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,105 specRho=2,094 lvlAfter=0,5337
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=4151,112 rho=2,725 R=4,417e4 Pa=0,866 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,105 specRho=2,094 lvlAfter=0,5337
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=4151,112 rho=2,725 R=4,417e4 Pa=0,866 Pb=0,5 ColA=0 Za=4,653 Zb=1,17 dynRho=2,105 specRho=2,094 lvlAfter=0,5337
+level=1 Q=671,661 rho=992,855 R=1,61e7 Pa=2,5489 Pb=0,5 ColA=1064,921 Za=4,653 Zb=1,17 dynRho=993,011 specRho=992,247 lvlAfter=0,992
+level=0,5 Q=5432,921 rho=3,172 R=5,142e4 Pa=1,5954 Pb=0,5 ColA=0 Za=4,435 Zb=1,17 dynRho=2,934 specRho=2,927 lvlAfter=0,5078
+level=1 Q=677,65 rho=992,898 R=1,61e7 Pa=2,0317 Pb=0,5 ColA=1103,885 Za=4,435 Zb=1,17 dynRho=993,012 specRho=992,874 lvlAfter=0,9988
+level=0,5 Q=5418,014 rho=3,157 R=5,117e4 Pa=1,5853 Pb=0,5 ColA=0 Za=4,435 Zb=1,17 dynRho=2,922 specRho=2,915 lvlAfter=0,5078
+level=1 Q=677,65 rho=992,898 R=1,61e7 Pa=2,0317 Pb=0,5 ColA=1103,885 Za=4,435 Zb=1,17 dynRho=993,012 specRho=992,874 lvlAfter=0,9988
+level=0,5 Q=5418,014 rho=3,157 R=5,117e4 Pa=1,5853 Pb=0,5 ColA=0 Za=4,435 Zb=1,17 dynRho=2,922 specRho=2,915 lvlAfter=0,5078 GasP=1,5853 nVirt=0 nN2=1,089685
+level=1 Q=677,65 rho=992,898 R=1,61e7 Pa=2,0317 Pb=0,5 ColA=1103,885 Za=4,435 Zb=1,17 dynRho=993,012 specRho=992,874 lvlAfter=0,9988 GasP=2,0317 nVirt=0 nN2=0,028516
+level=0,5 Q=5418,014 rho=3,157 R=5,117e4 Pa=1,5853 Pb=0,5 ColA=0 Za=4,435 Zb=1,17 dynRho=2,922 specRho=2,915 lvlAfter=0,5078 GasP=1,5853 nVirt=0 nN2=1,089685
+level=1 Q=600,554 rho=992,916 R=1,61e7 Pa=0,2135 Pb=0,5 ColA=1125,136 Za=4,435 Zb=1,17 dynRho=993,012 specRho=992,916 lvlAfter=1 GasP=0,2135 nVirt=0,000001 nN2=0
+level=0,5 Q=5931,004 rho=3,396 R=5,505e4 Pa=1,9854 Pb=0,5 ColA=0 Za=3,416 Zb=1,17 dynRho=3,377 specRho=3,378 lvlAfter=0,5007 GasP=1,9854 nVirt=0 nN2=15,44961
+level=1 Q=601,083 rho=991,816 R=1,608e7 Pa=0,2936 Pb=0,5 ColA=818,28 Za=3,416 Zb=1,17 dynRho=993,012 specRho=991,816 lvlAfter=1 GasP=0,2936 nVirt=0,000007 nN2=0
+level=0,5 Q=5839,532 rho=3,37 R=5,464e4 Pa=1,9184 Pb=0,5 ColA=0 Za=0,571 Zb=1,17 dynRho=3,323 specRho=3,306 lvlAfter=0,5018 GasP=1,9184 nVirt=0 nN2=5,954384
+level=1 Q=1,559 rho=669,022 R=1,084e7 Pa=1,1529 Pb=0,5 ColA=87,672 Za=0,571 Zb=1,17 dynRho=993,012 specRho=668,42 lvlAfter=1 GasP=1,1529 nVirt=0,000003 nN2=0
+level=0,5 Q=7238,199 rho=6,747 R=1,094e5 Pa=4,9107 Pb=0,5 ColA=0 Za=3,416 Zb=1,17 dynRho=6,696 specRho=6,678 lvlAfter=0,5 GasP=4,9107 nVirt=0 nN2=38,643493
+level=1 Q=602,849 rho=991,816 R=1,608e7 Pa=0,2935 Pb=0,5 ColA=818,28 Za=3,416 Zb=1,17 dynRho=993,012 specRho=991,816 lvlAfter=1 GasP=0,2935 nVirt=0,000018 nN2=0
+level=0,5 Q=5907,682 rho=3,385 R=5,487e4 Pa=1,9661 Pb=0,5 ColA=0 Za=1,955 Zb=1,17 dynRho=3,355 specRho=3,347 lvlAfter=0,501 GasP=1,9661 nVirt=0 nN2=10,699671
+level=1 Q=170,021 rho=967,282 R=1,568e7 Pa=1,0249 Pb=0,5 ColA=441,288 Za=1,955 Zb=1,17 dynRho=993,012 specRho=967,249 lvlAfter=1 GasP=1,0249 nVirt=0,000005 nN2=0
+level=0,5 Q=5191,777 rho=3,06 R=4,961e4 Pa=1,4357 Pb=0,5 ColA=0 Za=2,973 Zb=1,17 dynRho=2,752 specRho=2,745 lvlAfter=0,5115 GasP=1,4357 nVirt=0 nN2=0,684065
+level=1 Q=584,798 rho=990,888 R=1,606e7 Pa=0,9082 Pb=0,5 ColA=748,142 Za=2,973 Zb=1,17 dynRho=993,012 specRho=990,888 lvlAfter=1 GasP=0,9082 nVirt=0 nN2=0
+level=0,5 Q=5907,682 rho=3,385 R=5,487e4 Pa=1,9661 Pb=0,5 ColA=0 Za=1,955 Zb=1,17 dynRho=3,355 specRho=3,347 lvlAfter=0,501 GasP=1,9661 nVirt=0 nN2=10,699671
+level=1 Q=170,021 rho=967,282 R=1,568e7 Pa=1,0249 Pb=0,5 ColA=441,288 Za=1,955 Zb=1,17 dynRho=993,012 specRho=967,249 lvlAfter=1 GasP=1,0249 nVirt=0,000005 nN2=0
+level=0,5 Q=5907,682 rho=3,385 R=5,487e4 Pa=1,9661 Pb=0,5 ColA=0 Za=1,955 Zb=1,17 dynRho=3,355 specRho=3,347 lvlAfter=0,501 GasP=1,9661 nVirt=0 nN2=10,699671
+level=1 Q=170,021 rho=967,282 R=1,568e7 Pa=1,0249 Pb=0,5 ColA=441,288 Za=1,955 Zb=1,17 dynRho=993,012 specRho=967,249 lvlAfter=1 GasP=1,0249 nVirt=0,000005 nN2=0

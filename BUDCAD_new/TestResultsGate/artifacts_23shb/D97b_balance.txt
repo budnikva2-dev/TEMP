@@ -1,0 +1,11 @@
+D97b независимый баланс: аппарат+труба, поток знаковый на терминалах
+Три шага по dt, физическое время 10000 с. Остаток на 3000 и 10000 с.
+dt=1 c, тиков 10000
+  ИТОГ dt=1: resid_3000s=0 resid_10000s=0 ratio_10000_3000=0 median=0,000000E+000 p90=0,000000E+000 max=0,000000E+000 @t=-1 maxJumpPipe=0,000000E+000 @t=-1 clipped_kmol=0 clipped_kg_water=0 dM_pipe=0 flux_int=0 flux_first_tick=0 shift_error_kg=0
+dt=0,5 c, тиков 20000
+  ИТОГ dt=0,5: resid_3000s=0 resid_10000s=0 ratio_10000_3000=0 median=0,000000E+000 p90=0,000000E+000 max=0,000000E+000 @t=-1 maxJumpPipe=0,000000E+000 @t=-1 clipped_kmol=0 clipped_kg_water=0 dM_pipe=0 flux_int=0 flux_first_tick=0 shift_error_kg=0
+dt=0,25 c, тиков 40000
+  ИТОГ dt=0,25: resid_3000s=0 resid_10000s=0 ratio_10000_3000=0 median=0,000000E+000 p90=0,000000E+000 max=0,000000E+000 @t=-1 maxJumpPipe=0,000000E+000 @t=-1 clipped_kmol=0 clipped_kg_water=0 dM_pipe=0 flux_int=0 flux_first_tick=0 shift_error_kg=0
+ЧТЕНИЕ: ratio_10000_3000 ~ 3.33 -> b накапливается линейно (лечить до сдачи);
+~1.0 -> разовый вклад (можно отложить). clipped_kg_water ~ b -> причина урезание.
+maxJumpPipe на одном тике ~0.24 кг при ёмкости 1.02 -> переполнение трубы, дефект.
