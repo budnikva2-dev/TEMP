@@ -30,7 +30,7 @@ namespace TechScheme
             var top = new Panel { Dock = DockStyle.Top, Height = 160 };
             var note = FormKit.Hint("Модель K: идеальная (P_нас/P_сист) или Peng-Robinson (1976). PR точнее при P > 20 бар.", 12, 8, 730, 22, dark: false);
 
-            var hydNode = _hyd?.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && n.NozzleId > 0);
+            var hydNode = _hyd?.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
             double defP = hydNode != null && !double.IsNaN(hydNode.Pressure) ? hydNode.Pressure : (_obj.Kind == ObjectKind.TerminalPoint ? _obj.Pressure : 1.0);
             double defT = hydNode != null && !double.IsNaN(hydNode.Temperature) ? hydNode.Temperature : (_obj.Kind == ObjectKind.TerminalPoint ? _obj.Temperature : 20.0);
 
@@ -88,7 +88,7 @@ namespace TechScheme
             bool usePR = _modelCombo.SelectedIndex == 1;
 
             FlashResult fr = null;
-            var hydNode = _hyd?.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && n.NozzleId > 0);
+            var hydNode = _hyd?.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
 
             if (usePR)
             {

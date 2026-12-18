@@ -1157,7 +1157,7 @@ private void Log(string message)
                     default: return 0.0;
                 }
             }
-            var node = _canvas?.HydraulicResult?.Nodes.FirstOrDefault(n => n.ObjId == o.Id && n.NozzleId > 0);
+            var node = _canvas?.HydraulicResult?.Nodes.FirstOrDefault(n => n.ObjId == o.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
             if (node == null) return 0;
             // v37 (ревью 10): у изолированного узла давление валидно (эвристика в SolveCore) —
             // датчик давления не должен показывать ложный ноль; остальным типам нечего показать.

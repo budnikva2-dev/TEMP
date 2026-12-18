@@ -510,6 +510,7 @@ namespace TechScheme
                         c65.GasInvLimitQ = dyn.GasInvLimitQ[i65]; c65.GasInvAtA = dyn.GasInvAtA[i65];
                         c65.ZetaArm = dyn.ZetaArm[i65]; c65.ZetaEq = dyn.ZetaEq[i65];
                         if (i65 < dyn.WeirQPot.Length) { c65.WeirQPot = dyn.WeirQPot[i65]; c65.WeirSign = dyn.WeirSign[i65]; } // R38 (В.3)
+                        if (dyn.ColA != null && i65 < dyn.ColA.Length) { c65.ColA = dyn.ColA[i65]; c65.ColB = dyn.ColB[i65]; } // v2.3-п1.2: живой столб концов
                         if (i65 < dyn.PsatPa.Length) { c65.PsatPa = dyn.PsatPa[i65]; c65.Unprimed = dyn.Unprimed[i65]; } // R39-2 (Р-10)
                     }
                     effE65.Add(c65);

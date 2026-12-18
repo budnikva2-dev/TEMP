@@ -151,7 +151,7 @@ namespace TechScheme
                     default: return 0;
                 }
             }
-            var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && n.NozzleId > 0);
+            var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2: слитой узел подушки
             if (node == null) return 0;
             switch (mode)
             {
@@ -166,7 +166,7 @@ namespace TechScheme
                         {
                             if (sensor.Kind == ObjectKind.Tank || sensor.Kind == ObjectKind.Separator || sensor.Kind == ObjectKind.Reactor)
                                 return Math.Max(0.0, Math.Min(1.0, sensor.LiquidLevel));
-                            var sensorNodes = res.Nodes.Where(n => n.ObjId == sensor.Id && n.NozzleId > 0).ToList();
+                            var sensorNodes = res.Nodes.Where(n => n.ObjId == sensor.Id && (n.NozzleId > 0 || n.IsVesselPad)).ToList(); // v2.3-п1.2
                             foreach (var sn in sensorNodes)
                             {
                                 foreach (var e in res.Edges)

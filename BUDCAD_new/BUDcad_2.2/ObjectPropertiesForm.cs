@@ -1536,7 +1536,7 @@ namespace TechScheme
                     var sensor = _canvas.Objects.FirstOrDefault(o => o.Id == _obj.PidSensorObjId);
                     if (sensor != null)
                     {
-                        var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && n.NozzleId > 0);
+                        var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
                         if (node != null)
                         {
                             _calcPanel.Controls.Add(MakeCalcRow("Датчик", sensor.Name));
@@ -1583,7 +1583,7 @@ namespace TechScheme
                 return;
             }
 
-            var node2 = res2.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && n.NozzleId > 0);
+            var node2 = res2.Nodes.FirstOrDefault(n => n.ObjId == _obj.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
 
             _calcPanel.Controls.Add(MakeCalcLabel("Общие показатели", TextColor, true, 11f));
             _calcPanel.Controls.Add(MakeCalcRow("Давление, бар", node2?.Pressure.ToString("0.###") ?? "—"));

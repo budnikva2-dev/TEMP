@@ -159,7 +159,8 @@ namespace TechScheme
                     bool reSub43 = false;
                     if (byId.TryGetValue(hn43.ObjId, out var objHi43) && objHi43 != null && objHi43.IsPhaseSeparator)
                     {
-                        var nzHi43 = objHi43.Nozzles?.FirstOrDefault(nn => nn != null && nn.Id == hn43.NozzleId);
+                        int nzIdHi43 = hn43.IsVesselPad ? (hiIsA43 ? e43.NozzleIdA : e43.NozzleIdB) : hn43.NozzleId; // v2.3-п1.2: слитой конец — штуцер с ребра
+                        var nzHi43 = objHi43.Nozzles?.FirstOrDefault(nn => nn != null && nn.Id == nzIdHi43);
                         if (nzHi43 != null)
                         {
                             double zNz43 = nzHi43.GetWorldPosition(objHi43).Item3;
@@ -763,7 +764,8 @@ namespace TechScheme
                                         // v47b), а не против P у поверхности: столб жидкости над штюцером
                                         // (+0.3–0.5 бар) снижает отгон притока — лёгкие компоненты не
                                         // «испаряются» при входе под слой
-                                        var nzIn16 = obj.Nozzles != null ? obj.Nozzles.FirstOrDefault(nz2 => nz2 != null && nz2.Id == hn.NozzleId) : null;
+                                        int nzIdIn16 = hn.IsVesselPad ? e.NozzleIdB : hn.NozzleId; // v2.3-п1.2: приток — ёмкость конец B
+                                        var nzIn16 = obj.Nozzles != null ? obj.Nozzles.FirstOrDefault(nz2 => nz2 != null && nz2.Id == nzIdIn16) : null;
                                         double betaIn = FlashEngine.FlashFor(xFlow, PressureAtNozzleDepth(obj, nzIn16), src.Temperature).Beta;
                                         feedLiq += qIn * (1.0 - betaIn);
                                         feedGas += qIn * betaIn;
@@ -796,7 +798,8 @@ namespace TechScheme
                             // v54.0: объёмный выход по фазам — по высоте штюцера относительно уровня
                             if (hasPhaseSplit)
                             {
-                                var nzOut = obj.Nozzles != null ? obj.Nozzles.FirstOrDefault(nz2 => nz2 != null && nz2.Id == hn.NozzleId) : null;
+                                int nzIdOut = hn.IsVesselPad ? e.NozzleIdA : hn.NozzleId; // v2.3-п1.2: отток — ёмкость конец A
+                                var nzOut = obj.Nozzles != null ? obj.Nozzles.FirstOrDefault(nz2 => nz2 != null && nz2.Id == nzIdOut) : null;
                                 double zOut = (nzOut != null) ? nzOut.GetWorldPosition(obj).Item3 : hLiqPrev;
                                 outFlows2.Add((q, qOut, zOut, ei)); // R34 (P0-1): снимок со знаком (q) + модуль для объёмов — перезапись Q не разворачивает поток
                                 // v55.12 (реестр п.6, карта Э3): ДОЛИ СЕЧЕНИЯ — фазы делят Q выхода по

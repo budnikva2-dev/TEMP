@@ -649,7 +649,7 @@ namespace TechScheme
                 if (!_lastValues.TryGetValue(m.Object.Id, out double pv)) continue;
                 var sensor = m.Object;
                 if (sensor.SensorOnPipe) continue; // v49 (разбор п.3): у датчика-на-трубе нет узла — измерение (pv) уже в _lastValues, применять к узлу нечем
-                var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && n.NozzleId > 0);
+                var node = res.Nodes.FirstOrDefault(n => n.ObjId == sensor.Id && (n.NozzleId > 0 || n.IsVesselPad)); // v2.3-п1.2
                 if (node == null) continue;
                 switch (sensor.SensorType)
                 {
