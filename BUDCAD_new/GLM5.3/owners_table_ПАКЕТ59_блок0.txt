@@ -1,0 +1,99 @@
+# ПАКЕТ 59 — БЛОК 0. ТАБЛИЦА ВЛАДЕЛЬЦЕВ (0.3, по факту кода v58.9.176-Ш1)
+
+Формат: величина | писатель (файл:строка — дословный якорь) | момент в тике | читатели.
+Владелец = единственный законный писатель по Ж2/З7; прочие записи — кандидаты на сведение (карта миграции блоков 1–6).
+
+## 1. e.Q (расход ребра, м³/с; З7: хозяин — сеть)
+| # | Писатель | Якорь (дословно) | Момент | Статус по §2 |
+|---|----------|-------------------|--------|--------------|
+| 1 | GgaSolver.Solve | «he.Q = Math.Abs(Q[m]) < minFlow ? 0.0 : Q[m];» (GgaSolver.cs:1183) | решение сети (раз за тик) | ЗАКОННЫЙ ВЛАДЕЛЕЦ (Ш1: e.Q = qNet) |
+| 2 | HydraulicEngine (застой) | «res.Edges[ei].Q = 0;» (HydraulicEngine.cs:3180) | пост-сеть, компонент-застой | вклад в ledger (обнулённая компонента) |
+| 3 | HydraulicEngine (анти-разнос) | «eC.Q = eC.Q > 0 ? qClampM3s : -qClampM3s;» (HydraulicEngine.cs:3255) | пост-сеть, кламп | вклад в ledger (кламп сети) |
+| 4 | TP tp_zero_in | «e.Q = 0;                       // v58.5.1: сеть и ячейка согласованы» (TP:784) | приём притока | вклад в ledger (rejected) |
+| 5 | TP tp_zero_vacuum | «e.Q = 0; warnEq42 = true; continue; } // TEMP-DIAG D97b» (TP:892) | приём/отток | вклад в ledger |
+| 6 | TP tp_zero_empty | «e.Q = 0; warnEq42 = true; continue; } // TEMP-DIAG D97b» (TP:894) | приём/отток | вклад в ledger |
+| 7 | TP f51 | «res.Edges[f51l.edgeIdx].Q = f51l.qSgn * kE51;» (TP:1332) | КАЖДЫЙ подшаг | переводится в ledger (accepted/shipped) |
+| 8 | TP padQAcc59 | «res.Edges[kvpQ59.Key].Q = kvpQ59.Value / Math.Max(1e-12, settings.TimeStepSeconds);» (TP:1608) | конец подшагов | переводится в ledger (интеграл оттоков) |
+
+ИТОГО 8 писателей e.Q (§1: «ПЯТЬ писателей» в TP-пути — подтверждено: №4–№8).
+Читатели: CapacityCells (qIn/qOut), AdvectPipe (dV=|Q|·dt), GgaSolver dyn (R), TP-публикация тройки, UI/телеметрия.
+
+## 2. ρ ребра (Edge.Density / dyn.Density)
+| # | Писатель | Якорь | Момент | Статус |
+|---|----------|-------|--------|--------|
+| 1 | HE RefreshDynamicBoundaryConditions | «if (dyn != null) { if (okFlow53) { dyn.Density[iE] = rhoFlow53; e.PhaseRhoSet53 = true; } if (okInv53) dyn.DensityHyd[iE] = rhoInv53; }» (HE:2000) | сборка сети (раз за тик) | ЗАКОННЫЙ ВЛАДЕЛЕЦ (фазная ρ из тройки) |
+| 2 | TP AdvectPipe (флаш) | «if (!e.PhaseRhoSet53) e.Density = pinv.Rho[outCell50];» (TP:2673) | адвекция трубы | не пишет при фазной ρ (гейт 162) |
+| 3 | TP AdvectPipe (шаги) | «if (!e.PhaseRhoSet53) e.Density = pinv.Rho[outCell];» (TP:2735) | адвекция трубы | тот же гейт |
+| 4 | HE BuildNetwork | «edge.Density = rho;» (HE:2542) | статическая сборка | начальное значение |
+| 5 | GgaSolver build | «c65.Density = dyn.Density[i65];» (GgaSolver.cs:530) | копия в решатель | перенос, не писатель |
+
+## 3. Состав ребра (Edge.MoleFractions)
+| # | Писатель | Якорь | Момент | Статус |
+|---|----------|-------|--------|--------|
+| 1 | TP копирующий цикл | «e.MoleFractions = (a != null && a.MoleFractions != null) ? (double[])a.MoleFractions.Clone() : null;» (TP:217/224) | начало Propagate | кандидат на сведение (узел ≠ фаза ребра) |
+| 2 | TP К8 (слитая ветка) | «eM8.MoleFractions = (double[])xM8.Clone();» (TP:238) | после копирующего цикла | согласован с mini-inventory |
+| 3 | TP Р-1 (фаза апстрим-ёмкости) | «if (mixPh != null && mixPh.Sum() > 1e-9) ePh.MoleFractions = (double[])mixPh.Clone();» (TP:260) | после К8 | фазный состав |
+| 4 | TP AdvectPipe (флаш) | «e.MoleFractions = (double[])pinv.X[outCell50].Clone();» (TP:2672) | адвекция | R35-а |
+| 5 | TP AdvectPipe (null-fill) | «if (e.MoleFractions == null) e.MoleFractions = (double[])pinv.X[outCell].Clone();» (TP:2734) | адвекция | R35-а (только если сеть не поставила) |
+| 6 | HE Composition53 | «if (e.CompositionSet53 && e.Composition53 != null) he.MoleFractions = (double[])e.Composition53.Clone();» (HE:3017) | сборка сети | фазный состав из тройки |
+| 7 | TP тройка из переноса | «eT.TickVol = vT; eT.TickMass = mT;» (TP:282-283, см. блок ниже) | конец Propagate | поля учёта (не MoleFractions) |
+
+Важно: состав ребра с ёмкостным концом обязан быть из фазной тройки конца (§4.1 якорь чтения узла: «xInM = res.Nodes[srcM].MoleFractions;»).
+
+## 4. V_gas (state.PadVGasM3)
+| # | Писатель | Якорь | Момент |
+|---|----------|-------|--------|
+| 1 | TP ApplyIsochoricSplit | «if (state != null) state.PadVGasM3[obj.Id] = Math.Max(0.0, vGas23);» (TP:2336) | split (подшаг/финал) |
+| 2 | TP ApplyIsochoricSplit | «if (!mergedOwnerIso) state.PadVGasM3.Remove(obj.Id);» (TP:2346) | split (неслитой) |
+| 3 | HE сериализация | «foreach (var kv in PadVGasM3) s.PadVGasM3[kv.Key] = kv.Value;» (HE:675) | снимок состояния |
+
+Читатели: компрессия подушки (К3, TP:1966), податливость C_total (CapacityTotalM3PerBar).
+
+## 5. P_pad (obj.GasPressure)
+| # | Писатель | Якорь | Момент | Статус |
+|---|----------|-------|--------|--------|
+| 1 | TP ApplyIsochoricSplit | «obj.GasPressure = mergedOwnerIso ? ... : Math.Max(0.001, Math.Min(200.0, pIso));» (TP:2339-2341) | split | ЗАКОННЫЙ ВЛАДЕЛЕЦ (единая точка закона) |
+| 2 | TP лимитер (итерация) | «obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;» (TP:1472, 1483) | итерация f59 | временный откат внутри подшага |
+| 3 | TP компрессия | «obj.GasPressure = Math.Min(200.0, Math.Max(0.001, obj.GasPressure * vG138 / vGnew138));» (TP:1973) | пост-split | вторая точка записи P за тик |
+| 4 | Сеть (hn.Pressure) | «foreach (var hn138 in res.Nodes) if (hn138.ObjId == obj.Id && hn138.IsVesselPad) hn138.Pressure = obj.GasPressure;» (TP:1979) | пост-split | синхронизация узла |
+
+## 6. Массы фаз (obj.LiquidMass/WaterMass/VaporMass)
+| # | Писатель | Якорь | Момент |
+|---|----------|-------|--------|
+| 1 | TP ApplyIsochoricSplit | «obj.LiquidMass = nLiso * Mliq;      // жидкие УВ» (TP:2268) | split (подшаг/финал) |
+| 2 | TP ApplyIsochoricSplit | «obj.WaterMass = nWiso * MWiso;      // вода» (TP:2269) | split |
+| 3 | TP ApplyIsochoricSplit | «obj.VaporMass = nGiso * MolarMassOf(...)» (TP:2270) | split |
+| 4 | TP ApplyIsochoricSplit (stale) | «else if (obj.WaterComposition != null ...) { obj.WaterComposition = null; obj.WaterMass = 0.0; }» (TP:2274) | split |
+Примечание:publication выполняется на КАЖДОМ подшаге (1406/1473/1484/1946) — блок 5 (§2 Ш5) требует одну публикацию за тик.
+
+## 7. TickTransferVol/Mass (res.TickTransfer*)
+| # | Писатель | Якорь | Момент |
+|---|----------|-------|--------|
+| 1 | TP f87 | «res.TickTransferVol[fL87.edgeIdx] = vPrev87 + vSum87;» (TP:1529) | подшаг |
+| 2 | TP f87 | «mArr87[i87] += mi87 * edgeMolSub[f87][i87] * alphaUsed59 * dts2;» (TP:1537) | подшаг |
+| 3 | TP публикация тройки | «eT.TickVol = vT; eT.TickMass = mT;» (TP:282-283) | конец Propagate |
+Читатели: G7/MB06/B1-тесты, тройка согласования.
+
+## 8. Уровни (obj.LiquidLevel / obj.WaterLevel)
+| # | Писатель | Якорь | Момент |
+|---|----------|-------|--------|
+| 1 | TP ApplyIsochoricSplit | «obj.LiquidLevel = levelNew;» (TP:2266, с клампом 2261) | split |
+| 2 | TP ApplyIsochoricSplit | «obj.WaterLevel = Math.Max(0.0, Math.Min(levelNew, vWiso / ...));» (TP:2267) | split |
+| 3 | TP лимитер | «obj.LiquidLevel = lvl0_59;» (TP:1472/1483) | итерация f59 |
+
+## 9. Молный инвентарь N (state.ObjectMoles)
+| # | Писатель | Якорь | Момент |
+|---|----------|-------|--------|
+| 1 | TP f51-цикл | «double nNew2 = N[i] + dts2 * (moleInLiq[i] + moleInGas[i]) - dts2 * molOutNetK51[i];» (TP:1400-1402) | подшаг (ОДНО списание) |
+| 2 | TP лимитер | «N[i] = Math.Max(0.0, N0_59[i] + inD59[i] - alpha59 * outD59[i]);» (TP:1471/1482) | итерация f59 (переписывает подшаг) |
+| 3 | TP пересинхронизация | «N = InitMolesFromState(obj, maxC, settings.AmbientTemperature, moleIn);» (TP:1049/1076) | редкая (критерий 1074) |
+| 4 | K=1-ветка | «N[i] = (N0[i] + dt * moleIn[i]) / cellFactor;» (TP:1622) | без DynamicCapacity |
+
+## ДИАГНОЗ СЛОЁВ (соответствие §1)
+- e.Q: 8 писателей; в TP-пути 5 (tp_zero ×3, f51, padQAcc59) — подпишутся в ledger.
+- ρ ребра и состав ребра: разные источники (Refresh/тройка vs AdvectPipe/R35-а vs копирующий цикл) — гейты PhaseRhoSet53/CompositionSet53 разделяют владение, но копирующий цикл (TP:217/224) пишет состав узла в ребро БЕЗ гейта.
+- V_gas: один писатель (TP:2336) — уже сведено.
+- P_pad: три точки записи за тик (split 2339, лимитер 1472/1483, компрессия 1973) + синхронизация узла 1979.
+- Массы: один писатель, но публикация выполняется на каждом подшаге.
+- Split: ApplyIsochoricSplit НЕ чистая функция — 30+ побочных записей в obj/state (блок 3).
+- Адвекция: ветка полной промывки (TP:2667-2674) — ранний return, обходит CFL-цикл (блок 5).

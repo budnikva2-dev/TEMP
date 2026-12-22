@@ -1,0 +1,89 @@
+--- /tmp/tp_base.cs	2026-12-22 21:46:06.356895842 +0000
++++ /tmp/tp_b2.cs	2026-12-22 21:46:06.372895962 +0000
+@@ -1409,7 +1409,9 @@
+                             // v58.9.23: лимит перескока считается в самой ёмкости по ТЕКУЩЕМУ состоянию.
+                             // Столб над штуцером обнуляется, когда уровень уходит ниже штуцера, — поэтому
+                             // лимит берётся ПОСЛЕ подшага и пересчитывается на каждой итерации урезания.
+-                            const double padStepFrac59 = 0.5; // доля остаточного перепада за подшаг
++                            // BUDcad 2.3-59 Блок 2: константа padStepFrac59 (0.5 остаточного перепада за
++                            // подшаг) СНЯТА — явная alpha-итерация лимитера заменена полуявным
++                            // RC-шагом (одно аналитическое решение экспоненты к равновесию оттока).
+                             double RecvLimit59()
+                             {
+                                 double lim = double.NaN;
+@@ -1507,34 +1509,54 @@
+                                     // что ломало B1 в v172). Состав — per-component, без магических множителей.
+                                     outD59[i] = dts2 * molOutNetK51[i];
+                                 }
+-                                double alpha59 = 1.0;
+-                                for (int it59 = 0; it59 < 5; it59++)
+-                                {
+-                                    double lim59 = RecvLimit59();
+-                                    if (double.IsNaN(lim59)) break;
+-                                    double pTarget59 = lim59 + padStepFrac59 * Math.Max(0.0, pPad0_59 - lim59);
+-                                    if (obj.GasPressure >= pTarget59 - 1e-6) break;
+-                                    double den59 = pPad0_59 - obj.GasPressure;
+-                                    double aNew59 = (den59 > 1e-9) ? alpha59 * (pPad0_59 - pTarget59) / den59 : 0.0;
+-                                    TechScheme.GgaSolver.TempD97bTrace.Push(string.Format("tp_lim_iter: lim={0:0.######} pTarget={1:0.######} Ppad={2:0.######} den={3:0.######E+00} aNew={4:0.####} alpha0={5:0.####}", lim59, pTarget59, obj.GasPressure, den59, aNew59, alpha59)); // TEMP-DIAG D97b
+-                                    alpha59 = Math.Max(0.0, Math.Min(alpha59, aNew59));
+-                                    for (int i = 0; i < maxC; i++)
+-                                        N[i] = Math.Max(0.0, N0_59[i] + inD59[i] - alpha59 * outD59[i]);
+-                                    obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;
+-                                    ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+-                                    if (alpha59 <= 1e-9) break;
++                                // BUDcad 2.3-59 Блок 2 (полуявная RC-схема): замена явной alpha-итерации
++                                // v58.9.23/154/156. Диагноз дизайн-карты: предельный цикл P_pad (пила
++                                // ZDiag_pad ±3.8 %) — полуявная замена: ОДИН аналитический шаг ТОЧНОГО
++                                // решения RC-цепи (R_eff рёбер оттока × C_total подушки — канон
++                                // HydraulicEngine.CapacityTotalM3PerBar):
++                                //   P_new = pEq + (P0 − pEq)·exp(−dts2/(R_eff·C_total));
++                                //   v_RC = C_total·(P0 − P_new) ограничена заявкой подшага; избыток
++                                //   «заявка − RC-факт» виден в ledger (RejectedV, Блок 1).
++                                // Решения по открытым вопросам дизайн-карты: (а) pEq ПРИЁМНИКА
++                                // (RecvLimit59); (б) R_eff — линеаризация Дарси 2·R·Q, параллельные
++                                // проводимости рёбер оттока; (в) публикация P_pad остаётся у split
++                                // (единственный владелец, З7) — RC задаёт только долю отгрузки f_RC.
++                                obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59; // состояние подшага до пробного split — RC считаем от P0 (не от провала)
++                                double cTotal59 = HydraulicEngine.CapacityTotalM3PerBar(obj, state); // м³/бар — ёмкость подушки по ЕДИНОМУ закону EOS
++                                double gEff59 = 0.0; // суммарная проводимость линеаризованных рёбер оттока, (м³/с)/бар
++                                double claimVol59 = 0.0; // объём заявки подшага после kLim-гейтов, м³
++                                for (int f59c = 0; f59c < outFlows2.Count; f59c++)
++                                {
++                                    var f59cl = outFlows2[f59c];
++                                    if (f59cl.edgeIdx < 0) continue;
++                                    double perE59c = perVL51[f59c] * kLimL51 + perVG51[f59c] * kLimG51 + perVW51[f59c] * kLimW51;
++                                    claimVol59 += perE59c * dts2; // та же база, что отгружает ветка f87 при доле=1
++                                    if (f59cl.qSgn <= 0) continue; // линеаризация — только оттоки (как RecvLimit59)
++                                    var e59r = res.Edges[f59cl.edgeIdx];
++                                    if (e59r.R > 1e-12 && f59cl.qAbs > 1e-12)
++                                        gEff59 += 1e5 / (2.0 * e59r.R * f59cl.qAbs); // R в Па·с²/м⁶ → dP/dQ в бар: 2·R·Q/1e5
+                                 }
+-                                TechScheme.GgaSolver.TempD97bTrace.Push(string.Format("tp_lim_after: alpha={0:0.####} Ppad={1:0.######}", alpha59, obj.GasPressure)); // TEMP-DIAG D97b
++                                double rEff59 = (gEff59 > 1e-15) ? 1.0 / gEff59 : double.PositiveInfinity;
++                                double tau59 = (cTotal59 > 1e-15 && !double.IsInfinity(rEff59)) ? rEff59 * cTotal59 : 0.0; // с; 0 = равновесие мгновенно
++                                double decay59 = (tau59 > 1e-15) ? Math.Exp(-dts2 / tau59) : 0.0;
++                                double pNew59 = pRecv59 + (pPad0_59 - pRecv59) * decay59;
++                                double vRc59 = Math.Max(0.0, cTotal59 * (pPad0_59 - pNew59)); // отгрузка RC-шага, м³
++                                double fRc59 = (claimVol59 > 1e-15) ? Math.Max(0.0, Math.Min(1.0, vRc59 / claimVol59)) : 1.0; // доля заявки
++                                TechScheme.GgaSolver.TempD97bTrace.Push(string.Format("tp_rc59: obj={0} P0={1:0.######} pEq={2:0.######} R_eff={3:0.######E+00} C={4:0.######E+00} tau={5:0.######E+00} P_new={6:0.######} vRC={7:0.######E+00} claim={8:0.######E+00} f_RC={9:0.####}", obj.Name, pPad0_59, pRecv59, rEff59, cTotal59, tau59, pNew59, vRc59, claimVol59, fRc59)); // TEMP-DIAG D97b
++                                for (int i = 0; i < maxC; i++)
++                                    N[i] = Math.Max(0.0, N0_59[i] + inD59[i] - fRc59 * outD59[i]);
++                                obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;
++                                ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+                                 double limF59 = RecvLimit59();
+-                                if (!double.IsNaN(limF59) && obj.GasPressure < limF59) // страховка: подшаг без оттока
++                                if (!double.IsNaN(limF59) && obj.GasPressure < limF59) // страховка: подшаг без оттока (нелинейность flash за пределами линейной RC-модели)
+                                 {
+-                                    TechScheme.GgaSolver.TempD97bTrace.Push(string.Format("tp_lim_safety: limF={0:0.######} Ppad={1:0.######} -> alpha=0", limF59, obj.GasPressure)); // TEMP-DIAG D97b
+-                                    alpha59 = 0.0;
++                                    TechScheme.GgaSolver.TempD97bTrace.Push(string.Format("tp_lim_safety: limF={0:0.######} Ppad={1:0.######} -> f_RC=0", limF59, obj.GasPressure)); // TEMP-DIAG D97b
++                                    fRc59 = 0.0;
+                                     for (int i = 0; i < maxC; i++) N[i] = Math.Max(0.0, N0_59[i] + inD59[i]);
+                                     obj.LiquidLevel = lvl0_59; obj.GasPressure = pPad0_59;
+                                     ApplyIsochoricSplit(obj, N, maxC, cellTemp, pCell, settings, (simMode ? 0.05 / substeps2 : 1.0), null, xNow, state, (simMode ? Math.Exp(-dts2 / padTau30) : 0.0));
+                                 }
+-                                alphaUsed59 = alpha59;
++                                alphaUsed59 = fRc59; // BUDcad 2.3-59 Блок 2: доля RC-отгрузки
+                                 pRecv59 = RecvLimit59();
+                                 for (int f59i = 0; f59i < outFlows2.Count; f59i++)
+                                 {
