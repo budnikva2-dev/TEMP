@@ -1,0 +1,6 @@
+ПАКЕТ 64, Блок 3.6 (Дима 5.4 «0 не вернулось к 10»): персист — JSON round-trip
+  насос:  PumpMaxDp 10 → 10 бар | PumpMaxFlow 10 → 10 м³/ч | PumpRunning True → True
+  ёмкость: GasPressure 10 → 10 бар | T 55 → 55 °C | Composition[Вода] 1 → 1
+  реактор: Reactions[0].Equation «0.05» XMax 0.9 | состав H2S 0.2 → 0.2
+  слой сериализации (ProjectSerializer/JSON): ПОТЕРЬ НЕТ — MainForm ToData/FromData покрывает поля
+  дословно MainForm.cs:1953 «PumpMaxDp = o.PumpMaxDp,» :2174 «PumpMaxDp = od.PumpMaxDp,» :1970 «GasPressure = double.IsNaN(o.GasPressure) ? (double?)null : o.GasPressure,» :2192 «GasPressure = od.GasPressure ?? 1.0,»
