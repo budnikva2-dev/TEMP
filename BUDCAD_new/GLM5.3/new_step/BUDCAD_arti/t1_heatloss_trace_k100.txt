@@ -1,0 +1,23 @@
+=== D8-трасса (objId=tank, tick; тики 1..20 и 800) ===
+tick=001 feedVol=4.261E-002 mixS=4.261E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.698E+005 ua=1.708E+003 C=1.335E+007 tPrev=90 tNew=89.991 dt=1
+tick=002 feedVol=4.259E-002 mixS=4.259E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.697E+005 ua=1.708E+003 C=1.348E+007 tPrev=89.991 tNew=89.983 dt=1
+tick=003 feedVol=4.256E-002 mixS=4.256E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.696E+005 ua=1.708E+003 C=1.361E+007 tPrev=89.983 tNew=89.974 dt=1
+tick=004 feedVol=4.254E-002 mixS=4.254E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.695E+005 ua=1.708E+003 C=1.374E+007 tPrev=89.974 tNew=89.966 dt=1
+tick=005 feedVol=4.251E-002 mixS=4.251E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.694E+005 ua=1.708E+003 C=1.386E+007 tPrev=89.966 tNew=89.958 dt=1
+tick=006 feedVol=4.248E-002 mixS=4.248E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.693E+005 ua=1.708E+003 C=1.399E+007 tPrev=89.958 tNew=89.95 dt=1
+tick=007 feedVol=4.245E-002 mixS=4.245E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.692E+005 ua=1.708E+003 C=1.412E+007 tPrev=89.95 tNew=89.942 dt=1
+tick=008 feedVol=4.243E-002 mixS=4.243E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.691E+005 ua=1.708E+003 C=1.424E+007 tPrev=89.942 tNew=89.934 dt=1
+tick=009 feedVol=4.240E-002 mixS=4.240E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.690E+005 ua=1.708E+003 C=1.437E+007 tPrev=89.934 tNew=89.927 dt=1
+tick=010 feedVol=4.237E-002 mixS=4.237E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.689E+005 ua=1.708E+003 C=1.449E+007 tPrev=89.927 tNew=89.92 dt=1
+tick=011 feedVol=4.234E-002 mixS=4.234E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.687E+005 ua=1.708E+003 C=1.461E+007 tPrev=89.92 tNew=89.912 dt=1
+tick=012 feedVol=4.231E-002 mixS=4.231E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.686E+005 ua=1.708E+003 C=1.473E+007 tPrev=89.912 tNew=89.905 dt=1
+tick=013 feedVol=4.228E-002 mixS=4.228E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.685E+005 ua=1.708E+003 C=1.485E+007 tPrev=89.905 tNew=89.899 dt=1
+tick=014 feedVol=4.225E-002 mixS=4.225E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.684E+005 ua=1.708E+003 C=1.497E+007 tPrev=89.899 tNew=89.892 dt=1
+tick=015 feedVol=4.222E-002 mixS=4.222E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.683E+005 ua=1.708E+003 C=1.509E+007 tPrev=89.892 tNew=89.885 dt=1
+tick=016 feedVol=4.219E-002 mixS=4.219E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.681E+005 ua=1.708E+003 C=1.520E+007 tPrev=89.885 tNew=89.879 dt=1
+tick=017 feedVol=4.216E-002 mixS=4.216E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.680E+005 ua=1.708E+003 C=1.532E+007 tPrev=89.879 tNew=89.872 dt=1
+tick=018 feedVol=4.213E-002 mixS=4.213E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.679E+005 ua=1.708E+003 C=1.543E+007 tPrev=89.872 tNew=89.866 dt=1
+tick=019 feedVol=4.210E-002 mixS=4.210E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.678E+005 ua=1.708E+003 C=1.555E+007 tPrev=89.866 tNew=89.86 dt=1
+tick=020 feedVol=4.206E-002 mixS=4.206E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.676E+005 ua=1.708E+003 C=1.566E+007 tPrev=89.86 tNew=89.854 dt=1
+tick=800 feedVol=3.380E-002 mixS=3.380E-002 tIn=90 rhoIn=941.17 cpIn=4234.3 mDotCp=1.347E+005 ua=1.708E+003 C=2.313E+007 tPrev=89.131 tNew=89.131 dt=1
+

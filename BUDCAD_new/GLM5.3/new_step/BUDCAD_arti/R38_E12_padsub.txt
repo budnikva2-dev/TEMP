@@ -1,0 +1,820 @@
+HO t=1 MK end-q R=2.30279E+07 dpNet=1.443184E+05 qGen=7.91651E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=1 MK write m=0 conn=477 qm=1.08185E-01 heQ=1.08185E-01
+HO t=1 MK write m=1 conn=478 qm=7.91651E-02 heQ=7.91651E-02
+HO t=1 MK end-q R=8.081377E+06 dpNet=9.458444E+04 qGen=1.08185E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=1 MK end-q R=2.30279E+07 dpNet=1.443184E+05 qGen=7.91651E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=1 MK endsolve conn=477 Труба-477 Q=1.08185E-01 Dp=0 mode=—
+HO t=1 MK endsolve conn=478 Труба-478 Q=7.91651E-02 Dp=0 mode=—
+HO t=1 MK preprop: Труба-477 id=477 Q=1.08185E-01 mode=турбулентный (Re не проверяется)
+HO t=1 MK preprop: Труба-478 id=478 Q=7.91651E-02 mode=турбулентный (Re не проверяется)
+HO t=1 MK tp_f51: conn=1 qSgn=7.91651E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.91651E-02 obj=C42
+HO t=1 MK tp_lim_gate: obj=C42 hSeal=-0.1219 dLvlSub=0.0252 vNom=0.0792 safe=False
+HO t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.583302E-02 | N0=276.8422 N51=277.1633 N59=277.1633 dNm=5.7866 | vLiq0=5 vLiq1=5.00943 dVLiq=-0.00943 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0792 | pRecv=-0.437605 Ppad=1.001135 col=0.1075 perVL=0.0792 perVG=0 perVW=0 vSum=0.0158 | inDM=21.5721 outDM=15.7855 Ppad0=1 Ppad1=1.001135 dWeir=0 oF2C=1
+HO t=1 MK tp_f51: conn=1 qSgn=7.91651E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.91651E-02 obj=C42
+HO t=1 MK tp_lim_gate: obj=C42 hSeal=1.0992 dLvlSub=0.0252 vNom=0.0792 safe=True
+HO t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.583302E-02 qF59=3.166604E-02 | N0=277.1633 N51=277.4845 N59=277.4845 dNm=5.7866 | vLiq0=5.00943 vLiq1=5.01523 dVLiq=-0.0058 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0792 | pRecv=-0.437743 Ppad=1.002273 col=0.1076 perVL=0 perVG=0 perVW=0.0792 vSum=0.0158 | inDM=21.5721 outDM=15.7855 Ppad0=1.001135 Ppad1=1.002273 dWeir=0 oF2C=1
+HO t=1 MK tp_f51: conn=1 qSgn=7.91651E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.91651E-02 obj=C42
+HO t=1 MK tp_lim_gate: obj=C42 hSeal=1.1006 dLvlSub=0.0252 vNom=0.0792 safe=True
+HO t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.166604E-02 qF59=4.749906E-02 | N0=277.4845 N51=277.8056 N59=277.8056 dNm=5.7866 | vLiq0=5.01523 vLiq1=5.02103 dVLiq=-0.0058 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0792 | pRecv=-0.437882 Ppad=1.003414 col=0.1078 perVL=0 perVG=0 perVW=0.0792 vSum=0.0158 | inDM=21.5721 outDM=15.7855 Ppad0=1.002273 Ppad1=1.003414 dWeir=0 oF2C=1
+HO t=1 MK tp_f51: conn=1 qSgn=7.91651E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.91651E-02 obj=C42
+HO t=1 MK tp_lim_gate: obj=C42 hSeal=1.102 dLvlSub=0.0252 vNom=0.0792 safe=True
+HO t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=4.749906E-02 qF59=6.333208E-02 | N0=277.8056 N51=278.1267 N59=278.1267 dNm=5.7866 | vLiq0=5.02103 vLiq1=5.02684 dVLiq=-0.0058 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0792 | pRecv=-0.43802 Ppad=1.004558 col=0.1079 perVL=0 perVG=0 perVW=0.0792 vSum=0.0158 | inDM=21.5721 outDM=15.7855 Ppad0=1.003414 Ppad1=1.004558 dWeir=0 oF2C=1
+HO t=1 MK tp_f51: conn=1 qSgn=7.91651E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.91651E-02 obj=C42
+HO t=1 MK tp_lim_gate: obj=C42 hSeal=1.1034 dLvlSub=0.0252 vNom=0.0792 safe=True
+HO t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.333208E-02 qF59=7.91651E-02 | N0=278.1267 N51=278.4478 N59=278.4478 dNm=5.7866 | vLiq0=5.02684 vLiq1=5.03264 dVLiq=-0.0058 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0792 | pRecv=-0.438159 Ppad=1.005704 col=0.1081 perVL=0 perVG=0 perVW=0.0792 vSum=0.0158 | inDM=21.5721 outDM=15.7855 Ppad0=1.004558 Ppad1=1.005704 dWeir=0 oF2C=1
+HO t=2 MK end-q R=2.30279E+07 dpNet=1.449628E+05 qGen=7.934163E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=2 MK write m=0 conn=477 qm=1.078159E-01 heQ=1.078159E-01
+HO t=2 MK write m=1 conn=478 qm=7.934163E-02 heQ=7.934163E-02
+HO t=2 MK end-q R=8.081377E+06 dpNet=9.394008E+04 qGen=1.078159E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=2 MK end-q R=2.30279E+07 dpNet=1.449628E+05 qGen=7.934163E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=2 MK endsolve conn=477 Труба-477 Q=1.078159E-01 Dp=0 mode=—
+HO t=2 MK endsolve conn=478 Труба-478 Q=7.934163E-02 Dp=0 mode=—
+HO t=2 MK preprop: Труба-477 id=477 Q=1.078159E-01 mode=турбулентный (Re не проверяется)
+HO t=2 MK preprop: Труба-478 id=478 Q=7.934163E-02 mode=турбулентный (Re не проверяется)
+HO t=2 MK tp_f51: conn=1 qSgn=7.934163E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.934163E-02 obj=C42
+HO t=2 MK tp_lim_gate: obj=C42 hSeal=1.1048 dLvlSub=0.02526 vNom=0.0793 safe=True
+HO t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.586833E-02 | N0=278.4478 N51=278.7629 N59=278.7629 dNm=5.6778 | vLiq0=5.03264 vLiq1=5.03834 dVLiq=-0.00569 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0793 | pRecv=-0.438294 Ppad=1.006832 col=0.1082 perVL=0 perVG=0 perVW=0.0793 vSum=0.0159 | inDM=21.4985 outDM=15.8207 Ppad0=1.005704 Ppad1=1.006832 dWeir=0 oF2C=1
+HO t=2 MK tp_f51: conn=1 qSgn=7.934163E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.934163E-02 obj=C42
+HO t=2 MK tp_lim_gate: obj=C42 hSeal=1.1062 dLvlSub=0.02526 vNom=0.0793 safe=True
+HO t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.586833E-02 qF59=3.173665E-02 | N0=278.7629 N51=279.078 N59=279.078 dNm=5.6778 | vLiq0=5.03834 vLiq1=5.04403 dVLiq=-0.00569 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0793 | pRecv=-0.43843 Ppad=1.007962 col=0.1083 perVL=0 perVG=0 perVW=0.0793 vSum=0.0159 | inDM=21.4985 outDM=15.8207 Ppad0=1.006832 Ppad1=1.007962 dWeir=0 oF2C=1
+HO t=2 MK tp_f51: conn=1 qSgn=7.934163E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.934163E-02 obj=C42
+HO t=2 MK tp_lim_gate: obj=C42 hSeal=1.1076 dLvlSub=0.02526 vNom=0.0793 safe=True
+HO t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.173665E-02 qF59=4.760498E-02 | N0=279.078 N51=279.3931 N59=279.3931 dNm=5.6778 | vLiq0=5.04403 vLiq1=5.04973 dVLiq=-0.00569 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0793 | pRecv=-0.438566 Ppad=1.009095 col=0.1085 perVL=0 perVG=0 perVW=0.0793 vSum=0.0159 | inDM=21.4985 outDM=15.8207 Ppad0=1.007962 Ppad1=1.009095 dWeir=0 oF2C=1
+HO t=2 MK tp_f51: conn=1 qSgn=7.934163E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.934163E-02 obj=C42
+HO t=2 MK tp_lim_gate: obj=C42 hSeal=1.109 dLvlSub=0.02526 vNom=0.0793 safe=True
+HO t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=4.760498E-02 qF59=6.34733E-02 | N0=279.3931 N51=279.7081 N59=279.7081 dNm=5.6778 | vLiq0=5.04973 vLiq1=5.05542 dVLiq=-0.00569 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0793 | pRecv=-0.438702 Ppad=1.01023 col=0.1086 perVL=0 perVG=0 perVW=0.0793 vSum=0.0159 | inDM=21.4985 outDM=15.8207 Ppad0=1.009095 Ppad1=1.01023 dWeir=0 oF2C=1
+HO t=2 MK tp_f51: conn=1 qSgn=7.934163E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.934163E-02 obj=C42
+HO t=2 MK tp_lim_gate: obj=C42 hSeal=1.1104 dLvlSub=0.02526 vNom=0.0793 safe=True
+HO t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=6.34733E-02 qF59=7.934163E-02 | N0=279.7081 N51=280.0232 N59=280.0232 dNm=5.6778 | vLiq0=5.05542 vLiq1=5.06112 dVLiq=-0.00569 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0793 | pRecv=-0.438837 Ppad=1.011368 col=0.1087 perVL=0 perVG=0 perVW=0.0793 vSum=0.0159 | inDM=21.4985 outDM=15.8207 Ppad0=1.01023 Ppad1=1.011368 dWeir=0 oF2C=1
+HO t=3 MK end-q R=2.30279E+07 dpNet=1.455926E+05 qGen=7.951382E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=3 MK write m=0 conn=477 qm=1.074538E-01 heQ=1.074538E-01
+HO t=3 MK write m=1 conn=478 qm=7.951382E-02 heQ=7.951382E-02
+HO t=3 MK end-q R=8.081377E+06 dpNet=9.33102E+04 qGen=1.074538E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=3 MK end-q R=2.30279E+07 dpNet=1.455926E+05 qGen=7.951382E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=3 MK endsolve conn=477 Труба-477 Q=1.074538E-01 Dp=0 mode=—
+HO t=3 MK endsolve conn=478 Труба-478 Q=7.951382E-02 Dp=0 mode=—
+HO t=3 MK preprop: Труба-477 id=477 Q=1.074538E-01 mode=турбулентный (Re не проверяется)
+HO t=3 MK preprop: Труба-478 id=478 Q=7.951382E-02 mode=турбулентный (Re не проверяется)
+HO t=3 MK tp_f51: conn=1 qSgn=7.951382E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.951382E-02 obj=C42
+HO t=3 MK tp_lim_gate: obj=C42 hSeal=1.1118 dLvlSub=0.02531 vNom=0.0795 safe=True
+HO t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.590276E-02 | N0=280.0232 N51=280.3324 N59=280.3324 dNm=5.5712 | vLiq0=5.06112 vLiq1=5.0667 dVLiq=-0.00559 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.438971 Ppad=1.012487 col=0.1089 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=21.4263 outDM=15.8551 Ppad0=1.011368 Ppad1=1.012487 dWeir=0 oF2C=1
+HO t=3 MK tp_f51: conn=1 qSgn=7.951382E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.951382E-02 obj=C42
+HO t=3 MK tp_lim_gate: obj=C42 hSeal=1.1131 dLvlSub=0.02531 vNom=0.0795 safe=True
+HO t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=1.590276E-02 qF59=3.180553E-02 | N0=280.3324 N51=280.6416 N59=280.6416 dNm=5.5712 | vLiq0=5.0667 vLiq1=5.07229 dVLiq=-0.00559 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.439104 Ppad=1.013609 col=0.109 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=21.4263 outDM=15.8551 Ppad0=1.012487 Ppad1=1.013609 dWeir=0 oF2C=1
+HO t=3 MK tp_f51: conn=1 qSgn=7.951382E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.951382E-02 obj=C42
+HO t=3 MK tp_lim_gate: obj=C42 hSeal=1.1145 dLvlSub=0.02531 vNom=0.0795 safe=True
+HO t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=3.180553E-02 qF59=4.770829E-02 | N0=280.6416 N51=280.9507 N59=280.9507 dNm=5.5712 | vLiq0=5.07229 vLiq1=5.07788 dVLiq=-0.00559 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.439237 Ppad=1.014733 col=0.1091 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=21.4263 outDM=15.8551 Ppad0=1.013609 Ppad1=1.014733 dWeir=0 oF2C=1
+HO t=3 MK tp_f51: conn=1 qSgn=7.951382E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.951382E-02 obj=C42
+HO t=3 MK tp_lim_gate: obj=C42 hSeal=1.1158 dLvlSub=0.02531 vNom=0.0795 safe=True
+HO t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=4.770829E-02 qF59=6.361105E-02 | N0=280.9507 N51=281.2599 N59=281.2599 dNm=5.5712 | vLiq0=5.07788 vLiq1=5.08347 dVLiq=-0.00559 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.43937 Ppad=1.01586 col=0.1093 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=21.4263 outDM=15.8551 Ppad0=1.014733 Ppad1=1.01586 dWeir=0 oF2C=1
+HO t=3 MK tp_f51: conn=1 qSgn=7.951382E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.951382E-02 obj=C42
+HO t=3 MK tp_lim_gate: obj=C42 hSeal=1.1172 dLvlSub=0.02531 vNom=0.0795 safe=True
+HO t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=6.361105E-02 qF59=7.951382E-02 | N0=281.2599 N51=281.5691 N59=281.5691 dNm=5.5712 | vLiq0=5.08347 vLiq1=5.08906 dVLiq=-0.00559 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.439503 Ppad=1.016989 col=0.1094 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=21.4263 outDM=15.8551 Ppad0=1.01586 Ppad1=1.016989 dWeir=0 oF2C=1
+HO t=4 MK end-q R=2.30279E+07 dpNet=1.462168E+05 qGen=7.968408E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=4 MK write m=0 conn=477 qm=1.070938E-01 heQ=1.070938E-01
+HO t=4 MK write m=1 conn=478 qm=7.968408E-02 heQ=7.968408E-02
+HO t=4 MK end-q R=8.081377E+06 dpNet=9.268602E+04 qGen=1.070938E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=4 MK end-q R=2.30279E+07 dpNet=1.462168E+05 qGen=7.968408E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=4 MK endsolve conn=477 Труба-477 Q=1.070938E-01 Dp=0 mode=—
+HO t=4 MK endsolve conn=478 Труба-478 Q=7.968408E-02 Dp=0 mode=—
+HO t=4 MK preprop: Труба-477 id=477 Q=1.070938E-01 mode=турбулентный (Re не проверяется)
+HO t=4 MK preprop: Труба-478 id=478 Q=7.968408E-02 mode=турбулентный (Re не проверяется)
+HO t=4 MK tp_f51: conn=1 qSgn=7.968408E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.968408E-02 obj=C42
+HO t=4 MK tp_lim_gate: obj=C42 hSeal=1.1186 dLvlSub=0.02536 vNom=0.0797 safe=True
+HO t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.593682E-02 | N0=281.5691 N51=281.8724 N59=281.8724 dNm=5.4655 | vLiq0=5.08906 vLiq1=5.09454 dVLiq=-0.00548 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.439634 Ppad=1.018099 col=0.1095 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=21.3545 outDM=15.889 Ppad0=1.016989 Ppad1=1.018099 dWeir=0 oF2C=1
+HO t=4 MK tp_f51: conn=1 qSgn=7.968408E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.968408E-02 obj=C42
+HO t=4 MK tp_lim_gate: obj=C42 hSeal=1.1199 dLvlSub=0.02536 vNom=0.0797 safe=True
+HO t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=1.593682E-02 qF59=3.187363E-02 | N0=281.8724 N51=282.1757 N59=282.1757 dNm=5.4655 | vLiq0=5.09454 vLiq1=5.10002 dVLiq=-0.00548 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.439765 Ppad=1.019212 col=0.1097 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=21.3545 outDM=15.889 Ppad0=1.018099 Ppad1=1.019212 dWeir=0 oF2C=1
+HO t=4 MK tp_f51: conn=1 qSgn=7.968408E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.968408E-02 obj=C42
+HO t=4 MK tp_lim_gate: obj=C42 hSeal=1.1212 dLvlSub=0.02536 vNom=0.0797 safe=True
+HO t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=3.187363E-02 qF59=4.781045E-02 | N0=282.1757 N51=282.479 N59=282.479 dNm=5.4655 | vLiq0=5.10002 vLiq1=5.1055 dVLiq=-0.00548 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.439896 Ppad=1.020328 col=0.1098 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=21.3545 outDM=15.889 Ppad0=1.019212 Ppad1=1.020328 dWeir=0 oF2C=1
+HO t=4 MK tp_f51: conn=1 qSgn=7.968408E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.968408E-02 obj=C42
+HO t=4 MK tp_lim_gate: obj=C42 hSeal=1.1226 dLvlSub=0.02536 vNom=0.0797 safe=True
+HO t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=4.781045E-02 qF59=6.374726E-02 | N0=282.479 N51=282.7823 N59=282.7823 dNm=5.4655 | vLiq0=5.1055 vLiq1=5.11099 dVLiq=-0.00548 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.440026 Ppad=1.021445 col=0.1099 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=21.3545 outDM=15.889 Ppad0=1.020328 Ppad1=1.021445 dWeir=0 oF2C=1
+HO t=4 MK tp_f51: conn=1 qSgn=7.968408E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.968408E-02 obj=C42
+HO t=4 MK tp_lim_gate: obj=C42 hSeal=1.1239 dLvlSub=0.02536 vNom=0.0797 safe=True
+HO t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=6.374726E-02 qF59=7.968408E-02 | N0=282.7823 N51=283.0856 N59=283.0856 dNm=5.4655 | vLiq0=5.11099 vLiq1=5.11647 dVLiq=-0.00548 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.440157 Ppad=1.022566 col=0.1101 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=21.3545 outDM=15.889 Ppad0=1.021445 Ppad1=1.022566 dWeir=0 oF2C=1
+HO t=5 MK end-q R=2.30279E+07 dpNet=1.468352E+05 qGen=7.985239E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=5 MK write m=0 conn=477 qm=1.06736E-01 heQ=1.06736E-01
+HO t=5 MK write m=1 conn=478 qm=7.985239E-02 heQ=7.985239E-02
+HO t=5 MK end-q R=8.081377E+06 dpNet=9.206769E+04 qGen=1.06736E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=5 MK end-q R=2.30279E+07 dpNet=1.468352E+05 qGen=7.985239E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO t=5 MK endsolve conn=477 Труба-477 Q=1.06736E-01 Dp=0 mode=—
+HO t=5 MK endsolve conn=478 Труба-478 Q=7.985239E-02 Dp=0 mode=—
+HO t=5 MK preprop: Труба-477 id=477 Q=1.06736E-01 mode=турбулентный (Re не проверяется)
+HO t=5 MK preprop: Труба-478 id=478 Q=7.985239E-02 mode=турбулентный (Re не проверяется)
+HO t=5 MK tp_f51: conn=1 qSgn=7.985239E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.985239E-02 obj=C42
+HO t=5 MK tp_lim_gate: obj=C42 hSeal=1.1252 dLvlSub=0.02542 vNom=0.0799 safe=True
+HO t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.597048E-02 | N0=283.0856 N51=283.3831 N59=283.3831 dNm=5.3606 | vLiq0=5.11647 vLiq1=5.12184 dVLiq=-0.00538 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.440285 Ppad=1.023667 col=0.1102 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=21.2832 outDM=15.9226 Ppad0=1.022566 Ppad1=1.023667 dWeir=0 oF2C=1
+HO t=5 MK tp_f51: conn=1 qSgn=7.985239E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.985239E-02 obj=C42
+HO t=5 MK tp_lim_gate: obj=C42 hSeal=1.1266 dLvlSub=0.02542 vNom=0.0799 safe=True
+HO t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=1.597048E-02 qF59=3.194096E-02 | N0=283.3831 N51=283.6805 N59=283.6805 dNm=5.3606 | vLiq0=5.12184 vLiq1=5.12722 dVLiq=-0.00538 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.440413 Ppad=1.024771 col=0.1103 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=21.2832 outDM=15.9226 Ppad0=1.023667 Ppad1=1.024771 dWeir=0 oF2C=1
+HO t=5 MK tp_f51: conn=1 qSgn=7.985239E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.985239E-02 obj=C42
+HO t=5 MK tp_lim_gate: obj=C42 hSeal=1.1279 dLvlSub=0.02542 vNom=0.0799 safe=True
+HO t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=3.194096E-02 qF59=4.791143E-02 | N0=283.6805 N51=283.978 N59=283.978 dNm=5.3606 | vLiq0=5.12722 vLiq1=5.1326 dVLiq=-0.00538 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.440542 Ppad=1.025877 col=0.1104 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=21.2832 outDM=15.9226 Ppad0=1.024771 Ppad1=1.025877 dWeir=0 oF2C=1
+HO t=5 MK tp_f51: conn=1 qSgn=7.985239E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.985239E-02 obj=C42
+HO t=5 MK tp_lim_gate: obj=C42 hSeal=1.1292 dLvlSub=0.02542 vNom=0.0799 safe=True
+HO t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=4.791143E-02 qF59=6.388191E-02 | N0=283.978 N51=284.2755 N59=284.2755 dNm=5.3606 | vLiq0=5.1326 vLiq1=5.13797 dVLiq=-0.00538 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.44067 Ppad=1.026986 col=0.1106 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=21.2832 outDM=15.9226 Ppad0=1.025877 Ppad1=1.026986 dWeir=0 oF2C=1
+HO t=5 MK tp_f51: conn=1 qSgn=7.985239E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.985239E-02 obj=C42
+HO t=5 MK tp_lim_gate: obj=C42 hSeal=1.1305 dLvlSub=0.02542 vNom=0.0799 safe=True
+HO t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=6.388191E-02 qF59=7.985239E-02 | N0=284.2755 N51=284.573 N59=284.573 dNm=5.3606 | vLiq0=5.13797 vLiq1=5.14335 dVLiq=-0.00538 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.440798 Ppad=1.028097 col=0.1107 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=21.2832 outDM=15.9226 Ppad0=1.026986 Ppad1=1.028097 dWeir=0 oF2C=1
+NO t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=1 MK write m=0 conn=480 qm=7.95417E-02 heQ=7.95417E-02
+NO t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=1 MK endsolve conn=480 Труба-480 Q=7.95417E-02 Dp=0 mode=—
+NO t=1 MK preprop: Труба-479 id=479 Q=9.893399E-02 mode=турбулентный (Re не проверяется)
+NO t=1 MK preprop: Труба-480 id=480 Q=7.95417E-02 mode=турбулентный (Re не проверяется)
+NO t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.590834E-02 | N0=276.8422 N51=277.0568 N59=277.0568 dNm=3.8668 | vLiq0=5 vLiq1=5.0075 dVLiq=-0.0075 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.538965 Ppad=1.000758 col=0.1763 perVL=0.0795 perVG=0 perVW=0 vSum=0.0159 | inDM=19.7274 outDM=15.8606 Ppad0=1 Ppad1=1.000758 dWeir=0 oF2C=1
+NO t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.590834E-02 qF59=3.181668E-02 | N0=277.0568 N51=277.2714 N59=277.2714 dNm=3.8668 | vLiq0=5.0075 vLiq1=5.01138 dVLiq=-0.00388 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.539116 Ppad=1.001518 col=0.1765 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=19.7274 outDM=15.8606 Ppad0=1.000758 Ppad1=1.001518 dWeir=0 oF2C=1
+NO t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.181668E-02 qF59=4.772502E-02 | N0=277.2714 N51=277.486 N59=277.486 dNm=3.8668 | vLiq0=5.01138 vLiq1=5.01526 dVLiq=-0.00388 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.539268 Ppad=1.002279 col=0.1766 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=19.7274 outDM=15.8606 Ppad0=1.001518 Ppad1=1.002279 dWeir=0 oF2C=1
+NO t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=4.772502E-02 qF59=6.363336E-02 | N0=277.486 N51=277.7006 N59=277.7006 dNm=3.8668 | vLiq0=5.01526 vLiq1=5.01914 dVLiq=-0.00388 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.53942 Ppad=1.003041 col=0.1768 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=19.7274 outDM=15.8606 Ppad0=1.002279 Ppad1=1.003041 dWeir=0 oF2C=1
+NO t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.363336E-02 qF59=7.95417E-02 | N0=277.7006 N51=277.9151 N59=277.9151 dNm=3.8668 | vLiq0=5.01914 vLiq1=5.02301 dVLiq=-0.00388 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.539572 Ppad=1.003805 col=0.177 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=19.7274 outDM=15.8606 Ppad0=1.003041 Ppad1=1.003805 dWeir=0 oF2C=1
+NO t=2 MK end-q R=2.35653E+07 dpNet=1.495182E+05 qGen=7.965455E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=2 MK write m=0 conn=480 qm=7.965455E-02 heQ=7.965455E-02
+NO t=2 MK end-q R=2.35653E+07 dpNet=1.495182E+05 qGen=7.965455E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=2 MK endsolve conn=480 Труба-480 Q=7.965455E-02 Dp=0 mode=—
+NO t=2 MK preprop: Труба-479 id=479 Q=9.861979E-02 mode=турбулентный (Re не проверяется)
+NO t=2 MK preprop: Труба-480 id=480 Q=7.965455E-02 mode=турбулентный (Re не проверяется)
+NO t=2 MK tp_f51: conn=1 qSgn=7.965455E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.965455E-02 obj=C42
+NO t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.593091E-02 | N0=277.9151 N51=278.125 N59=278.125 dNm=3.7817 | vLiq0=5.02301 vLiq1=5.02681 dVLiq=-0.00379 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.53972 Ppad=1.004552 col=0.1771 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=19.6648 outDM=15.8831 Ppad0=1.003805 Ppad1=1.004552 dWeir=0 oF2C=1
+NO t=2 MK tp_f51: conn=1 qSgn=7.965455E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.965455E-02 obj=C42
+NO t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.593091E-02 qF59=3.186182E-02 | N0=278.125 N51=278.3349 N59=278.3349 dNm=3.7817 | vLiq0=5.02681 vLiq1=5.0306 dVLiq=-0.00379 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.539868 Ppad=1.005301 col=0.1772 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=19.6648 outDM=15.8831 Ppad0=1.004552 Ppad1=1.005301 dWeir=0 oF2C=1
+NO t=2 MK tp_f51: conn=1 qSgn=7.965455E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.965455E-02 obj=C42
+NO t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.186182E-02 qF59=4.779273E-02 | N0=278.3349 N51=278.5447 N59=278.5447 dNm=3.7817 | vLiq0=5.0306 vLiq1=5.03439 dVLiq=-0.00379 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.540017 Ppad=1.006051 col=0.1774 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=19.6648 outDM=15.8831 Ppad0=1.005301 Ppad1=1.006051 dWeir=0 oF2C=1
+NO t=2 MK tp_f51: conn=1 qSgn=7.965455E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.965455E-02 obj=C42
+NO t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=4.779273E-02 qF59=6.372364E-02 | N0=278.5447 N51=278.7546 N59=278.7546 dNm=3.7817 | vLiq0=5.03439 vLiq1=5.03819 dVLiq=-0.00379 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.540165 Ppad=1.006803 col=0.1775 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=19.6648 outDM=15.8831 Ppad0=1.006051 Ppad1=1.006803 dWeir=0 oF2C=1
+NO t=2 MK tp_f51: conn=1 qSgn=7.965455E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.965455E-02 obj=C42
+NO t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=6.372364E-02 qF59=7.965455E-02 | N0=278.7546 N51=278.9644 N59=278.9644 dNm=3.7817 | vLiq0=5.03819 vLiq1=5.04198 dVLiq=-0.00379 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0797 | pRecv=-0.540314 Ppad=1.007555 col=0.1777 perVL=0 perVG=0 perVW=0.0797 vSum=0.0159 | inDM=19.6648 outDM=15.8831 Ppad0=1.006803 Ppad1=1.007555 dWeir=0 oF2C=1
+NO t=3 MK end-q R=2.35653E+07 dpNet=1.499243E+05 qGen=7.976266E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=3 MK write m=0 conn=480 qm=7.976266E-02 heQ=7.976266E-02
+NO t=3 MK end-q R=2.35653E+07 dpNet=1.499243E+05 qGen=7.976266E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=3 MK endsolve conn=480 Труба-480 Q=7.976266E-02 Dp=0 mode=—
+NO t=3 MK preprop: Труба-479 id=479 Q=9.83206E-02 mode=турбулентный (Re не проверяется)
+NO t=3 MK preprop: Труба-480 id=480 Q=7.976266E-02 mode=турбулентный (Re не проверяется)
+NO t=3 MK tp_f51: conn=1 qSgn=7.976266E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.976266E-02 obj=C42
+NO t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.595253E-02 | N0=278.9644 N51=279.1698 N59=279.1698 dNm=3.7005 | vLiq0=5.04198 vLiq1=5.04569 dVLiq=-0.00371 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0798 | pRecv=-0.540459 Ppad=1.008292 col=0.1778 perVL=0 perVG=0 perVW=0.0798 vSum=0.016 | inDM=19.6051 outDM=15.9047 Ppad0=1.007555 Ppad1=1.008292 dWeir=0 oF2C=1
+NO t=3 MK tp_f51: conn=1 qSgn=7.976266E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.976266E-02 obj=C42
+NO t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=1.595253E-02 qF59=3.190506E-02 | N0=279.1698 N51=279.3751 N59=279.3751 dNm=3.7005 | vLiq0=5.04569 vLiq1=5.0494 dVLiq=-0.00371 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0798 | pRecv=-0.540604 Ppad=1.009031 col=0.178 perVL=0 perVG=0 perVW=0.0798 vSum=0.016 | inDM=19.6051 outDM=15.9047 Ppad0=1.008292 Ppad1=1.009031 dWeir=0 oF2C=1
+NO t=3 MK tp_f51: conn=1 qSgn=7.976266E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.976266E-02 obj=C42
+NO t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=3.190506E-02 qF59=4.78576E-02 | N0=279.3751 N51=279.5805 N59=279.5805 dNm=3.7005 | vLiq0=5.0494 vLiq1=5.05311 dVLiq=-0.00371 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0798 | pRecv=-0.540749 Ppad=1.00977 col=0.1781 perVL=0 perVG=0 perVW=0.0798 vSum=0.016 | inDM=19.6051 outDM=15.9047 Ppad0=1.009031 Ppad1=1.00977 dWeir=0 oF2C=1
+NO t=3 MK tp_f51: conn=1 qSgn=7.976266E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.976266E-02 obj=C42
+NO t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=4.78576E-02 qF59=6.381013E-02 | N0=279.5805 N51=279.7859 N59=279.7859 dNm=3.7005 | vLiq0=5.05311 vLiq1=5.05683 dVLiq=-0.00371 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0798 | pRecv=-0.540894 Ppad=1.010511 col=0.1783 perVL=0 perVG=0 perVW=0.0798 vSum=0.016 | inDM=19.6051 outDM=15.9047 Ppad0=1.00977 Ppad1=1.010511 dWeir=0 oF2C=1
+NO t=3 MK tp_f51: conn=1 qSgn=7.976266E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.976266E-02 obj=C42
+NO t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=6.381013E-02 qF59=7.976266E-02 | N0=279.7859 N51=279.9912 N59=279.9912 dNm=3.7005 | vLiq0=5.05683 vLiq1=5.06054 dVLiq=-0.00371 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0798 | pRecv=-0.54104 Ppad=1.011253 col=0.1784 perVL=0 perVG=0 perVW=0.0798 vSum=0.016 | inDM=19.6051 outDM=15.9047 Ppad0=1.010511 Ppad1=1.011253 dWeir=0 oF2C=1
+NO t=4 MK end-q R=2.35653E+07 dpNet=1.50324E+05 qGen=7.986891E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=4 MK write m=0 conn=480 qm=7.986891E-02 heQ=7.986891E-02
+NO t=4 MK end-q R=2.35653E+07 dpNet=1.50324E+05 qGen=7.986891E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=4 MK endsolve conn=480 Труба-480 Q=7.986891E-02 Dp=0 mode=—
+NO t=4 MK preprop: Труба-479 id=479 Q=9.802514E-02 mode=турбулентный (Re не проверяется)
+NO t=4 MK preprop: Труба-480 id=480 Q=7.986891E-02 mode=турбулентный (Re не проверяется)
+NO t=4 MK tp_f51: conn=1 qSgn=7.986891E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.986891E-02 obj=C42
+NO t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.597378E-02 | N0=279.9912 N51=280.1921 N59=280.1921 dNm=3.6204 | vLiq0=5.06054 vLiq1=5.06417 dVLiq=-0.00363 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.541182 Ppad=1.011979 col=0.1786 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=19.5462 outDM=15.9259 Ppad0=1.011253 Ppad1=1.011979 dWeir=0 oF2C=1
+NO t=4 MK tp_f51: conn=1 qSgn=7.986891E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.986891E-02 obj=C42
+NO t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=1.597378E-02 qF59=3.194756E-02 | N0=280.1921 N51=280.393 N59=280.393 dNm=3.6204 | vLiq0=5.06417 vLiq1=5.0678 dVLiq=-0.00363 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.541324 Ppad=1.012707 col=0.1787 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=19.5462 outDM=15.9259 Ppad0=1.011979 Ppad1=1.012707 dWeir=0 oF2C=1
+NO t=4 MK tp_f51: conn=1 qSgn=7.986891E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.986891E-02 obj=C42
+NO t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=3.194756E-02 qF59=4.792134E-02 | N0=280.393 N51=280.5939 N59=280.5939 dNm=3.6204 | vLiq0=5.0678 vLiq1=5.07143 dVLiq=-0.00363 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.541466 Ppad=1.013436 col=0.1788 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=19.5462 outDM=15.9259 Ppad0=1.012707 Ppad1=1.013436 dWeir=0 oF2C=1
+NO t=4 MK tp_f51: conn=1 qSgn=7.986891E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.986891E-02 obj=C42
+NO t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=4.792134E-02 qF59=6.389513E-02 | N0=280.5939 N51=280.7948 N59=280.7948 dNm=3.6204 | vLiq0=5.07143 vLiq1=5.07506 dVLiq=-0.00363 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.541608 Ppad=1.014166 col=0.179 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=19.5462 outDM=15.9259 Ppad0=1.013436 Ppad1=1.014166 dWeir=0 oF2C=1
+NO t=4 MK tp_f51: conn=1 qSgn=7.986891E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.986891E-02 obj=C42
+NO t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=6.389513E-02 qF59=7.986891E-02 | N0=280.7948 N51=280.9957 N59=280.9957 dNm=3.6204 | vLiq0=5.07506 vLiq1=5.07869 dVLiq=-0.00363 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0799 | pRecv=-0.54175 Ppad=1.014897 col=0.1791 perVL=0 perVG=0 perVW=0.0799 vSum=0.016 | inDM=19.5462 outDM=15.9259 Ppad0=1.014166 Ppad1=1.014897 dWeir=0 oF2C=1
+NO t=5 MK end-q R=2.35653E+07 dpNet=1.507172E+05 qGen=7.997329E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=5 MK write m=0 conn=480 qm=7.997329E-02 heQ=7.997329E-02
+NO t=5 MK end-q R=2.35653E+07 dpNet=1.507172E+05 qGen=7.997329E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO t=5 MK endsolve conn=480 Труба-480 Q=7.997329E-02 Dp=0 mode=—
+NO t=5 MK preprop: Труба-479 id=479 Q=9.773346E-02 mode=турбулентный (Re не проверяется)
+NO t=5 MK preprop: Труба-480 id=480 Q=7.997329E-02 mode=турбулентный (Re не проверяется)
+NO t=5 MK tp_f51: conn=1 qSgn=7.997329E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.997329E-02 obj=C42
+NO t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.599466E-02 | N0=280.9957 N51=281.1923 N59=281.1923 dNm=3.5414 | vLiq0=5.07869 vLiq1=5.08225 dVLiq=-0.00355 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.08 | pRecv=-0.541889 Ppad=1.015613 col=0.1793 perVL=0 perVG=0 perVW=0.08 vSum=0.016 | inDM=19.4881 outDM=15.9467 Ppad0=1.014897 Ppad1=1.015613 dWeir=0 oF2C=1
+NO t=5 MK tp_f51: conn=1 qSgn=7.997329E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.997329E-02 obj=C42
+NO t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=1.599466E-02 qF59=3.198932E-02 | N0=281.1923 N51=281.3888 N59=281.3888 dNm=3.5414 | vLiq0=5.08225 vLiq1=5.0858 dVLiq=-0.00355 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.08 | pRecv=-0.542028 Ppad=1.016331 col=0.1794 perVL=0 perVG=0 perVW=0.08 vSum=0.016 | inDM=19.4881 outDM=15.9467 Ppad0=1.015613 Ppad1=1.016331 dWeir=0 oF2C=1
+NO t=5 MK tp_f51: conn=1 qSgn=7.997329E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.997329E-02 obj=C42
+NO t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=3.198932E-02 qF59=4.798398E-02 | N0=281.3888 N51=281.5853 N59=281.5853 dNm=3.5414 | vLiq0=5.0858 vLiq1=5.08935 dVLiq=-0.00355 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.08 | pRecv=-0.542167 Ppad=1.017049 col=0.1795 perVL=0 perVG=0 perVW=0.08 vSum=0.016 | inDM=19.4881 outDM=15.9467 Ppad0=1.016331 Ppad1=1.017049 dWeir=0 oF2C=1
+NO t=5 MK tp_f51: conn=1 qSgn=7.997329E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.997329E-02 obj=C42
+NO t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=4.798398E-02 qF59=6.397863E-02 | N0=281.5853 N51=281.7818 N59=281.7818 dNm=3.5414 | vLiq0=5.08935 vLiq1=5.0929 dVLiq=-0.00355 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.08 | pRecv=-0.542306 Ppad=1.017768 col=0.1797 perVL=0 perVG=0 perVW=0.08 vSum=0.016 | inDM=19.4881 outDM=15.9467 Ppad0=1.017049 Ppad1=1.017768 dWeir=0 oF2C=1
+NO t=5 MK tp_f51: conn=1 qSgn=7.997329E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.997329E-02 obj=C42
+NO t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=6.397863E-02 qF59=7.997329E-02 | N0=281.7818 N51=281.9784 N59=281.9784 dNm=3.5414 | vLiq0=5.0929 vLiq1=5.09645 dVLiq=-0.00355 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.08 | pRecv=-0.542445 Ppad=1.018488 col=0.1798 perVL=0 perVG=0 perVW=0.08 vSum=0.016 | inDM=19.4881 outDM=15.9467 Ppad0=1.017768 Ppad1=1.018488 dWeir=0 oF2C=1
+HO_IN30 t=1 MK end-q R=2.30279E+07 dpNet=1.706638E+05 qGen=8.608818E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK write m=0 conn=481 qm=1.432442E+00 heQ=1.432442E+00
+HO_IN30 t=1 MK write m=1 conn=482 qm=8.608818E-02 heQ=8.608818E-02
+HO_IN30 t=1 MK end-q R=3.325669E+04 dpNet=6.823908E+04 qGen=1.432442E+00 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK end-q R=2.30279E+07 dpNet=1.706638E+05 qGen=8.608818E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK endsolve conn=481 Труба-481 Q=1.432442E+00 Dp=0 mode=—
+HO_IN30 t=1 MK endsolve conn=482 Труба-482 Q=8.608818E-02 Dp=0 mode=—
+HO_IN30 t=1 MK preprop: Труба-481 id=481 Q=1.432442E+00 mode=турбулентный (Re не проверяется)
+HO_IN30 t=1 MK preprop: Труба-482 id=482 Q=8.608818E-02 mode=турбулентный (Re не проверяется)
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=-0.1219 dLvlSub=0.0274 vNom=0.0861 safe=False
+HO_IN30 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.721764E-02 | N0=276.8422 N51=291.7403 N59=291.7403 dNm=268.463 | vLiq0=5 vLiq1=5.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.439764 Ppad=1.055577 col=0.1097 perVL=0.0861 perVG=0 perVW=0 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1 Ppad1=1.055577 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1212 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.721764E-02 qF59=3.443527E-02 | N0=291.7403 N51=306.6383 N59=306.6383 dNm=268.463 | vLiq0=5.1 vLiq1=5.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.442148 Ppad=1.117419 col=0.112 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.055577 Ppad1=1.117419 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1456 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.443527E-02 qF59=5.165291E-02 | N0=306.6383 N51=321.5364 N59=321.5364 dNm=268.463 | vLiq0=5.2 vLiq1=5.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.444532 Ppad=1.18775 col=0.1144 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.117419 Ppad1=1.18775 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.17 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=5.165291E-02 qF59=6.887055E-02 | N0=321.5364 N51=336.4344 N59=336.4344 dNm=268.463 | vLiq0=5.3 vLiq1=5.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.446916 Ppad=1.267746 col=0.1168 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.18775 Ppad1=1.267746 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1944 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.887055E-02 qF59=8.608818E-02 | N0=336.4344 N51=351.3325 N59=351.3325 dNm=268.463 | vLiq0=5.4 vLiq1=5.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.4493 Ppad=1.359544 col=0.1192 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.267746 Ppad1=1.359544 dWeir=0 oF2C=1
+HO_IN30 t=2 MK end-q R=2.30279E+07 dpNet=2.112677E+05 qGen=9.578321E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK write m=0 conn=481 qm=9.115736E-01 heQ=9.115736E-01
+HO_IN30 t=2 MK write m=1 conn=482 qm=9.578321E-02 heQ=9.578321E-02
+HO_IN30 t=2 MK end-q R=3.325669E+04 dpNet=2.76352E+04 qGen=9.115736E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK end-q R=2.30279E+07 dpNet=2.112677E+05 qGen=9.578321E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK endsolve conn=481 Труба-481 Q=9.115736E-01 Dp=0 mode=—
+HO_IN30 t=2 MK endsolve conn=482 Труба-482 Q=9.578321E-02 Dp=0 mode=—
+HO_IN30 t=2 MK preprop: Труба-481 id=481 Q=9.115736E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=2 MK preprop: Труба-482 id=482 Q=9.578321E-02 mode=турбулентный (Re не проверяется)
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2187 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.915664E-02 | N0=351.3325 N51=360.3596 N59=360.3596 dNm=162.6686 | vLiq0=5.5 vLiq1=5.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.451684 Ppad=1.422083 col=0.1216 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.359544 Ppad1=1.422083 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2431 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.915664E-02 qF59=3.831328E-02 | N0=360.3596 N51=369.3867 N59=369.3867 dNm=162.6686 | vLiq0=5.6 vLiq1=5.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.454068 Ppad=1.490744 col=0.124 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.422083 Ppad1=1.490744 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2675 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.831328E-02 qF59=5.746992E-02 | N0=369.3867 N51=378.4138 N59=378.4138 dNm=162.6686 | vLiq0=5.7 vLiq1=5.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.456452 Ppad=1.566494 col=0.1264 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.490744 Ppad1=1.566494 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2919 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=5.746992E-02 qF59=7.662657E-02 | N0=378.4138 N51=387.441 N59=387.441 dNm=162.6686 | vLiq0=5.8 vLiq1=5.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.458836 Ppad=1.65049 col=0.1287 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.566494 Ppad1=1.65049 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.3162 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=7.662657E-02 qF59=9.578321E-02 | N0=387.441 N51=396.4681 N59=396.4681 dNm=162.6686 | vLiq0=5.9 vLiq1=6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.46122 Ppad=1.744158 col=0.1311 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.65049 Ppad1=1.744158 dWeir=0 oF2C=1
+HO_IN30 t=3 MK end-q R=2.30279E+07 dpNet=2.351072E+05 qGen=1.010429E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK write m=0 conn=481 qm=3.378341E-01 heQ=3.378341E-01
+HO_IN30 t=3 MK write m=1 conn=482 qm=1.010429E-01 heQ=1.010429E-01
+HO_IN30 t=3 MK end-q R=3.325669E+04 dpNet=3.795649E+03 qGen=3.378341E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK end-q R=2.30279E+07 dpNet=2.351072E+05 qGen=1.010429E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK endsolve conn=481 Труба-481 Q=3.378341E-01 Dp=0 mode=—
+HO_IN30 t=3 MK endsolve conn=482 Труба-482 Q=1.010429E-01 Dp=0 mode=—
+HO_IN30 t=3 MK preprop: Труба-481 id=481 Q=3.378341E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=3 MK preprop: Труба-482 id=482 Q=1.010429E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.3406 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.020858E-02 | N0=396.4681 N51=399.0883 N59=399.0883 dNm=47.2162 | vLiq0=6 vLiq1=6.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.463604 Ppad=1.773433 col=0.1335 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.744158 Ppad1=1.773433 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.365 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=2.020858E-02 qF59=4.041716E-02 | N0=399.0883 N51=401.7085 N59=401.7085 dNm=47.2162 | vLiq0=6.1 vLiq1=6.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.465988 Ppad=1.803686 col=0.1359 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.773433 Ppad1=1.803686 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.3894 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=4.041716E-02 qF59=6.062574E-02 | N0=401.7085 N51=404.3287 N59=404.3287 dNm=47.2162 | vLiq0=6.2 vLiq1=6.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.468372 Ppad=1.835005 col=0.1383 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.803686 Ppad1=1.835005 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.4137 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=6.062574E-02 qF59=8.083433E-02 | N0=404.3287 N51=406.9489 N59=406.9489 dNm=47.2162 | vLiq0=6.3 vLiq1=6.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.470756 Ppad=1.867444 col=0.1407 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.835005 Ppad1=1.867444 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.4381 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=8.083433E-02 qF59=1.010429E-01 | N0=406.9489 N51=409.5691 N59=409.5691 dNm=47.2162 | vLiq0=6.4 vLiq1=6.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.47314 Ppad=1.901067 col=0.143 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.867444 Ppad1=1.901067 dWeir=0 oF2C=1
+HO_IN30 t=4 MK end-q R=2.30279E+07 dpNet=2.384561E+05 qGen=1.0176E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK write m=0 conn=481 qm=1.159088E-01 heQ=1.159088E-01
+HO_IN30 t=4 MK write m=1 conn=482 qm=1.0176E-01 heQ=1.0176E-01
+HO_IN30 t=4 MK end-q R=3.325669E+04 dpNet=4.467986E+02 qGen=1.159088E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK end-q R=2.30279E+07 dpNet=2.384561E+05 qGen=1.0176E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK endsolve conn=481 Труба-481 Q=1.159088E-01 Dp=0 mode=—
+HO_IN30 t=4 MK endsolve conn=482 Труба-482 Q=1.0176E-01 Dp=0 mode=—
+HO_IN30 t=4 MK preprop: Труба-481 id=481 Q=1.159088E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=4 MK preprop: Труба-482 id=482 Q=1.0176E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.4625 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.0352E-02 | N0=409.5691 N51=409.7257 N59=409.7257 dNm=2.8213 | vLiq0=6.5 vLiq1=6.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.475524 Ppad=1.903131 col=0.1454 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.901067 Ppad1=1.903131 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.4869 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=2.0352E-02 qF59=4.0704E-02 | N0=409.7257 N51=409.8822 N59=409.8822 dNm=2.8213 | vLiq0=6.6 vLiq1=6.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.477908 Ppad=1.905183 col=0.1478 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.903131 Ppad1=1.905183 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.5112 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=4.0704E-02 qF59=6.105599E-02 | N0=409.8822 N51=410.0388 N59=410.0388 dNm=2.8213 | vLiq0=6.7 vLiq1=6.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.480292 Ppad=1.90724 col=0.1502 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.905183 Ppad1=1.90724 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.5356 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=6.105599E-02 qF59=8.140799E-02 | N0=410.0388 N51=410.1954 N59=410.1954 dNm=2.8213 | vLiq0=6.8 vLiq1=6.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.482676 Ppad=1.909301 col=0.1526 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.90724 Ppad1=1.909301 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.56 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=8.140799E-02 qF59=1.0176E-01 | N0=410.1954 N51=410.3519 N59=410.3519 dNm=2.8213 | vLiq0=6.9 vLiq1=7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.48506 Ppad=1.911367 col=0.155 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.909301 Ppad1=1.911367 dWeir=0 oF2C=1
+HO_IN30 t=5 MK end-q R=2.30279E+07 dpNet=2.389028E+05 qGen=1.018553E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK write m=0 conn=481 qm=-1.885525E-08 heQ=0E+00
+HO_IN30 t=5 MK write m=1 conn=482 qm=1.018553E-01 heQ=1.018553E-01
+HO_IN30 t=5 MK end-q R=3.325669E+04 dpNet=-1.182343E-11 qGen=-1.885525E-08 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK end-q R=2.30279E+07 dpNet=2.389028E+05 qGen=1.018553E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK endsolve conn=481 Труба-481 Q=0E+00 Dp=0 mode=—
+HO_IN30 t=5 MK endsolve conn=482 Труба-482 Q=1.018553E-01 Dp=0 mode=—
+HO_IN30 t=5 MK preprop: Труба-481 id=481 Q=0E+00 mode=застой
+HO_IN30 t=5 MK preprop: Труба-482 id=482 Q=1.018553E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.5844 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.037106E-02 | N0=410.3519 N51=409.2249 N59=409.2249 dNm=-20.3099 | vLiq0=7 vLiq1=7.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.487444 Ppad=1.896603 col=0.1573 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.911367 Ppad1=1.896603 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6087 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=2.037106E-02 qF59=4.074211E-02 | N0=409.2249 N51=408.0978 N59=408.0978 dNm=-20.3099 | vLiq0=7.1 vLiq1=7.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.489828 Ppad=1.882061 col=0.1597 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.896603 Ppad1=1.882061 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6331 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=4.074211E-02 qF59=6.111317E-02 | N0=408.0978 N51=406.9707 N59=406.9707 dNm=-20.3099 | vLiq0=7.2 vLiq1=7.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.492212 Ppad=1.867742 col=0.1621 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.882061 Ppad1=1.867742 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6575 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=6.111317E-02 qF59=8.148422E-02 | N0=406.9707 N51=405.8436 N59=405.8436 dNm=-20.3099 | vLiq0=7.3 vLiq1=7.33526 dVLiq=-0.03526 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.493053 Ppad=1.853642 col=0.163 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.867742 Ppad1=1.853642 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6661 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=8.148422E-02 qF59=1.018553E-01 | N0=405.8436 N51=404.7165 N59=404.7165 dNm=-20.3099 | vLiq0=7.33526 vLiq1=7.31489 dVLiq=0.02037 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.492567 Ppad=1.839756 col=0.1625 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.853642 Ppad1=1.839756 dWeir=0 oF2C=1
+NO_IN30 t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=1 MK write m=0 conn=484 qm=7.95417E-02 heQ=7.95417E-02
+NO_IN30 t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=1 MK endsolve conn=484 Труба-484 Q=7.95417E-02 Dp=0 mode=—
+NO_IN30 t=1 MK preprop: Труба-483 id=483 Q=9.338924E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=1 MK preprop: Труба-484 id=484 Q=7.95417E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.590834E-02 | N0=276.8422 N51=286.296 N59=286.296 dNm=170.3575 | vLiq0=5 vLiq1=5.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.542583 Ppad=1.034548 col=0.18 perVL=0.0795 perVG=0 perVW=0 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1 Ppad1=1.034548 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.590834E-02 qF59=3.181668E-02 | N0=286.296 N51=295.7498 N59=295.7498 dNm=170.3575 | vLiq0=5.1 vLiq1=5.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.546496 Ppad=1.071667 col=0.1839 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.034548 Ppad1=1.071667 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.181668E-02 qF59=4.772502E-02 | N0=295.7498 N51=305.2036 N59=305.2036 dNm=170.3575 | vLiq0=5.2 vLiq1=5.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.550408 Ppad=1.111103 col=0.1878 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.071667 Ppad1=1.111103 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=4.772502E-02 qF59=6.363336E-02 | N0=305.2036 N51=314.6574 N59=314.6574 dNm=170.3575 | vLiq0=5.3 vLiq1=5.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.55432 Ppad=1.154196 col=0.1917 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.111103 Ppad1=1.154196 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.363336E-02 qF59=7.95417E-02 | N0=314.6574 N51=324.1112 N59=324.1112 dNm=170.3575 | vLiq0=5.4 vLiq1=5.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.558232 Ppad=1.200845 col=0.1956 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.154196 Ppad1=1.200845 dWeir=0 oF2C=1
+NO_IN30 t=2 MK end-q R=2.35653E+07 dpNet=1.685525E+05 qGen=8.45729E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=2 MK write m=0 conn=484 qm=8.45729E-02 heQ=8.45729E-02
+NO_IN30 t=2 MK end-q R=2.35653E+07 dpNet=1.685525E+05 qGen=8.45729E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=2 MK endsolve conn=484 Труба-484 Q=8.45729E-02 Dp=0 mode=—
+NO_IN30 t=2 MK preprop: Труба-483 id=483 Q=5.90848E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=2 MK preprop: Труба-484 id=484 Q=8.45729E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.691458E-02 | N0=324.1112 N51=329.7134 N59=329.7134 dNm=100.9513 | vLiq0=5.5 vLiq1=5.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.562145 Ppad=1.230359 col=0.1995 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.200845 Ppad1=1.230359 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.691458E-02 qF59=3.382916E-02 | N0=329.7134 N51=335.3156 N59=335.3156 dNm=100.9513 | vLiq0=5.6 vLiq1=5.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.566057 Ppad=1.261382 col=0.2034 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.230359 Ppad1=1.261382 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.382916E-02 qF59=5.074374E-02 | N0=335.3156 N51=340.9178 N59=340.9178 dNm=100.9513 | vLiq0=5.7 vLiq1=5.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.569969 Ppad=1.294041 col=0.2073 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.261382 Ppad1=1.294041 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=5.074374E-02 qF59=6.765832E-02 | N0=340.9178 N51=346.5199 N59=346.5199 dNm=100.9513 | vLiq0=5.8 vLiq1=5.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.573881 Ppad=1.32847 col=0.2113 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.294041 Ppad1=1.32847 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=6.765832E-02 qF59=8.45729E-02 | N0=346.5199 N51=352.1221 N59=352.1221 dNm=100.9513 | vLiq0=5.9 vLiq1=6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.577793 Ppad=1.364816 col=0.2152 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.32847 Ppad1=1.364816 dWeir=0 oF2C=1
+NO_IN30 t=3 MK end-q R=2.35653E+07 dpNet=1.843027E+05 qGen=8.843606E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=3 MK write m=0 conn=484 qm=8.843606E-02 heQ=8.843606E-02
+NO_IN30 t=3 MK end-q R=2.35653E+07 dpNet=1.843027E+05 qGen=8.843606E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=3 MK endsolve conn=484 Труба-484 Q=8.843606E-02 Dp=0 mode=—
+NO_IN30 t=3 MK preprop: Труба-483 id=483 Q=3.584929E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=3 MK preprop: Труба-484 id=484 Q=8.843606E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.768721E-02 | N0=352.1221 N51=355.1104 N59=355.1104 dNm=53.8493 | vLiq0=6 vLiq1=6.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.581706 Ppad=1.385053 col=0.2191 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.364816 Ppad1=1.385053 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=1.768721E-02 qF59=3.537442E-02 | N0=355.1104 N51=358.0987 N59=358.0987 dNm=53.8493 | vLiq0=6.1 vLiq1=6.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.585618 Ppad=1.405901 col=0.223 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.385053 Ppad1=1.405901 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=3.537442E-02 qF59=5.306164E-02 | N0=358.0987 N51=361.0871 N59=361.0871 dNm=53.8493 | vLiq0=6.2 vLiq1=6.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.58953 Ppad=1.427397 col=0.2269 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.405901 Ppad1=1.427397 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=5.306164E-02 qF59=7.074885E-02 | N0=361.0871 N51=364.0754 N59=364.0754 dNm=53.8493 | vLiq0=6.3 vLiq1=6.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.593442 Ppad=1.449573 col=0.2308 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.427397 Ppad1=1.449573 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=7.074885E-02 qF59=8.843606E-02 | N0=364.0754 N51=367.0637 N59=367.0637 dNm=53.8493 | vLiq0=6.4 vLiq1=6.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.597355 Ppad=1.47246 col=0.2347 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.449573 Ppad1=1.47246 dWeir=0 oF2C=1
+NO_IN30 t=4 MK end-q R=2.35653E+07 dpNet=1.950427E+05 qGen=9.097632E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=4 MK write m=0 conn=484 qm=9.097632E-02 heQ=9.097632E-02
+NO_IN30 t=4 MK end-q R=2.35653E+07 dpNet=1.950427E+05 qGen=9.097632E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=4 MK endsolve conn=484 Труба-484 Q=9.097632E-02 Dp=0 mode=—
+NO_IN30 t=4 MK preprop: Труба-483 id=483 Q=2.298587E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=4 MK preprop: Труба-484 id=484 Q=9.097632E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.819526E-02 | N0=367.0637 N51=368.6005 N59=368.6005 dNm=27.6931 | vLiq0=6.5 vLiq1=6.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.601267 Ppad=1.484524 col=0.2386 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.47246 Ppad1=1.484524 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=1.819526E-02 qF59=3.639053E-02 | N0=368.6005 N51=370.1373 N59=370.1373 dNm=27.6931 | vLiq0=6.6 vLiq1=6.68989 dVLiq=-0.08989 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.604783 Ppad=1.496785 col=0.2422 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.484524 Ppad1=1.496785 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=3.639053E-02 qF59=5.458579E-02 | N0=370.1373 N51=371.6741 N59=371.6741 dNm=27.6931 | vLiq0=6.68989 vLiq1=6.71766 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.60587 Ppad=1.509254 col=0.2432 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.496785 Ppad1=1.509254 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=5.458579E-02 qF59=7.278106E-02 | N0=371.6741 N51=373.2109 N59=373.2109 dNm=27.6931 | vLiq0=6.71766 vLiq1=6.74544 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.606957 Ppad=1.521935 col=0.2443 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.509254 Ppad1=1.521935 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=7.278106E-02 qF59=9.097632E-02 | N0=373.2109 N51=374.7477 N59=374.7477 dNm=27.6931 | vLiq0=6.74544 vLiq1=6.77322 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.608044 Ppad=1.534835 col=0.2454 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.521935 Ppad1=1.534835 dWeir=0 oF2C=1
+NO_IN30 t=5 MK end-q R=2.35653E+07 dpNet=2.011077E+05 qGen=9.237999E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=5 MK write m=0 conn=484 qm=9.237999E-02 heQ=9.237999E-02
+NO_IN30 t=5 MK end-q R=2.35653E+07 dpNet=2.011077E+05 qGen=9.237999E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=5 MK endsolve conn=484 Труба-484 Q=9.237999E-02 Dp=0 mode=—
+NO_IN30 t=5 MK preprop: Труба-483 id=483 Q=1.660961E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=5 MK preprop: Труба-484 id=484 Q=9.237999E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.8476E-02 | N0=374.7477 N51=375.5634 N59=375.5634 dNm=14.699 | vLiq0=6.77322 vLiq1=6.78796 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.60862 Ppad=1.541776 col=0.246 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.534835 Ppad1=1.541776 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=1.8476E-02 qF59=3.695199E-02 | N0=375.5634 N51=376.3791 N59=376.3791 dNm=14.699 | vLiq0=6.78796 vLiq1=6.8027 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.609197 Ppad=1.548777 col=0.2466 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.541776 Ppad1=1.548777 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=3.695199E-02 qF59=5.542799E-02 | N0=376.3791 N51=377.1948 N59=377.1948 dNm=14.699 | vLiq0=6.8027 vLiq1=6.81745 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.609774 Ppad=1.555844 col=0.2472 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.548777 Ppad1=1.555844 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=5.542799E-02 qF59=7.390399E-02 | N0=377.1948 N51=378.0105 N59=378.0105 dNm=14.699 | vLiq0=6.81745 vLiq1=6.83219 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.610351 Ppad=1.562976 col=0.2477 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.555844 Ppad1=1.562976 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=7.390399E-02 qF59=9.237999E-02 | N0=378.0105 N51=378.8262 N59=378.8262 dNm=14.699 | vLiq0=6.83219 vLiq1=6.84693 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.610927 Ppad=1.570175 col=0.2483 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.562976 Ppad1=1.570175 dWeir=0 oF2C=1
+HO_FULL90 t=1 MK end-q R=1E+14 dpNet=2.228071E+05 qGen=4.720244E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=1 MK write m=0 conn=485 qm=6.956912E-01 heQ=6.956912E-01
+HO_FULL90 t=1 MK write m=1 conn=486 qm=4.720244E-05 heQ=4.720244E-05
+HO_FULL90 t=1 MK end-q R=3.325669E+04 dpNet=1.609578E+04 qGen=6.956912E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=1 MK end-q R=1E+14 dpNet=2.228071E+05 qGen=4.720244E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=1 MK endsolve conn=485 Труба-485 Q=6.956912E-01 Dp=0 mode=—
+HO_FULL90 t=1 MK endsolve conn=486 Труба-486 Q=4.720244E-05 Dp=0 mode=—
+HO_FULL90 t=1 MK preprop: Труба-485 id=485 Q=6.956912E-01 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=1 MK preprop: Труба-486 id=486 Q=4.720244E-05 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.720244E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.720244E-05 obj=C42
+HO_FULL90 t=1 MK tp_lim_gate: obj=C42 hSeal=-0.1219 dLvlSub=0.00002 vNom=0 safe=False
+HO_FULL90 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=9.440489E-06 | N0=497.9878 N51=505.6854 N59=505.6854 dNm=138.7114 | vLiq0=9 vLiq1=9.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.535124 Ppad=1.157815 col=0.205 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=138.7208 outDM=0.0094 Ppad0=1 Ppad1=1.157815 dWeir=0 oF2C=1
+HO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.720244E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.720244E-05 obj=C42
+HO_FULL90 t=1 MK tp_lim_gate: obj=C42 hSeal=2.0962 dLvlSub=0.00002 vNom=0 safe=True
+HO_FULL90 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=9.440489E-06 qF59=1.888098E-05 | N0=505.6854 N51=513.383 N59=513.383 dNm=138.7114 | vLiq0=9.1 vLiq1=9.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.537508 Ppad=1.376137 col=0.2074 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=138.7208 outDM=0.0094 Ppad0=1.157815 Ppad1=1.376137 dWeir=0 oF2C=1
+HO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.720244E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.720244E-05 obj=C42
+HO_FULL90 t=1 MK tp_lim_gate: obj=C42 hSeal=2.1206 dLvlSub=0.00002 vNom=0 safe=True
+HO_FULL90 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=1.888098E-05 qF59=2.832147E-05 | N0=513.383 N51=521.0807 N59=521.0807 dNm=138.7114 | vLiq0=9.2 vLiq1=9.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.539892 Ppad=1.69956 col=0.2098 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=138.7208 outDM=0.0094 Ppad0=1.376137 Ppad1=1.69956 dWeir=0 oF2C=1
+HO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.720244E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.720244E-05 obj=C42
+HO_FULL90 t=1 MK tp_lim_gate: obj=C42 hSeal=2.145 dLvlSub=0.00002 vNom=0 safe=True
+HO_FULL90 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=2.832147E-05 qF59=3.776195E-05 | N0=521.0807 N51=528.7783 N59=528.7783 dNm=138.7114 | vLiq0=9.3 vLiq1=9.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.542276 Ppad=2.226233 col=0.2122 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=138.7208 outDM=0.0094 Ppad0=1.69956 Ppad1=2.226233 dWeir=0 oF2C=1
+HO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.720244E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.720244E-05 obj=C42
+HO_FULL90 t=1 MK tp_lim_gate: obj=C42 hSeal=2.1693 dLvlSub=0.00002 vNom=0 safe=True
+HO_FULL90 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=3.776195E-05 qF59=4.720244E-05 | N0=528.7783 N51=536.4759 N59=536.4759 dNm=138.7114 | vLiq0=9.4 vLiq1=9.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.54466 Ppad=3.235011 col=0.2146 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=138.7208 outDM=0.0094 Ppad0=2.226233 Ppad1=3.235011 dWeir=0 oF2C=1
+HO_FULL90 t=2 MK end-q R=1E+14 dpNet=2.3947E+05 qGen=4.893568E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=2 MK write m=0 conn=485 qm=-1.305943E-01 heQ=-1.305943E-01
+HO_FULL90 t=2 MK write m=1 conn=486 qm=4.893568E-05 heQ=4.893568E-05
+HO_FULL90 t=2 MK end-q R=3.325669E+04 dpNet=-5.671889E+02 qGen=-1.305943E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=2 MK end-q R=1E+14 dpNet=2.3947E+05 qGen=4.893568E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=2 MK endsolve conn=485 Труба-485 Q=-1.305943E-01 Dp=0 mode=—
+HO_FULL90 t=2 MK endsolve conn=486 Труба-486 Q=4.893568E-05 Dp=0 mode=—
+HO_FULL90 t=2 MK preprop: Труба-485 id=485 Q=-1.305943E-01 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=2 MK preprop: Труба-486 id=486 Q=4.893568E-05 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=2 MK tp_f51: conn=0 qSgn=-1.305943E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.305943E-01 obj=C42
+HO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.893568E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893568E-05 obj=C42
+HO_FULL90 t=2 MK tp_lim_gate: obj=C42 hSeal=1.95 dLvlSub=0.04159 vNom=0.1306 safe=True
+HO_FULL90 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.611887E-02 | N0=536.4759 N51=536.4754 N59=536.4754 dNm=-0.0098 | vLiq0=9.5 vLiq1=9.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1306 | pRecv=-0.547044 Ppad=3.235154 col=0.1931 perVL=0 perVG=0 perVW=0.1306 vSum=0.0261 | inDM=0 outDM=26.0503 Ppad0=3.235011 Ppad1=3.235154 dWeir=0 oF2C=2
+HO_FULL90 t=2 MK tp_f51: conn=0 qSgn=-1.305943E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.305943E-01 obj=C42
+HO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.893568E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893568E-05 obj=C42
+HO_FULL90 t=2 MK tp_lim_gate: obj=C42 hSeal=1.9743 dLvlSub=0.04159 vNom=0.1306 safe=True
+HO_FULL90 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=2.611887E-02 qF59=5.223774E-02 | N0=536.4754 N51=536.4749 N59=536.4749 dNm=-0.0098 | vLiq0=9.6 vLiq1=9.69636 dVLiq=-0.09636 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1306 | pRecv=-0.549341 Ppad=3.23505 col=0.1954 perVL=0 perVG=0 perVW=0.1306 vSum=0.0261 | inDM=0 outDM=26.0503 Ppad0=3.235154 Ppad1=3.23505 dWeir=0 oF2C=2
+HO_FULL90 t=2 MK tp_f51: conn=0 qSgn=-1.305943E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.305943E-01 obj=C42
+HO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.893568E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893568E-05 obj=C42
+HO_FULL90 t=2 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04159 vNom=0.1306 safe=True
+HO_FULL90 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=5.223774E-02 qF59=7.83566E-02 | N0=536.4749 N51=536.4743 N59=536.4743 dNm=-0.0098 | vLiq0=9.69636 vLiq1=9.69635 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1306 | pRecv=-0.54934 Ppad=3.234947 col=0.1954 perVL=0 perVG=0 perVW=0.1306 vSum=0.0261 | inDM=0 outDM=26.0503 Ppad0=3.23505 Ppad1=3.234947 dWeir=0 oF2C=2
+HO_FULL90 t=2 MK tp_f51: conn=0 qSgn=-1.305943E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.305943E-01 obj=C42
+HO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.893568E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893568E-05 obj=C42
+HO_FULL90 t=2 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04159 vNom=0.1306 safe=True
+HO_FULL90 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=7.83566E-02 qF59=1.044755E-01 | N0=536.4743 N51=536.4738 N59=536.4738 dNm=-0.0098 | vLiq0=9.69635 vLiq1=9.69634 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1306 | pRecv=-0.54934 Ppad=3.234843 col=0.1954 perVL=0 perVG=0 perVW=0.1306 vSum=0.0261 | inDM=0 outDM=26.0503 Ppad0=3.234947 Ppad1=3.234843 dWeir=0 oF2C=2
+HO_FULL90 t=2 MK tp_f51: conn=0 qSgn=-1.305943E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.305943E-01 obj=C42
+HO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.893568E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893568E-05 obj=C42
+HO_FULL90 t=2 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04159 vNom=0.1306 safe=True
+HO_FULL90 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=1.044755E-01 qF59=1.305943E-01 | N0=536.4738 N51=536.4732 N59=536.4732 dNm=-0.0098 | vLiq0=9.69634 vLiq1=9.69633 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1306 | pRecv=-0.54934 Ppad=3.23474 col=0.1954 perVL=0 perVG=0 perVW=0.1306 vSum=0.0261 | inDM=0 outDM=26.0503 Ppad0=3.234843 Ppad1=3.23474 dWeir=0 oF2C=2
+HO_FULL90 t=3 MK end-q R=1E+14 dpNet=2.39474E+05 qGen=4.893608E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=3 MK write m=0 conn=485 qm=-1.310521E-01 heQ=-1.310521E-01
+HO_FULL90 t=3 MK write m=1 conn=486 qm=4.893608E-05 heQ=4.893608E-05
+HO_FULL90 t=3 MK end-q R=3.325669E+04 dpNet=-5.711721E+02 qGen=-1.310521E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=3 MK end-q R=1E+14 dpNet=2.39474E+05 qGen=4.893608E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=3 MK endsolve conn=485 Труба-485 Q=-1.310521E-01 Dp=0 mode=—
+HO_FULL90 t=3 MK endsolve conn=486 Труба-486 Q=4.893608E-05 Dp=0 mode=—
+HO_FULL90 t=3 MK preprop: Труба-485 id=485 Q=-1.310521E-01 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=3 MK preprop: Труба-486 id=486 Q=4.893608E-05 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=3 MK tp_f51: conn=0 qSgn=-1.310521E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310521E-01 obj=C42
+HO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=3 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.621042E-02 | N0=536.4732 N51=536.4727 N59=536.4727 dNm=-0.0098 | vLiq0=9.69633 vLiq1=9.69632 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1311 | pRecv=-0.54934 Ppad=3.234636 col=0.1954 perVL=0 perVG=0 perVW=0.1311 vSum=0.0262 | inDM=0 outDM=26.1415 Ppad0=3.23474 Ppad1=3.234636 dWeir=0 oF2C=2
+HO_FULL90 t=3 MK tp_f51: conn=0 qSgn=-1.310521E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310521E-01 obj=C42
+HO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=3 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=2.621042E-02 qF59=5.242084E-02 | N0=536.4727 N51=536.4721 N59=536.4721 dNm=-0.0098 | vLiq0=9.69632 vLiq1=9.69631 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1311 | pRecv=-0.54934 Ppad=3.234533 col=0.1954 perVL=0 perVG=0 perVW=0.1311 vSum=0.0262 | inDM=0 outDM=26.1415 Ppad0=3.234636 Ppad1=3.234533 dWeir=0 oF2C=2
+HO_FULL90 t=3 MK tp_f51: conn=0 qSgn=-1.310521E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310521E-01 obj=C42
+HO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=3 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=5.242084E-02 qF59=7.863126E-02 | N0=536.4721 N51=536.4716 N59=536.4716 dNm=-0.0098 | vLiq0=9.69631 vLiq1=9.6963 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1311 | pRecv=-0.549339 Ppad=3.234429 col=0.1954 perVL=0 perVG=0 perVW=0.1311 vSum=0.0262 | inDM=0 outDM=26.1415 Ppad0=3.234533 Ppad1=3.234429 dWeir=0 oF2C=2
+HO_FULL90 t=3 MK tp_f51: conn=0 qSgn=-1.310521E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310521E-01 obj=C42
+HO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=3 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=7.863126E-02 qF59=1.048417E-01 | N0=536.4716 N51=536.4711 N59=536.4711 dNm=-0.0098 | vLiq0=9.6963 vLiq1=9.69629 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1311 | pRecv=-0.549339 Ppad=3.234326 col=0.1954 perVL=0 perVG=0 perVW=0.1311 vSum=0.0262 | inDM=0 outDM=26.1415 Ppad0=3.234429 Ppad1=3.234326 dWeir=0 oF2C=2
+HO_FULL90 t=3 MK tp_f51: conn=0 qSgn=-1.310521E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310521E-01 obj=C42
+HO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=3 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=1.048417E-01 qF59=1.310521E-01 | N0=536.4711 N51=536.4705 N59=536.4705 dNm=-0.0098 | vLiq0=9.69629 vLiq1=9.69628 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1311 | pRecv=-0.549339 Ppad=3.234222 col=0.1954 perVL=0 perVG=0 perVW=0.1311 vSum=0.0262 | inDM=0 outDM=26.1415 Ppad0=3.234326 Ppad1=3.234222 dWeir=0 oF2C=2
+HO_FULL90 t=4 MK end-q R=1E+14 dpNet=2.39474E+05 qGen=4.893608E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=4 MK write m=0 conn=485 qm=-1.310451E-01 heQ=-1.310451E-01
+HO_FULL90 t=4 MK write m=1 conn=486 qm=4.893608E-05 heQ=4.893608E-05
+HO_FULL90 t=4 MK end-q R=3.325669E+04 dpNet=-5.71111E+02 qGen=-1.310451E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=4 MK end-q R=1E+14 dpNet=2.39474E+05 qGen=4.893608E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=4 MK endsolve conn=485 Труба-485 Q=-1.310451E-01 Dp=0 mode=—
+HO_FULL90 t=4 MK endsolve conn=486 Труба-486 Q=4.893608E-05 Dp=0 mode=—
+HO_FULL90 t=4 MK preprop: Труба-485 id=485 Q=-1.310451E-01 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=4 MK preprop: Труба-486 id=486 Q=4.893608E-05 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=4 MK tp_f51: conn=0 qSgn=-1.310451E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310451E-01 obj=C42
+HO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=4 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.620902E-02 | N0=536.4705 N51=536.47 N59=536.47 dNm=-0.0098 | vLiq0=9.69628 vLiq1=9.69627 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549339 Ppad=3.234119 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1401 Ppad0=3.234222 Ppad1=3.234119 dWeir=0 oF2C=2
+HO_FULL90 t=4 MK tp_f51: conn=0 qSgn=-1.310451E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310451E-01 obj=C42
+HO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=4 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=2.620902E-02 qF59=5.241803E-02 | N0=536.47 N51=536.4694 N59=536.4694 dNm=-0.0098 | vLiq0=9.69627 vLiq1=9.69626 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549338 Ppad=3.234015 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1401 Ppad0=3.234119 Ppad1=3.234015 dWeir=0 oF2C=2
+HO_FULL90 t=4 MK tp_f51: conn=0 qSgn=-1.310451E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310451E-01 obj=C42
+HO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=4 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=5.241803E-02 qF59=7.862705E-02 | N0=536.4694 N51=536.4689 N59=536.4689 dNm=-0.0098 | vLiq0=9.69626 vLiq1=9.69625 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549338 Ppad=3.233912 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1401 Ppad0=3.234015 Ppad1=3.233912 dWeir=0 oF2C=2
+HO_FULL90 t=4 MK tp_f51: conn=0 qSgn=-1.310451E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310451E-01 obj=C42
+HO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=4 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=7.862705E-02 qF59=1.048361E-01 | N0=536.4689 N51=536.4684 N59=536.4684 dNm=-0.0098 | vLiq0=9.69625 vLiq1=9.69624 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549338 Ppad=3.233809 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1401 Ppad0=3.233912 Ppad1=3.233809 dWeir=0 oF2C=2
+HO_FULL90 t=4 MK tp_f51: conn=0 qSgn=-1.310451E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310451E-01 obj=C42
+HO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.893608E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893608E-05 obj=C42
+HO_FULL90 t=4 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=1.048361E-01 qF59=1.310451E-01 | N0=536.4684 N51=536.4678 N59=536.4678 dNm=-0.0098 | vLiq0=9.69624 vLiq1=9.69623 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549338 Ppad=3.233705 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1401 Ppad0=3.233809 Ppad1=3.233705 dWeir=0 oF2C=2
+HO_FULL90 t=5 MK end-q R=1E+14 dpNet=2.394739E+05 qGen=4.893607E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=5 MK write m=0 conn=485 qm=-1.310381E-01 heQ=-1.310381E-01
+HO_FULL90 t=5 MK write m=1 conn=486 qm=4.893607E-05 heQ=4.893607E-05
+HO_FULL90 t=5 MK end-q R=3.325669E+04 dpNet=-5.710498E+02 qGen=-1.310381E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=5 MK end-q R=1E+14 dpNet=2.394739E+05 qGen=4.893607E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_FULL90 t=5 MK endsolve conn=485 Труба-485 Q=-1.310381E-01 Dp=0 mode=—
+HO_FULL90 t=5 MK endsolve conn=486 Труба-486 Q=4.893607E-05 Dp=0 mode=—
+HO_FULL90 t=5 MK preprop: Труба-485 id=485 Q=-1.310381E-01 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=5 MK preprop: Труба-486 id=486 Q=4.893607E-05 mode=турбулентный (Re не проверяется)
+HO_FULL90 t=5 MK tp_f51: conn=0 qSgn=-1.310381E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310381E-01 obj=C42
+HO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.893607E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893607E-05 obj=C42
+HO_FULL90 t=5 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.620761E-02 | N0=536.4678 N51=536.4673 N59=536.4673 dNm=-0.0098 | vLiq0=9.69623 vLiq1=9.69622 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549337 Ppad=3.233602 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1387 Ppad0=3.233705 Ppad1=3.233602 dWeir=0 oF2C=2
+HO_FULL90 t=5 MK tp_f51: conn=0 qSgn=-1.310381E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310381E-01 obj=C42
+HO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.893607E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893607E-05 obj=C42
+HO_FULL90 t=5 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=2.620761E-02 qF59=5.241523E-02 | N0=536.4673 N51=536.4667 N59=536.4667 dNm=-0.0098 | vLiq0=9.69622 vLiq1=9.69621 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549337 Ppad=3.233498 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1387 Ppad0=3.233602 Ppad1=3.233498 dWeir=0 oF2C=2
+HO_FULL90 t=5 MK tp_f51: conn=0 qSgn=-1.310381E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310381E-01 obj=C42
+HO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.893607E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893607E-05 obj=C42
+HO_FULL90 t=5 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=5.241523E-02 qF59=7.862284E-02 | N0=536.4667 N51=536.4662 N59=536.4662 dNm=-0.0098 | vLiq0=9.69621 vLiq1=9.6962 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549337 Ppad=3.233395 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1387 Ppad0=3.233498 Ppad1=3.233395 dWeir=0 oF2C=2
+HO_FULL90 t=5 MK tp_f51: conn=0 qSgn=-1.310381E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310381E-01 obj=C42
+HO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.893607E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893607E-05 obj=C42
+HO_FULL90 t=5 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=7.862284E-02 qF59=1.048305E-01 | N0=536.4662 N51=536.4656 N59=536.4656 dNm=-0.0098 | vLiq0=9.6962 vLiq1=9.69619 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549337 Ppad=3.233291 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1387 Ppad0=3.233395 Ppad1=3.233291 dWeir=0 oF2C=2
+HO_FULL90 t=5 MK tp_f51: conn=0 qSgn=-1.310381E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.310381E-01 obj=C42
+HO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.893607E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.893607E-05 obj=C42
+HO_FULL90 t=5 MK tp_lim_gate: obj=C42 hSeal=1.9978 dLvlSub=0.04173 vNom=0.1311 safe=True
+HO_FULL90 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=1.048305E-01 qF59=1.310381E-01 | N0=536.4656 N51=536.4651 N59=536.4651 dNm=-0.0098 | vLiq0=9.69619 vLiq1=9.69618 dVLiq=0.00001 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.131 | pRecv=-0.549337 Ppad=3.233188 col=0.1954 perVL=0 perVG=0 perVW=0.131 vSum=0.0262 | inDM=0 outDM=26.1387 Ppad0=3.233291 Ppad1=3.233188 dWeir=0 oF2C=2
+NO_FULL90 t=1 MK end-q R=1E+14 dpNet=1.695037E+05 qGen=4.117083E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=1 MK write m=0 conn=488 qm=4.117083E-05 heQ=4.117083E-05
+NO_FULL90 t=1 MK end-q R=1E+14 dpNet=1.695037E+05 qGen=4.117083E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=1 MK endsolve conn=488 Труба-488 Q=4.117083E-05 Dp=0 mode=—
+NO_FULL90 t=1 MK preprop: Труба-487 id=487 Q=2.257418E-01 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=1 MK preprop: Труба-488 id=488 Q=4.117083E-05 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.117083E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.117083E-05 obj=C42
+NO_FULL90 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=8.234165E-06 | N0=497.9878 N51=500.4852 N59=500.4852 dNm=45.0047 | vLiq0=9 vLiq1=9.04587 dVLiq=-0.04587 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.696955 Ppad=1.046159 col=0.3343 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=45.0129 outDM=0.0082 Ppad0=1 Ppad1=1.046159 dWeir=0 oF2C=1
+NO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.117083E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.117083E-05 obj=C42
+NO_FULL90 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=8.234165E-06 qF59=1.646833E-05 | N0=500.4852 N51=502.9827 N59=502.9827 dNm=45.0047 | vLiq0=9.04587 vLiq1=9.09101 dVLiq=-0.04514 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.698721 Ppad=1.096948 col=0.3361 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=45.0129 outDM=0.0082 Ppad0=1.046159 Ppad1=1.096948 dWeir=0 oF2C=1
+NO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.117083E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.117083E-05 obj=C42
+NO_FULL90 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=1.646833E-05 qF59=2.47025E-05 | N0=502.9827 N51=505.4802 N59=505.4802 dNm=45.0047 | vLiq0=9.09101 vLiq1=9.13615 dVLiq=-0.04514 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.700487 Ppad=1.15252 col=0.3379 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=45.0129 outDM=0.0082 Ppad0=1.096948 Ppad1=1.15252 dWeir=0 oF2C=1
+NO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.117083E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.117083E-05 obj=C42
+NO_FULL90 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=2.47025E-05 qF59=3.293666E-05 | N0=505.4802 N51=507.9777 N59=507.9777 dNm=45.0047 | vLiq0=9.13615 vLiq1=9.18129 dVLiq=-0.04514 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.702253 Ppad=1.214774 col=0.3396 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=45.0129 outDM=0.0082 Ppad0=1.15252 Ppad1=1.214774 dWeir=0 oF2C=1
+NO_FULL90 t=1 MK tp_f51: conn=1 qSgn=4.117083E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.117083E-05 obj=C42
+NO_FULL90 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=3.293666E-05 qF59=4.117083E-05 | N0=507.9777 N51=510.4752 N59=510.4752 dNm=45.0047 | vLiq0=9.18129 vLiq1=9.22643 dVLiq=-0.04514 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.704019 Ppad=1.284294 col=0.3414 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=45.0129 outDM=0.0082 Ppad0=1.214774 Ppad1=1.284294 dWeir=0 oF2C=1
+NO_FULL90 t=2 MK end-q R=1E+14 dpNet=1.988091E+05 qGen=4.458801E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=2 MK write m=0 conn=488 qm=4.458801E-05 heQ=4.458801E-05
+NO_FULL90 t=2 MK end-q R=1E+14 dpNet=1.988091E+05 qGen=4.458801E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=2 MK endsolve conn=488 Труба-488 Q=4.458801E-05 Dp=0 mode=—
+NO_FULL90 t=2 MK preprop: Труба-487 id=487 Q=8.008759E-02 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=2 MK preprop: Труба-488 id=488 Q=4.458801E-05 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.458801E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.458801E-05 obj=C42
+NO_FULL90 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=8.917603E-06 | N0=510.4752 N51=511.3609 N59=511.3609 dNm=15.9606 | vLiq0=9.22643 vLiq1=9.24244 dVLiq=-0.01601 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.704645 Ppad=1.310961 col=0.342 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=15.9695 outDM=0.0089 Ppad0=1.284294 Ppad1=1.310961 dWeir=0 oF2C=1
+NO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.458801E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.458801E-05 obj=C42
+NO_FULL90 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=8.917603E-06 qF59=1.783521E-05 | N0=511.3609 N51=512.2466 N59=512.2466 dNm=15.9606 | vLiq0=9.24244 vLiq1=9.25845 dVLiq=-0.01601 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.705271 Ppad=1.338758 col=0.3427 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=15.9695 outDM=0.0089 Ppad0=1.310961 Ppad1=1.338758 dWeir=0 oF2C=1
+NO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.458801E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.458801E-05 obj=C42
+NO_FULL90 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=1.783521E-05 qF59=2.675281E-05 | N0=512.2466 N51=513.1323 N59=513.1323 dNm=15.9606 | vLiq0=9.25845 vLiq1=9.27446 dVLiq=-0.01601 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.705898 Ppad=1.36778 col=0.3433 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=15.9695 outDM=0.0089 Ppad0=1.338758 Ppad1=1.36778 dWeir=0 oF2C=1
+NO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.458801E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.458801E-05 obj=C42
+NO_FULL90 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=2.675281E-05 qF59=3.567041E-05 | N0=513.1323 N51=514.018 N59=514.018 dNm=15.9606 | vLiq0=9.27446 vLiq1=9.29046 dVLiq=-0.01601 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.706524 Ppad=1.398113 col=0.3439 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=15.9695 outDM=0.0089 Ppad0=1.36778 Ppad1=1.398113 dWeir=0 oF2C=1
+NO_FULL90 t=2 MK tp_f51: conn=1 qSgn=4.458801E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.458801E-05 obj=C42
+NO_FULL90 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=3.567041E-05 qF59=4.458801E-05 | N0=514.018 N51=514.9038 N59=514.9038 dNm=15.9606 | vLiq0=9.29046 vLiq1=9.30647 dVLiq=-0.01601 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.70715 Ppad=1.429845 col=0.3445 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=15.9695 outDM=0.0089 Ppad0=1.398113 Ppad1=1.429845 dWeir=0 oF2C=1
+NO_FULL90 t=3 MK end-q R=1E+14 dpNet=2.13671E+05 qGen=4.622456E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=3 MK write m=0 conn=488 qm=4.622456E-05 heQ=4.622456E-05
+NO_FULL90 t=3 MK end-q R=1E+14 dpNet=2.13671E+05 qGen=4.622456E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=3 MK endsolve conn=488 Труба-488 Q=4.622456E-05 Dp=0 mode=—
+NO_FULL90 t=3 MK preprop: Труба-487 id=487 Q=4.06983E-02 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=3 MK preprop: Труба-488 id=488 Q=4.622456E-05 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.622456E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.622456E-05 obj=C42
+NO_FULL90 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=9.244912E-06 | N0=514.9038 N51=515.3536 N59=515.3536 dNm=8.106 | vLiq0=9.30647 vLiq1=9.3146 dVLiq=-0.00813 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.707468 Ppad=1.446537 col=0.3448 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=8.1152 outDM=0.0092 Ppad0=1.429845 Ppad1=1.446537 dWeir=0 oF2C=1
+NO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.622456E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.622456E-05 obj=C42
+NO_FULL90 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=9.244912E-06 qF59=1.848982E-05 | N0=515.3536 N51=515.8034 N59=515.8034 dNm=8.106 | vLiq0=9.3146 vLiq1=9.32273 dVLiq=-0.00813 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.707786 Ppad=1.463622 col=0.3452 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=8.1152 outDM=0.0092 Ppad0=1.446537 Ppad1=1.463622 dWeir=0 oF2C=1
+NO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.622456E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.622456E-05 obj=C42
+NO_FULL90 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=1.848982E-05 qF59=2.773474E-05 | N0=515.8034 N51=516.2533 N59=516.2533 dNm=8.106 | vLiq0=9.32273 vLiq1=9.33086 dVLiq=-0.00813 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.708105 Ppad=1.481122 col=0.3455 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=8.1152 outDM=0.0092 Ppad0=1.463622 Ppad1=1.481122 dWeir=0 oF2C=1
+NO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.622456E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.622456E-05 obj=C42
+NO_FULL90 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=2.773474E-05 qF59=3.697965E-05 | N0=516.2533 N51=516.7031 N59=516.7031 dNm=8.106 | vLiq0=9.33086 vLiq1=9.339 dVLiq=-0.00813 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.708423 Ppad=1.499052 col=0.3458 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=8.1152 outDM=0.0092 Ppad0=1.481122 Ppad1=1.499052 dWeir=0 oF2C=1
+NO_FULL90 t=3 MK tp_f51: conn=1 qSgn=4.622456E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.622456E-05 obj=C42
+NO_FULL90 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=3.697965E-05 qF59=4.622456E-05 | N0=516.7031 N51=517.1529 N59=517.1529 dNm=8.106 | vLiq0=9.339 vLiq1=9.34713 dVLiq=-0.00813 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.708741 Ppad=1.517429 col=0.3461 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=8.1152 outDM=0.0092 Ppad0=1.499052 Ppad1=1.517429 dWeir=0 oF2C=1
+NO_FULL90 t=4 MK end-q R=1E+14 dpNet=2.225841E+05 qGen=4.717882E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=4 MK write m=0 conn=488 qm=4.717882E-05 heQ=4.717882E-05
+NO_FULL90 t=4 MK end-q R=1E+14 dpNet=2.225841E+05 qGen=4.717882E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=4 MK endsolve conn=488 Труба-488 Q=4.717882E-05 Dp=0 mode=—
+NO_FULL90 t=4 MK preprop: Труба-487 id=487 Q=2.335599E-02 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=4 MK preprop: Труба-488 id=488 Q=4.717882E-05 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.717882E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.717882E-05 obj=C42
+NO_FULL90 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=9.435764E-06 | N0=517.1529 N51=517.4109 N59=517.4109 dNm=4.6478 | vLiq0=9.34713 vLiq1=9.35179 dVLiq=-0.00466 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.708923 Ppad=1.528178 col=0.3463 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=4.6572 outDM=0.0094 Ppad0=1.517429 Ppad1=1.528178 dWeir=0 oF2C=1
+NO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.717882E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.717882E-05 obj=C42
+NO_FULL90 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=9.435764E-06 qF59=1.887153E-05 | N0=517.4109 N51=517.6688 N59=517.6688 dNm=4.6478 | vLiq0=9.35179 vLiq1=9.35645 dVLiq=-0.00466 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709105 Ppad=1.539078 col=0.3465 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=4.6572 outDM=0.0094 Ppad0=1.528178 Ppad1=1.539078 dWeir=0 oF2C=1
+NO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.717882E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.717882E-05 obj=C42
+NO_FULL90 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=1.887153E-05 qF59=2.830729E-05 | N0=517.6688 N51=517.9267 N59=517.9267 dNm=4.6478 | vLiq0=9.35645 vLiq1=9.36111 dVLiq=-0.00466 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709288 Ppad=1.550138 col=0.3467 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=4.6572 outDM=0.0094 Ppad0=1.539078 Ppad1=1.550138 dWeir=0 oF2C=1
+NO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.717882E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.717882E-05 obj=C42
+NO_FULL90 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=2.830729E-05 qF59=3.774306E-05 | N0=517.9267 N51=518.1846 N59=518.1846 dNm=4.6478 | vLiq0=9.36111 vLiq1=9.36577 dVLiq=-0.00466 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.70947 Ppad=1.56136 col=0.3468 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=4.6572 outDM=0.0094 Ppad0=1.550138 Ppad1=1.56136 dWeir=0 oF2C=1
+NO_FULL90 t=4 MK tp_f51: conn=1 qSgn=4.717882E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.717882E-05 obj=C42
+NO_FULL90 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=3.774306E-05 qF59=4.717882E-05 | N0=518.1846 N51=518.4425 N59=518.4425 dNm=4.6478 | vLiq0=9.36577 vLiq1=9.37044 dVLiq=-0.00466 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709653 Ppad=1.572749 col=0.347 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=4.6572 outDM=0.0094 Ppad0=1.56136 Ppad1=1.572749 dWeir=0 oF2C=1
+NO_FULL90 t=5 MK end-q R=1E+14 dpNet=2.282044E+05 qGen=4.777074E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=5 MK write m=0 conn=488 qm=4.777074E-05 heQ=4.777074E-05
+NO_FULL90 t=5 MK end-q R=1E+14 dpNet=2.282044E+05 qGen=4.777074E-05 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_FULL90 t=5 MK endsolve conn=488 Труба-488 Q=4.777074E-05 Dp=0 mode=—
+NO_FULL90 t=5 MK preprop: Труба-487 id=487 Q=1.423515E-02 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=5 MK preprop: Труба-488 id=488 Q=4.777074E-05 mode=турбулентный (Re не проверяется)
+NO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.777074E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.777074E-05 obj=C42
+NO_FULL90 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=9.554148E-06 | N0=518.4425 N51=518.5995 N59=518.5995 dNm=2.829 | vLiq0=9.37044 vLiq1=9.37327 dVLiq=-0.00284 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709764 Ppad=1.579765 col=0.3471 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=2.8385 outDM=0.0095 Ppad0=1.572749 Ppad1=1.579765 dWeir=0 oF2C=1
+NO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.777074E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.777074E-05 obj=C42
+NO_FULL90 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=9.554148E-06 qF59=1.91083E-05 | N0=518.5995 N51=518.7565 N59=518.7565 dNm=2.829 | vLiq0=9.37327 vLiq1=9.37611 dVLiq=-0.00284 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709875 Ppad=1.586844 col=0.3473 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=2.8385 outDM=0.0095 Ppad0=1.579765 Ppad1=1.586844 dWeir=0 oF2C=1
+NO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.777074E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.777074E-05 obj=C42
+NO_FULL90 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=1.91083E-05 qF59=2.866244E-05 | N0=518.7565 N51=518.9135 N59=518.9135 dNm=2.829 | vLiq0=9.37611 vLiq1=9.37895 dVLiq=-0.00284 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.709986 Ppad=1.593987 col=0.3474 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=2.8385 outDM=0.0095 Ppad0=1.586844 Ppad1=1.593987 dWeir=0 oF2C=1
+NO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.777074E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.777074E-05 obj=C42
+NO_FULL90 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=2.866244E-05 qF59=3.821659E-05 | N0=518.9135 N51=519.0705 N59=519.0705 dNm=2.829 | vLiq0=9.37895 vLiq1=9.38179 dVLiq=-0.00284 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.710097 Ppad=1.601196 col=0.3475 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=2.8385 outDM=0.0095 Ppad0=1.593987 Ppad1=1.601196 dWeir=0 oF2C=1
+NO_FULL90 t=5 MK tp_f51: conn=1 qSgn=4.777074E-05 kE51=1 kL=1 kG=1 kW=1 volE=4.777074E-05 obj=C42
+NO_FULL90 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=3.821659E-05 qF59=4.777074E-05 | N0=519.0705 N51=519.2275 N59=519.2275 dNm=2.829 | vLiq0=9.38179 vLiq1=9.38462 dVLiq=-0.00284 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0 | pRecv=-0.710208 Ppad=1.608471 col=0.3476 perVL=0 perVG=0 perVW=0 vSum=0 | inDM=2.8385 outDM=0.0095 Ppad0=1.601196 Ppad1=1.608471 dWeir=0 oF2C=1
+HO_IN30 t=1 MK end-q R=2.30279E+07 dpNet=1.706638E+05 qGen=8.608818E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK write m=0 conn=489 qm=1.432442E+00 heQ=1.432442E+00
+HO_IN30 t=1 MK write m=1 conn=490 qm=8.608818E-02 heQ=8.608818E-02
+HO_IN30 t=1 MK end-q R=3.325669E+04 dpNet=6.823908E+04 qGen=1.432442E+00 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK end-q R=2.30279E+07 dpNet=1.706638E+05 qGen=8.608818E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=1 MK endsolve conn=489 Труба-489 Q=1.432442E+00 Dp=0 mode=—
+HO_IN30 t=1 MK endsolve conn=490 Труба-490 Q=8.608818E-02 Dp=0 mode=—
+HO_IN30 t=1 MK preprop: Труба-489 id=489 Q=1.432442E+00 mode=турбулентный (Re не проверяется)
+HO_IN30 t=1 MK preprop: Труба-490 id=490 Q=8.608818E-02 mode=турбулентный (Re не проверяется)
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=-0.1219 dLvlSub=0.0274 vNom=0.0861 safe=False
+HO_IN30 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.721764E-02 | N0=276.8422 N51=291.7403 N59=291.7403 dNm=268.463 | vLiq0=5 vLiq1=5.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.439764 Ppad=1.055577 col=0.1097 perVL=0.0861 perVG=0 perVW=0 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1 Ppad1=1.055577 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1212 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.721764E-02 qF59=3.443527E-02 | N0=291.7403 N51=306.6383 N59=306.6383 dNm=268.463 | vLiq0=5.1 vLiq1=5.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.442148 Ppad=1.117419 col=0.112 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.055577 Ppad1=1.117419 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1456 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.443527E-02 qF59=5.165291E-02 | N0=306.6383 N51=321.5364 N59=321.5364 dNm=268.463 | vLiq0=5.2 vLiq1=5.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.444532 Ppad=1.18775 col=0.1144 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.117419 Ppad1=1.18775 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.17 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=5.165291E-02 qF59=6.887055E-02 | N0=321.5364 N51=336.4344 N59=336.4344 dNm=268.463 | vLiq0=5.3 vLiq1=5.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.446916 Ppad=1.267746 col=0.1168 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.18775 Ppad1=1.267746 dWeir=0 oF2C=1
+HO_IN30 t=1 MK tp_f51: conn=1 qSgn=8.608818E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.608818E-02 obj=C42
+HO_IN30 t=1 MK tp_lim_gate: obj=C42 hSeal=1.1944 dLvlSub=0.0274 vNom=0.0861 safe=True
+HO_IN30 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.887055E-02 qF59=8.608818E-02 | N0=336.4344 N51=351.3325 N59=351.3325 dNm=268.463 | vLiq0=5.4 vLiq1=5.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0861 | pRecv=-0.4493 Ppad=1.359544 col=0.1192 perVL=0 perVG=0 perVW=0.0861 vSum=0.0172 | inDM=285.6289 outDM=17.166 Ppad0=1.267746 Ppad1=1.359544 dWeir=0 oF2C=1
+HO_IN30 t=2 MK end-q R=2.30279E+07 dpNet=2.112677E+05 qGen=9.578321E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK write m=0 conn=489 qm=9.115736E-01 heQ=9.115736E-01
+HO_IN30 t=2 MK write m=1 conn=490 qm=9.578321E-02 heQ=9.578321E-02
+HO_IN30 t=2 MK end-q R=3.325669E+04 dpNet=2.76352E+04 qGen=9.115736E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK end-q R=2.30279E+07 dpNet=2.112677E+05 qGen=9.578321E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=2 MK endsolve conn=489 Труба-489 Q=9.115736E-01 Dp=0 mode=—
+HO_IN30 t=2 MK endsolve conn=490 Труба-490 Q=9.578321E-02 Dp=0 mode=—
+HO_IN30 t=2 MK preprop: Труба-489 id=489 Q=9.115736E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=2 MK preprop: Труба-490 id=490 Q=9.578321E-02 mode=турбулентный (Re не проверяется)
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2187 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.915664E-02 | N0=351.3325 N51=360.3596 N59=360.3596 dNm=162.6686 | vLiq0=5.5 vLiq1=5.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.451684 Ppad=1.422083 col=0.1216 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.359544 Ppad1=1.422083 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2431 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.915664E-02 qF59=3.831328E-02 | N0=360.3596 N51=369.3867 N59=369.3867 dNm=162.6686 | vLiq0=5.6 vLiq1=5.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.454068 Ppad=1.490744 col=0.124 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.422083 Ppad1=1.490744 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2675 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.831328E-02 qF59=5.746992E-02 | N0=369.3867 N51=378.4138 N59=378.4138 dNm=162.6686 | vLiq0=5.7 vLiq1=5.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.456452 Ppad=1.566494 col=0.1264 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.490744 Ppad1=1.566494 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.2919 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=5.746992E-02 qF59=7.662657E-02 | N0=378.4138 N51=387.441 N59=387.441 dNm=162.6686 | vLiq0=5.8 vLiq1=5.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.458836 Ppad=1.65049 col=0.1287 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.566494 Ppad1=1.65049 dWeir=0 oF2C=1
+HO_IN30 t=2 MK tp_f51: conn=1 qSgn=9.578321E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.578321E-02 obj=C42
+HO_IN30 t=2 MK tp_lim_gate: obj=C42 hSeal=1.3162 dLvlSub=0.03049 vNom=0.0958 safe=True
+HO_IN30 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=7.662657E-02 qF59=9.578321E-02 | N0=387.441 N51=396.4681 N59=396.4681 dNm=162.6686 | vLiq0=5.9 vLiq1=6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0958 | pRecv=-0.46122 Ppad=1.744158 col=0.1311 perVL=0 perVG=0 perVW=0.0958 vSum=0.0192 | inDM=181.7678 outDM=19.0992 Ppad0=1.65049 Ppad1=1.744158 dWeir=0 oF2C=1
+HO_IN30 t=3 MK end-q R=2.30279E+07 dpNet=2.351072E+05 qGen=1.010429E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK write m=0 conn=489 qm=3.378341E-01 heQ=3.378341E-01
+HO_IN30 t=3 MK write m=1 conn=490 qm=1.010429E-01 heQ=1.010429E-01
+HO_IN30 t=3 MK end-q R=3.325669E+04 dpNet=3.795649E+03 qGen=3.378341E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK end-q R=2.30279E+07 dpNet=2.351072E+05 qGen=1.010429E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=3 MK endsolve conn=489 Труба-489 Q=3.378341E-01 Dp=0 mode=—
+HO_IN30 t=3 MK endsolve conn=490 Труба-490 Q=1.010429E-01 Dp=0 mode=—
+HO_IN30 t=3 MK preprop: Труба-489 id=489 Q=3.378341E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=3 MK preprop: Труба-490 id=490 Q=1.010429E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.3406 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.020858E-02 | N0=396.4681 N51=399.0883 N59=399.0883 dNm=47.2162 | vLiq0=6 vLiq1=6.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.463604 Ppad=1.773433 col=0.1335 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.744158 Ppad1=1.773433 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.365 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=2.020858E-02 qF59=4.041716E-02 | N0=399.0883 N51=401.7085 N59=401.7085 dNm=47.2162 | vLiq0=6.1 vLiq1=6.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.465988 Ppad=1.803686 col=0.1359 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.773433 Ppad1=1.803686 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.3894 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=4.041716E-02 qF59=6.062574E-02 | N0=401.7085 N51=404.3287 N59=404.3287 dNm=47.2162 | vLiq0=6.2 vLiq1=6.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.468372 Ppad=1.835005 col=0.1383 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.803686 Ppad1=1.835005 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.4137 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=6.062574E-02 qF59=8.083433E-02 | N0=404.3287 N51=406.9489 N59=406.9489 dNm=47.2162 | vLiq0=6.3 vLiq1=6.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.470756 Ppad=1.867444 col=0.1407 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.835005 Ppad1=1.867444 dWeir=0 oF2C=1
+HO_IN30 t=3 MK tp_f51: conn=1 qSgn=1.010429E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.010429E-01 obj=C42
+HO_IN30 t=3 MK tp_lim_gate: obj=C42 hSeal=1.4381 dLvlSub=0.03216 vNom=0.101 safe=True
+HO_IN30 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=8.083433E-02 qF59=1.010429E-01 | N0=406.9489 N51=409.5691 N59=409.5691 dNm=47.2162 | vLiq0=6.4 vLiq1=6.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.101 | pRecv=-0.47314 Ppad=1.901067 col=0.143 perVL=0 perVG=0 perVW=0.101 vSum=0.0202 | inDM=67.3641 outDM=20.148 Ppad0=1.867444 Ppad1=1.901067 dWeir=0 oF2C=1
+HO_IN30 t=4 MK end-q R=2.30279E+07 dpNet=2.384561E+05 qGen=1.0176E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK write m=0 conn=489 qm=1.159088E-01 heQ=1.159088E-01
+HO_IN30 t=4 MK write m=1 conn=490 qm=1.0176E-01 heQ=1.0176E-01
+HO_IN30 t=4 MK end-q R=3.325669E+04 dpNet=4.467986E+02 qGen=1.159088E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK end-q R=2.30279E+07 dpNet=2.384561E+05 qGen=1.0176E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=4 MK endsolve conn=489 Труба-489 Q=1.159088E-01 Dp=0 mode=—
+HO_IN30 t=4 MK endsolve conn=490 Труба-490 Q=1.0176E-01 Dp=0 mode=—
+HO_IN30 t=4 MK preprop: Труба-489 id=489 Q=1.159088E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=4 MK preprop: Труба-490 id=490 Q=1.0176E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.4625 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.0352E-02 | N0=409.5691 N51=409.7257 N59=409.7257 dNm=2.8213 | vLiq0=6.5 vLiq1=6.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.475524 Ppad=1.903131 col=0.1454 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.901067 Ppad1=1.903131 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.4869 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=2.0352E-02 qF59=4.0704E-02 | N0=409.7257 N51=409.8822 N59=409.8822 dNm=2.8213 | vLiq0=6.6 vLiq1=6.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.477908 Ppad=1.905183 col=0.1478 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.903131 Ppad1=1.905183 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.5112 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=4.0704E-02 qF59=6.105599E-02 | N0=409.8822 N51=410.0388 N59=410.0388 dNm=2.8213 | vLiq0=6.7 vLiq1=6.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.480292 Ppad=1.90724 col=0.1502 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.905183 Ppad1=1.90724 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.5356 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=6.105599E-02 qF59=8.140799E-02 | N0=410.0388 N51=410.1954 N59=410.1954 dNm=2.8213 | vLiq0=6.8 vLiq1=6.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.482676 Ppad=1.909301 col=0.1526 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.90724 Ppad1=1.909301 dWeir=0 oF2C=1
+HO_IN30 t=4 MK tp_f51: conn=1 qSgn=1.0176E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.0176E-01 obj=C42
+HO_IN30 t=4 MK tp_lim_gate: obj=C42 hSeal=1.56 dLvlSub=0.03239 vNom=0.1018 safe=True
+HO_IN30 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=8.140799E-02 qF59=1.0176E-01 | N0=410.1954 N51=410.3519 N59=410.3519 dNm=2.8213 | vLiq0=6.9 vLiq1=7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1018 | pRecv=-0.48506 Ppad=1.911367 col=0.155 perVL=0 perVG=0 perVW=0.1018 vSum=0.0204 | inDM=23.1122 outDM=20.2909 Ppad0=1.909301 Ppad1=1.911367 dWeir=0 oF2C=1
+HO_IN30 t=5 MK end-q R=2.30279E+07 dpNet=2.389028E+05 qGen=1.018553E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK write m=0 conn=489 qm=-1.885525E-08 heQ=0E+00
+HO_IN30 t=5 MK write m=1 conn=490 qm=1.018553E-01 heQ=1.018553E-01
+HO_IN30 t=5 MK end-q R=3.325669E+04 dpNet=-1.182343E-11 qGen=-1.885525E-08 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK end-q R=2.30279E+07 dpNet=2.389028E+05 qGen=1.018553E-01 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+HO_IN30 t=5 MK endsolve conn=489 Труба-489 Q=0E+00 Dp=0 mode=—
+HO_IN30 t=5 MK endsolve conn=490 Труба-490 Q=1.018553E-01 Dp=0 mode=—
+HO_IN30 t=5 MK preprop: Труба-489 id=489 Q=0E+00 mode=застой
+HO_IN30 t=5 MK preprop: Труба-490 id=490 Q=1.018553E-01 mode=турбулентный (Re не проверяется)
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.5844 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=2.037106E-02 | N0=410.3519 N51=409.2249 N59=409.2249 dNm=-20.3099 | vLiq0=7 vLiq1=7.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.487444 Ppad=1.896603 col=0.1573 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.911367 Ppad1=1.896603 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6087 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=2.037106E-02 qF59=4.074211E-02 | N0=409.2249 N51=408.0978 N59=408.0978 dNm=-20.3099 | vLiq0=7.1 vLiq1=7.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.489828 Ppad=1.882061 col=0.1597 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.896603 Ppad1=1.882061 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6331 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=4.074211E-02 qF59=6.111317E-02 | N0=408.0978 N51=406.9707 N59=406.9707 dNm=-20.3099 | vLiq0=7.2 vLiq1=7.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.492212 Ppad=1.867742 col=0.1621 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.882061 Ppad1=1.867742 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6575 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=6.111317E-02 qF59=8.148422E-02 | N0=406.9707 N51=405.8436 N59=405.8436 dNm=-20.3099 | vLiq0=7.3 vLiq1=7.33526 dVLiq=-0.03526 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.493053 Ppad=1.853642 col=0.163 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.867742 Ppad1=1.853642 dWeir=0 oF2C=1
+HO_IN30 t=5 MK tp_f51: conn=1 qSgn=1.018553E-01 kE51=1 kL=1 kG=1 kW=1 volE=1.018553E-01 obj=C42
+HO_IN30 t=5 MK tp_lim_gate: obj=C42 hSeal=1.6661 dLvlSub=0.03242 vNom=0.1019 safe=True
+HO_IN30 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=8.148422E-02 qF59=1.018553E-01 | N0=405.8436 N51=404.7165 N59=404.7165 dNm=-20.3099 | vLiq0=7.33526 vLiq1=7.31489 dVLiq=0.02037 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.1019 | pRecv=-0.492567 Ppad=1.839756 col=0.1625 perVL=0 perVG=0 perVW=0.1019 vSum=0.0204 | inDM=0 outDM=20.3099 Ppad0=1.853642 Ppad1=1.839756 dWeir=0 oF2C=1
+NO_IN30 t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=1 MK write m=0 conn=492 qm=7.95417E-02 heQ=7.95417E-02
+NO_IN30 t=1 MK end-q R=2.35653E+07 dpNet=1.490949E+05 qGen=7.95417E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=1 MK endsolve conn=492 Труба-492 Q=7.95417E-02 Dp=0 mode=—
+NO_IN30 t=1 MK preprop: Труба-491 id=491 Q=9.338924E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=1 MK preprop: Труба-492 id=492 Q=7.95417E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.590834E-02 | N0=276.8422 N51=286.296 N59=286.296 dNm=170.3575 | vLiq0=5 vLiq1=5.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.542583 Ppad=1.034548 col=0.18 perVL=0.0795 perVG=0 perVW=0 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1 Ppad1=1.034548 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=1 lim=0 alpha=1 qF51=1.590834E-02 qF59=3.181668E-02 | N0=286.296 N51=295.7498 N59=295.7498 dNm=170.3575 | vLiq0=5.1 vLiq1=5.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.546496 Ppad=1.071667 col=0.1839 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.034548 Ppad1=1.071667 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=2 lim=0 alpha=1 qF51=3.181668E-02 qF59=4.772502E-02 | N0=295.7498 N51=305.2036 N59=305.2036 dNm=170.3575 | vLiq0=5.2 vLiq1=5.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.550408 Ppad=1.111103 col=0.1878 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.071667 Ppad1=1.111103 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=3 lim=0 alpha=1 qF51=4.772502E-02 qF59=6.363336E-02 | N0=305.2036 N51=314.6574 N59=314.6574 dNm=170.3575 | vLiq0=5.3 vLiq1=5.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.55432 Ppad=1.154196 col=0.1917 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.111103 Ppad1=1.154196 dWeir=0 oF2C=1
+NO_IN30 t=1 MK tp_f51: conn=1 qSgn=7.95417E-02 kE51=1 kL=1 kG=1 kW=1 volE=7.95417E-02 obj=C42
+NO_IN30 t=1 MK PADSUB tick=0 s2=4 lim=0 alpha=1 qF51=6.363336E-02 qF59=7.95417E-02 | N0=314.6574 N51=324.1112 N59=324.1112 dNm=170.3575 | vLiq0=5.4 vLiq1=5.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=NaN | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0795 | pRecv=-0.558232 Ppad=1.200845 col=0.1956 perVL=0 perVG=0 perVW=0.0795 vSum=0.0159 | inDM=186.2181 outDM=15.8606 Ppad0=1.154196 Ppad1=1.200845 dWeir=0 oF2C=1
+NO_IN30 t=2 MK end-q R=2.35653E+07 dpNet=1.685525E+05 qGen=8.45729E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=2 MK write m=0 conn=492 qm=8.45729E-02 heQ=8.45729E-02
+NO_IN30 t=2 MK end-q R=2.35653E+07 dpNet=1.685525E+05 qGen=8.45729E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=2 MK endsolve conn=492 Труба-492 Q=8.45729E-02 Dp=0 mode=—
+NO_IN30 t=2 MK preprop: Труба-491 id=491 Q=5.90848E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=2 MK preprop: Труба-492 id=492 Q=8.45729E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.691458E-02 | N0=324.1112 N51=329.7134 N59=329.7134 dNm=100.9513 | vLiq0=5.5 vLiq1=5.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.562145 Ppad=1.230359 col=0.1995 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.200845 Ppad1=1.230359 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=1 lim=0 alpha=1 qF51=1.691458E-02 qF59=3.382916E-02 | N0=329.7134 N51=335.3156 N59=335.3156 dNm=100.9513 | vLiq0=5.6 vLiq1=5.7 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.566057 Ppad=1.261382 col=0.2034 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.230359 Ppad1=1.261382 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=2 lim=0 alpha=1 qF51=3.382916E-02 qF59=5.074374E-02 | N0=335.3156 N51=340.9178 N59=340.9178 dNm=100.9513 | vLiq0=5.7 vLiq1=5.8 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.569969 Ppad=1.294041 col=0.2073 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.261382 Ppad1=1.294041 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=3 lim=0 alpha=1 qF51=5.074374E-02 qF59=6.765832E-02 | N0=340.9178 N51=346.5199 N59=346.5199 dNm=100.9513 | vLiq0=5.8 vLiq1=5.9 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.573881 Ppad=1.32847 col=0.2113 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.294041 Ppad1=1.32847 dWeir=0 oF2C=1
+NO_IN30 t=2 MK tp_f51: conn=1 qSgn=8.45729E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.45729E-02 obj=C42
+NO_IN30 t=2 MK PADSUB tick=1 s2=4 lim=0 alpha=1 qF51=6.765832E-02 qF59=8.45729E-02 | N0=346.5199 N51=352.1221 N59=352.1221 dNm=100.9513 | vLiq0=5.9 vLiq1=6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0846 | pRecv=-0.577793 Ppad=1.364816 col=0.2152 perVL=0 perVG=0 perVW=0.0846 vSum=0.0169 | inDM=117.8151 outDM=16.8638 Ppad0=1.32847 Ppad1=1.364816 dWeir=0 oF2C=1
+NO_IN30 t=3 MK end-q R=2.35653E+07 dpNet=1.843027E+05 qGen=8.843606E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=3 MK write m=0 conn=492 qm=8.843606E-02 heQ=8.843606E-02
+NO_IN30 t=3 MK end-q R=2.35653E+07 dpNet=1.843027E+05 qGen=8.843606E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=3 MK endsolve conn=492 Труба-492 Q=8.843606E-02 Dp=0 mode=—
+NO_IN30 t=3 MK preprop: Труба-491 id=491 Q=3.584929E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=3 MK preprop: Труба-492 id=492 Q=8.843606E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.768721E-02 | N0=352.1221 N51=355.1104 N59=355.1104 dNm=53.8493 | vLiq0=6 vLiq1=6.1 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.581706 Ppad=1.385053 col=0.2191 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.364816 Ppad1=1.385053 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=1 lim=0 alpha=1 qF51=1.768721E-02 qF59=3.537442E-02 | N0=355.1104 N51=358.0987 N59=358.0987 dNm=53.8493 | vLiq0=6.1 vLiq1=6.2 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.585618 Ppad=1.405901 col=0.223 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.385053 Ppad1=1.405901 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=2 lim=0 alpha=1 qF51=3.537442E-02 qF59=5.306164E-02 | N0=358.0987 N51=361.0871 N59=361.0871 dNm=53.8493 | vLiq0=6.2 vLiq1=6.3 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.58953 Ppad=1.427397 col=0.2269 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.405901 Ppad1=1.427397 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=3 lim=0 alpha=1 qF51=5.306164E-02 qF59=7.074885E-02 | N0=361.0871 N51=364.0754 N59=364.0754 dNm=53.8493 | vLiq0=6.3 vLiq1=6.4 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.593442 Ppad=1.449573 col=0.2308 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.427397 Ppad1=1.449573 dWeir=0 oF2C=1
+NO_IN30 t=3 MK tp_f51: conn=1 qSgn=8.843606E-02 kE51=1 kL=1 kG=1 kW=1 volE=8.843606E-02 obj=C42
+NO_IN30 t=3 MK PADSUB tick=2 s2=4 lim=0 alpha=1 qF51=7.074885E-02 qF59=8.843606E-02 | N0=364.0754 N51=367.0637 N59=367.0637 dNm=53.8493 | vLiq0=6.4 vLiq1=6.5 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0884 | pRecv=-0.597355 Ppad=1.47246 col=0.2347 perVL=0 perVG=0 perVW=0.0884 vSum=0.0177 | inDM=71.4835 outDM=17.6342 Ppad0=1.449573 Ppad1=1.47246 dWeir=0 oF2C=1
+NO_IN30 t=4 MK end-q R=2.35653E+07 dpNet=1.950427E+05 qGen=9.097632E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=4 MK write m=0 conn=492 qm=9.097632E-02 heQ=9.097632E-02
+NO_IN30 t=4 MK end-q R=2.35653E+07 dpNet=1.950427E+05 qGen=9.097632E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=4 MK endsolve conn=492 Труба-492 Q=9.097632E-02 Dp=0 mode=—
+NO_IN30 t=4 MK preprop: Труба-491 id=491 Q=2.298587E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=4 MK preprop: Труба-492 id=492 Q=9.097632E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.819526E-02 | N0=367.0637 N51=368.6005 N59=368.6005 dNm=27.6931 | vLiq0=6.5 vLiq1=6.6 dVLiq=-0.1 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.601267 Ppad=1.484524 col=0.2386 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.47246 Ppad1=1.484524 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=1 lim=0 alpha=1 qF51=1.819526E-02 qF59=3.639053E-02 | N0=368.6005 N51=370.1373 N59=370.1373 dNm=27.6931 | vLiq0=6.6 vLiq1=6.68989 dVLiq=-0.08989 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.604783 Ppad=1.496785 col=0.2422 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.484524 Ppad1=1.496785 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=2 lim=0 alpha=1 qF51=3.639053E-02 qF59=5.458579E-02 | N0=370.1373 N51=371.6741 N59=371.6741 dNm=27.6931 | vLiq0=6.68989 vLiq1=6.71766 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.60587 Ppad=1.509254 col=0.2432 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.496785 Ppad1=1.509254 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=3 lim=0 alpha=1 qF51=5.458579E-02 qF59=7.278106E-02 | N0=371.6741 N51=373.2109 N59=373.2109 dNm=27.6931 | vLiq0=6.71766 vLiq1=6.74544 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.606957 Ppad=1.521935 col=0.2443 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.509254 Ppad1=1.521935 dWeir=0 oF2C=1
+NO_IN30 t=4 MK tp_f51: conn=1 qSgn=9.097632E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.097632E-02 obj=C42
+NO_IN30 t=4 MK PADSUB tick=3 s2=4 lim=0 alpha=1 qF51=7.278106E-02 qF59=9.097632E-02 | N0=373.2109 N51=374.7477 N59=374.7477 dNm=27.6931 | vLiq0=6.74544 vLiq1=6.77322 dVLiq=-0.02778 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.091 | pRecv=-0.608044 Ppad=1.534835 col=0.2454 perVL=0 perVG=0 perVW=0.091 vSum=0.0182 | inDM=45.8338 outDM=18.1407 Ppad0=1.521935 Ppad1=1.534835 dWeir=0 oF2C=1
+NO_IN30 t=5 MK end-q R=2.35653E+07 dpNet=2.011077E+05 qGen=9.237999E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=5 MK write m=0 conn=492 qm=9.237999E-02 heQ=9.237999E-02
+NO_IN30 t=5 MK end-q R=2.35653E+07 dpNet=2.011077E+05 qGen=9.237999E-02 weirQ=0E+00 beta=0 gasLim=0E+00 unprimed=False dens=997 pump=False dpMax=0E+00 ejIdx=-1 okRev=False cv=False closed=False
+NO_IN30 t=5 MK endsolve conn=492 Труба-492 Q=9.237999E-02 Dp=0 mode=—
+NO_IN30 t=5 MK preprop: Труба-491 id=491 Q=1.660961E-01 mode=турбулентный (Re не проверяется)
+NO_IN30 t=5 MK preprop: Труба-492 id=492 Q=9.237999E-02 mode=турбулентный (Re не проверяется)
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=0 lim=0 alpha=1 qF51=0E+00 qF59=1.8476E-02 | N0=374.7477 N51=375.5634 N59=375.5634 dNm=14.699 | vLiq0=6.77322 vLiq1=6.78796 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.60862 Ppad=1.541776 col=0.246 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.534835 Ppad1=1.541776 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=1 lim=0 alpha=1 qF51=1.8476E-02 qF59=3.695199E-02 | N0=375.5634 N51=376.3791 N59=376.3791 dNm=14.699 | vLiq0=6.78796 vLiq1=6.8027 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.609197 Ppad=1.548777 col=0.2466 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.541776 Ppad1=1.548777 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=2 lim=0 alpha=1 qF51=3.695199E-02 qF59=5.542799E-02 | N0=376.3791 N51=377.1948 N59=377.1948 dNm=14.699 | vLiq0=6.8027 vLiq1=6.81745 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.609774 Ppad=1.555844 col=0.2472 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.548777 Ppad1=1.555844 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=3 lim=0 alpha=1 qF51=5.542799E-02 qF59=7.390399E-02 | N0=377.1948 N51=378.0105 N59=378.0105 dNm=14.699 | vLiq0=6.81745 vLiq1=6.83219 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.610351 Ppad=1.562976 col=0.2477 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.555844 Ppad1=1.562976 dWeir=0 oF2C=1
+NO_IN30 t=5 MK tp_f51: conn=1 qSgn=9.237999E-02 kE51=1 kL=1 kG=1 kW=1 volE=9.237999E-02 obj=C42
+NO_IN30 t=5 MK PADSUB tick=4 s2=4 lim=0 alpha=1 qF51=7.390399E-02 qF59=9.237999E-02 | N0=378.0105 N51=378.8262 N59=378.8262 dNm=14.699 | vLiq0=6.83219 vLiq1=6.84693 dVLiq=-0.01474 | book: bV13=0 overEx=0 weirBook=0 headM=0 | kLim L=1 G=1 W=1 kE51=1 kE59=n/a volE=0.0924 | pRecv=-0.610927 Ppad=1.570175 col=0.2483 perVL=0 perVG=0 perVW=0.0924 vSum=0.0185 | inDM=33.1196 outDM=18.4206 Ppad0=1.562976 Ppad1=1.570175 dWeir=0 oF2C=1

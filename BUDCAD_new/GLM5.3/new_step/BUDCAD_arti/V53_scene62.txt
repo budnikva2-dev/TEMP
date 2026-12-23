@@ -1,0 +1,16 @@
+v62-1 run L=0.5 tick 1: Qnet=5894.888 м³/ч WeirQ=0 м³/ч rho=3.401 wHc=0 subm=-0.6486 м R=5.514E+04 dpNet=1.4994 бар Pa=1.9994 Pb=0.5 lvlAfter=0.5005
+v62-1 run L=0.5 tick 2: Qnet=5922.263 м³/ч WeirQ=0 м³/ч rho=3.385 wHc=0 subm=-0.6478 м R=5.46E+04 dpNet=1.4782 бар Pa=1.9782 Pb=0.5 lvlAfter=0.501
+v62-1 run L=0.5 tick 3: Qnet=5880.634 м³/ч WeirQ=0 м³/ч rho=3.36 wHc=0 subm=-0.6471 м R=5.46E+04 dpNet=1.4576 бар Pa=1.9576 Pb=0.5 lvlAfter=0.5015
+v62-1 run L=0.5 ИТОГ: |Q|_тик2=5922.263 м³/ч (из них WeirQ 0 м³/ч)
+v62-1 run L=0.99 tick 1: Qnet=359.48 м³/ч WeirQ=0 м³/ч rho=992.308 wHc=1 subm=0.0908 м R=1.609E+07 dpNet=1.5316 бар Pa=2.0316 Pb=0.5 lvlAfter=0.9901
+v62-1 run L=0.99 tick 2: Qnet=362.826 м³/ч WeirQ=0 м³/ч rho=992.319 wHc=1 subm=0.091 м R=1.61E+07 dpNet=1.5315 бар Pa=2.0315 Pb=0.5 lvlAfter=0.9902
+v62-1 run L=0.99 tick 3: Qnet=362.852 м³/ч WeirQ=0 м³/ч rho=992.329 wHc=1 subm=0.0911 м R=1.61E+07 dpNet=1.5315 бар Pa=2.0315 Pb=0.5 lvlAfter=0.9904
+v62-1 run L=0.99 ИТОГ: |Q|_тик2=362.826 м³/ч (из них WeirQ 0 м³/ч)
+v62-1 run L=0.5 tick 1: Qnet=5891.688 м³/ч WeirQ=0 м³/ч rho=3.405 wHc=0 subm=-0.6486 м R=5.52E+04 dpNet=1.4994 бар Pa=1.9994 Pb=0.5 lvlAfter=0.5005
+v62-1 run L=0.5 tick 2: Qnet=5922.287 м³/ч WeirQ=0 м³/ч rho=3.385 wHc=0 subm=-0.6478 м R=5.46E+04 dpNet=1.4782 бар Pa=1.9782 Pb=0.5 lvlAfter=0.501
+v62-1 run L=0.5 tick 3: Qnet=5880.654 м³/ч WeirQ=0 м³/ч rho=3.36 wHc=0 subm=-0.6471 м R=5.46E+04 dpNet=1.4576 бар Pa=1.9576 Pb=0.5 lvlAfter=0.5015
+v62-1 run L=0.5 ИТОГ: |Q|_тик2=5922.287 м³/ч (из них WeirQ 0 м³/ч)
+v62-1 run L=0.99 tick 1: Qnet=359.48 м³/ч WeirQ=0 м³/ч rho=992.308 wHc=1 subm=0.0908 м R=1.609E+07 dpNet=1.5316 бар Pa=2.0316 Pb=0.5 lvlAfter=0.9901
+v62-1 run L=0.99 tick 2: Qnet=362.826 м³/ч WeirQ=0 м³/ч rho=992.319 wHc=1 subm=0.091 м R=1.61E+07 dpNet=1.5315 бар Pa=2.0315 Pb=0.5 lvlAfter=0.9902
+v62-1 run L=0.99 tick 3: Qnet=362.851 м³/ч WeirQ=0 м³/ч rho=992.329 wHc=1 subm=0.0911 м R=1.61E+07 dpNet=1.5315 бар Pa=2.0315 Pb=0.5 lvlAfter=0.9904
+v62-1 run L=0.99 ИТОГ: |Q|_тик2=362.826 м³/ч (из них WeirQ 0 м³/ч)
