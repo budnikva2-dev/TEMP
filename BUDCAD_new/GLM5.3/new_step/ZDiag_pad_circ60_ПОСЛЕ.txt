@@ -1,0 +1,601 @@
+КОНТУР 2'.2: 300 тиков, dt=1 c; ДО = код blocks01 (книга с лагом), ПОСЛЕ = Блок 2'.3 (неявный водослив)
+t=01 Qвх=528.945 Qверх=530.26 Ppad=1.173527 lvl=1
+  CIRC60: obj=Сеп tick=0 feedVol=0.146929 qWeir=0.090665 keep67=0.6171 k74=0.6171 accV=0.055947 accKg=55.5556 rejV=0.186146 spillV=0.052131 shipV=0.052131 bookV=0.003816 bookHeadM=0.00216 Ppad=1.173527 Pnet=1.173527
+t=02 Qвх=598.607 Qверх=600.159 Ppad=0.197867 lvl=1
+  CIRC60: obj=Сеп tick=1 feedVol=0.16628 qWeir=0.154322 keep67=0.9281 k74=0.9281 accV=0.143224 accKg=142.223 rejV=0.055255 spillV=0.134511 shipV=0.134511 bookV=0.012536 bookHeadM=0.007094 Ppad=0.197867 Pnet=0.197867
+t=03 Qвх=599.476 Qверх=599.497 Ppad=0.18493 lvl=1
+  CIRC60: obj=Сеп tick=2 feedVol=0.166521 qWeir=0.155897 keep67=0.9362 k74=0.9362 accV=0.14595 accKg=144.9302 rejV=0.049932 spillV=0.137166 shipV=0.137166 bookV=0.021328 bookHeadM=0.012069 Ppad=0.18493 Pnet=0.18493
+t=04 Qвх=599.632 Qверх=599.636 Ppad=0.18261 lvl=1
+  CIRC60: obj=Сеп tick=3 feedVol=0.166564 qWeir=0.156282 keep67=0.9383 k74=0.9383 accV=0.146635 accKg=145.6103 rejV=0.019929 spillV=0.166565 shipV=0.166565 bookV=0.001407 bookHeadM=0.000796 Ppad=0.18261 Pnet=0.18261
+t=05 Qвх=599.24 Qверх=599.231 Ppad=0.18844 lvl=1
+  CIRC60: obj=Сеп tick=4 feedVol=0.166456 qWeir=0.155318 keep67=0.9331 k74=0.9331 accV=0.144926 accKg=143.9133 rejV=0.05106 spillV=0.136922 shipV=0.136922 bookV=0.009418 bookHeadM=0.00533 Ppad=0.18844 Pnet=0.18844
+t=06 Qвх=599.419 Qверх=599.423 Ppad=0.185788 lvl=1
+  CIRC60: obj=Сеп tick=5 feedVol=0.166505 qWeir=0.155751 keep67=0.9354 k74=0.9354 accV=0.145691 accKg=144.6727 rejV=0.050088 spillV=0.137233 shipV=0.137233 bookV=0.017884 bookHeadM=0.01012 Ppad=0.185788 Pnet=0.185788
+t=07 Qвх=599.576 Qверх=599.58 Ppad=0.183446 lvl=1
+  CIRC60: obj=Сеп tick=6 feedVol=0.166549 qWeir=0.15614 keep67=0.9375 k74=0.9375 accV=0.146382 accKg=145.3596 rejV=0.049629 spillV=0.137087 shipV=0.137087 bookV=0.027187 bookHeadM=0.015385 Ppad=0.183446 Pnet=0.183446
+t=08 Qвх=599.719 Qверх=599.722 Ppad=0.181311 lvl=1
+  CIRC60: obj=Сеп tick=7 feedVol=0.166589 qWeir=0.156506 keep67=0.9395 k74=0.9395 accV=0.147034 accKg=146.0063 rejV=0.019555 spillV=0.16659 shipV=0.16659 bookV=0.007641 bookHeadM=0.004324 Ppad=0.181311 Pnet=0.181311
+t=09 Qвх=599.385 Qверх=599.377 Ppad=0.186294 lvl=1
+  CIRC60: obj=Сеп tick=8 feedVol=0.166496 qWeir=0.155664 keep67=0.9349 k74=0.9349 accV=0.145538 accKg=144.5208 rejV=0.050062 spillV=0.13739 shipV=0.13739 bookV=0.015797 bookHeadM=0.008939 Ppad=0.186294 Pnet=0.186294
+t=10 Qвх=599.54 Qверх=599.543 Ppad=0.183982 lvl=1
+  CIRC60: obj=Сеп tick=9 feedVol=0.166539 qWeir=0.15605 keep67=0.937 k74=0.937 accV=0.146222 accKg=145.2002 rejV=0.049527 spillV=0.13733 shipV=0.13733 bookV=0.024696 bookHeadM=0.013975 Ppad=0.183982 Pnet=0.183982
+t=11 Qвх=599.683 Qверх=599.687 Ppad=0.181846 lvl=1
+  CIRC60: obj=Сеп tick=10 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.146869 accKg=145.8424 rejV=0.01971 spillV=0.16658 shipV=0.16658 bookV=0.004995 bookHeadM=0.002827 Ppad=0.181846 Pnet=0.181846
+t=12 Qвх=599.326 Qверх=599.318 Ppad=0.187161 lvl=1
+  CIRC60: obj=Сеп tick=11 feedVol=0.16648 qWeir=0.155524 keep67=0.9342 k74=0.9342 accV=0.145289 accKg=144.2734 rejV=0.050353 spillV=0.137316 shipV=0.137316 bookV=0.012976 bookHeadM=0.007343 Ppad=0.187161 Pnet=0.187161
+t=13 Qвх=599.488 Qверх=599.492 Ppad=0.184748 lvl=1
+  CIRC60: obj=Сеп tick=12 feedVol=0.166525 qWeir=0.155922 keep67=0.9363 k74=0.9363 accV=0.145995 accKg=144.9749 rejV=0.049899 spillV=0.137156 shipV=0.137156 bookV=0.021823 bookHeadM=0.012349 Ppad=0.184748 Pnet=0.184748
+t=14 Qвх=599.64 Qверх=599.643 Ppad=0.182495 lvl=1
+  CIRC60: obj=Сеп tick=13 feedVol=0.166567 qWeir=0.156302 keep67=0.9384 k74=0.9384 accV=0.14667 accKg=145.6452 rejV=0.019896 spillV=0.166568 shipV=0.166568 bookV=0.001935 bookHeadM=0.001095 Ppad=0.182495 Pnet=0.182495
+t=15 Qвх=599.254 Qверх=599.244 Ppad=0.188243 lvl=1
+  CIRC60: obj=Сеп tick=14 feedVol=0.166459 qWeir=0.15535 keep67=0.9333 k74=0.9333 accV=0.144981 accKg=143.9682 rejV=0.051009 spillV=0.136926 shipV=0.136926 bookV=0.009998 bookHeadM=0.005657 Ppad=0.188243 Pnet=0.188243
+t=16 Qвх=599.43 Qверх=599.435 Ppad=0.185612 lvl=1
+  CIRC60: obj=Сеп tick=15 feedVol=0.166508 qWeir=0.155779 keep67=0.9356 k74=0.9356 accV=0.145742 accKg=144.7233 rejV=0.050044 spillV=0.137233 shipV=0.137233 bookV=0.018515 bookHeadM=0.010477 Ppad=0.185612 Pnet=0.185612
+t=17 Qвх=599.586 Qверх=599.59 Ppad=0.183288 lvl=1
+  CIRC60: obj=Сеп tick=16 feedVol=0.166552 qWeir=0.156167 keep67=0.9376 k74=0.9376 accV=0.14643 accKg=145.4066 rejV=0.049576 spillV=0.137098 shipV=0.137098 bookV=0.027854 bookHeadM=0.015762 Ppad=0.183288 Pnet=0.183288
+t=18 Qвх=599.728 Qверх=599.732 Ppad=0.181173 lvl=1
+  CIRC60: obj=Сеп tick=17 feedVol=0.166591 qWeir=0.15653 keep67=0.9396 k74=0.9396 accV=0.147077 accKg=146.0491 rejV=0.019514 spillV=0.166592 shipV=0.166592 bookV=0.008348 bookHeadM=0.004724 Ppad=0.181173 Pnet=0.181173
+t=19 Qвх=599.399 Qверх=599.392 Ppad=0.186072 lvl=1
+  CIRC60: obj=Сеп tick=18 feedVol=0.1665 qWeir=0.155701 keep67=0.9351 k74=0.9351 accV=0.145602 accKg=144.5846 rejV=0.053045 spillV=0.134351 shipV=0.134351 bookV=0.019607 bookHeadM=0.011095 Ppad=0.186072 Pnet=0.186072
+t=20 Qвх=599.604 Qверх=599.609 Ppad=0.183024 lvl=1
+  CIRC60: obj=Сеп tick=19 feedVol=0.166557 qWeir=0.156212 keep67=0.9379 k74=0.9379 accV=0.14651 accKg=145.4864 rejV=0.049333 spillV=0.137271 shipV=0.137271 bookV=0.028854 bookHeadM=0.016328 Ppad=0.183024 Pnet=0.183024
+t=21 Qвх=599.742 Qверх=599.745 Ppad=0.180967 lvl=1
+  CIRC60: obj=Сеп tick=20 feedVol=0.166595 qWeir=0.156566 keep67=0.9398 k74=0.9398 accV=0.147141 accKg=146.1126 rejV=0.019454 spillV=0.166596 shipV=0.166596 bookV=0.009408 bookHeadM=0.005324 Ppad=0.180967 Pnet=0.180967
+t=22 Qвх=599.421 Qверх=599.414 Ppad=0.185746 lvl=1
+  CIRC60: obj=Сеп tick=21 feedVol=0.166506 qWeir=0.155754 keep67=0.9354 k74=0.9354 accV=0.145697 accKg=144.6785 rejV=0.050086 spillV=0.137227 shipV=0.137227 bookV=0.017885 bookHeadM=0.010121 Ppad=0.185746 Pnet=0.185746
+t=23 Qвх=599.576 Qверх=599.579 Ppad=0.183445 lvl=1
+  CIRC60: obj=Сеп tick=22 feedVol=0.166549 qWeir=0.15614 keep67=0.9375 k74=0.9375 accV=0.146383 accKg=145.3597 rejV=0.049629 spillV=0.137087 shipV=0.137087 bookV=0.027189 bookHeadM=0.015386 Ppad=0.183445 Pnet=0.183445
+t=24 Qвх=599.719 Qверх=599.722 Ppad=0.181311 lvl=1
+  CIRC60: obj=Сеп tick=23 feedVol=0.166589 qWeir=0.156506 keep67=0.9395 k74=0.9395 accV=0.147034 accKg=146.0063 rejV=0.019555 spillV=0.16659 shipV=0.16659 bookV=0.007642 bookHeadM=0.004325 Ppad=0.181311 Pnet=0.181311
+t=25 Qвх=599.385 Qверх=599.377 Ppad=0.186293 lvl=1
+  CIRC60: obj=Сеп tick=24 feedVol=0.166496 qWeir=0.155665 keep67=0.9349 k74=0.9349 accV=0.145538 accKg=144.521 rejV=0.050061 spillV=0.13739 shipV=0.13739 bookV=0.015798 bookHeadM=0.00894 Ppad=0.186293 Pnet=0.186293
+t=26 Qвх=599.54 Qверх=599.544 Ppad=0.183982 lvl=1
+  CIRC60: obj=Сеп tick=25 feedVol=0.166539 qWeir=0.15605 keep67=0.937 k74=0.937 accV=0.146222 accKg=145.2003 rejV=0.049526 spillV=0.137331 shipV=0.137331 bookV=0.024697 bookHeadM=0.013976 Ppad=0.183982 Pnet=0.183982
+t=27 Qвх=599.683 Qверх=599.687 Ppad=0.181846 lvl=1
+  CIRC60: obj=Сеп tick=26 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.146869 accKg=145.8424 rejV=0.01971 spillV=0.16658 shipV=0.16658 bookV=0.004996 bookHeadM=0.002827 Ppad=0.181846 Pnet=0.181846
+t=28 Qвх=599.326 Qверх=599.318 Ppad=0.18716 lvl=1
+  CIRC60: obj=Сеп tick=27 feedVol=0.16648 qWeir=0.155524 keep67=0.9342 k74=0.9342 accV=0.145289 accKg=144.2734 rejV=0.050352 spillV=0.137316 shipV=0.137316 bookV=0.012977 bookHeadM=0.007343 Ppad=0.18716 Pnet=0.18716
+t=29 Qвх=599.488 Qверх=599.492 Ppad=0.184747 lvl=1
+  CIRC60: obj=Сеп tick=28 feedVol=0.166525 qWeir=0.155922 keep67=0.9363 k74=0.9363 accV=0.145995 accKg=144.975 rejV=0.049899 spillV=0.137156 shipV=0.137156 bookV=0.021823 bookHeadM=0.01235 Ppad=0.184747 Pnet=0.184747
+t=30 Qвх=599.64 Qверх=599.643 Ppad=0.182494 lvl=1
+  CIRC60: obj=Сеп tick=29 feedVol=0.166567 qWeir=0.156302 keep67=0.9384 k74=0.9384 accV=0.14667 accKg=145.6453 rejV=0.019896 spillV=0.166568 shipV=0.166568 bookV=0.001935 bookHeadM=0.001095 Ppad=0.182494 Pnet=0.182494
+t=31 Qвх=599.254 Qверх=599.245 Ppad=0.188243 lvl=1
+  CIRC60: obj=Сеп tick=30 feedVol=0.166459 qWeir=0.15535 keep67=0.9333 k74=0.9333 accV=0.144981 accKg=143.9683 rejV=0.051009 spillV=0.136926 shipV=0.136926 bookV=0.009999 bookHeadM=0.005658 Ppad=0.188243 Pnet=0.188243
+t=32 Qвх=599.43 Qверх=599.435 Ppad=0.185612 lvl=1
+  CIRC60: obj=Сеп tick=31 feedVol=0.166508 qWeir=0.155779 keep67=0.9356 k74=0.9356 accV=0.145742 accKg=144.7234 rejV=0.050044 spillV=0.137233 shipV=0.137233 bookV=0.018516 bookHeadM=0.010478 Ppad=0.185612 Pnet=0.185612
+t=33 Qвх=599.586 Qверх=599.59 Ppad=0.183288 lvl=1
+  CIRC60: obj=Сеп tick=32 feedVol=0.166552 qWeir=0.156167 keep67=0.9376 k74=0.9376 accV=0.14643 accKg=145.4067 rejV=0.049576 spillV=0.137098 shipV=0.137098 bookV=0.027855 bookHeadM=0.015763 Ppad=0.183288 Pnet=0.183288
+t=34 Qвх=599.728 Qверх=599.732 Ppad=0.181172 lvl=1
+  CIRC60: obj=Сеп tick=33 feedVol=0.166591 qWeir=0.15653 keep67=0.9396 k74=0.9396 accV=0.147077 accKg=146.0492 rejV=0.019514 spillV=0.166592 shipV=0.166592 bookV=0.008349 bookHeadM=0.004725 Ppad=0.181172 Pnet=0.181172
+t=35 Qвх=599.4 Qверх=599.392 Ppad=0.186071 lvl=1
+  CIRC60: obj=Сеп tick=34 feedVol=0.1665 qWeir=0.155701 keep67=0.9351 k74=0.9351 accV=0.145602 accKg=144.5847 rejV=0.053076 spillV=0.13432 shipV=0.13432 bookV=0.019639 bookHeadM=0.011114 Ppad=0.186071 Pnet=0.186071
+t=36 Qвх=599.605 Qверх=599.61 Ppad=0.183016 lvl=1
+  CIRC60: obj=Сеп tick=35 feedVol=0.166557 qWeir=0.156214 keep67=0.9379 k74=0.9379 accV=0.146513 accKg=145.4888 rejV=0.049308 spillV=0.137294 shipV=0.137294 bookV=0.028866 bookHeadM=0.016335 Ppad=0.183016 Pnet=0.183016
+t=37 Qвх=599.742 Qверх=599.746 Ppad=0.180965 lvl=1
+  CIRC60: obj=Сеп tick=36 feedVol=0.166595 qWeir=0.156566 keep67=0.9398 k74=0.9398 accV=0.147142 accKg=146.1133 rejV=0.019454 spillV=0.166596 shipV=0.166596 bookV=0.009421 bookHeadM=0.005331 Ppad=0.180965 Pnet=0.180965
+t=38 Qвх=599.422 Qверх=599.414 Ppad=0.185742 lvl=1
+  CIRC60: obj=Сеп tick=37 feedVol=0.166506 qWeir=0.155755 keep67=0.9354 k74=0.9354 accV=0.145698 accKg=144.6796 rejV=0.050085 spillV=0.137227 shipV=0.137227 bookV=0.017899 bookHeadM=0.010129 Ppad=0.185742 Pnet=0.185742
+t=39 Qвх=599.576 Qверх=599.58 Ppad=0.183442 lvl=1
+  CIRC60: obj=Сеп tick=38 feedVol=0.166549 qWeir=0.156141 keep67=0.9375 k74=0.9375 accV=0.146384 accKg=145.3607 rejV=0.049628 spillV=0.137087 shipV=0.137087 bookV=0.027203 bookHeadM=0.015394 Ppad=0.183442 Pnet=0.183442
+t=40 Qвх=599.719 Qверх=599.723 Ppad=0.181308 lvl=1
+  CIRC60: obj=Сеп tick=39 feedVol=0.166589 qWeir=0.156507 keep67=0.9395 k74=0.9395 accV=0.147035 accKg=146.0073 rejV=0.019554 spillV=0.16659 shipV=0.16659 bookV=0.007658 bookHeadM=0.004333 Ppad=0.181308 Pnet=0.181308
+t=41 Qвх=599.385 Qверх=599.377 Ppad=0.186288 lvl=1
+  CIRC60: obj=Сеп tick=40 feedVol=0.166496 qWeir=0.155665 keep67=0.935 k74=0.935 accV=0.145539 accKg=144.5224 rejV=0.050057 spillV=0.137393 shipV=0.137393 bookV=0.015812 bookHeadM=0.008948 Ppad=0.186288 Pnet=0.186288
+t=42 Qвх=599.54 Qверх=599.544 Ppad=0.183978 lvl=1
+  CIRC60: obj=Сеп tick=41 feedVol=0.166539 qWeir=0.156051 keep67=0.937 k74=0.937 accV=0.146223 accKg=145.2014 rejV=0.049516 spillV=0.137339 shipV=0.137339 bookV=0.024703 bookHeadM=0.013979 Ppad=0.183978 Pnet=0.183978
+t=43 Qвх=599.683 Qверх=599.687 Ppad=0.181844 lvl=1
+  CIRC60: obj=Сеп tick=42 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.146869 accKg=145.8429 rejV=0.01971 spillV=0.16658 shipV=0.16658 bookV=0.005002 bookHeadM=0.002831 Ppad=0.181844 Pnet=0.181844
+t=44 Qвх=599.327 Qверх=599.318 Ppad=0.187158 lvl=1
+  CIRC60: obj=Сеп tick=43 feedVol=0.16648 qWeir=0.155524 keep67=0.9342 k74=0.9342 accV=0.145289 accKg=144.2741 rejV=0.050352 spillV=0.137316 shipV=0.137316 bookV=0.012984 bookHeadM=0.007347 Ppad=0.187158 Pnet=0.187158
+t=45 Qвх=599.489 Qверх=599.492 Ppad=0.184745 lvl=1
+  CIRC60: obj=Сеп tick=44 feedVol=0.166525 qWeir=0.155923 keep67=0.9363 k74=0.9363 accV=0.145996 accKg=144.9756 rejV=0.049898 spillV=0.137156 shipV=0.137156 bookV=0.021831 bookHeadM=0.012354 Ppad=0.184745 Pnet=0.184745
+t=46 Qвх=599.64 Qверх=599.643 Ppad=0.182493 lvl=1
+  CIRC60: obj=Сеп tick=45 feedVol=0.166567 qWeir=0.156302 keep67=0.9384 k74=0.9384 accV=0.146671 accKg=145.6458 rejV=0.019896 spillV=0.166568 shipV=0.166568 bookV=0.001944 bookHeadM=0.0011 Ppad=0.182493 Pnet=0.182493
+t=47 Qвх=599.254 Qверх=599.245 Ppad=0.18824 lvl=1
+  CIRC60: obj=Сеп tick=46 feedVol=0.166459 qWeir=0.15535 keep67=0.9333 k74=0.9333 accV=0.144982 accKg=143.9692 rejV=0.051008 spillV=0.136926 shipV=0.136926 bookV=0.010008 bookHeadM=0.005663 Ppad=0.18824 Pnet=0.18824
+t=48 Qвх=599.431 Qверх=599.435 Ppad=0.185609 lvl=1
+  CIRC60: obj=Сеп tick=47 feedVol=0.166508 qWeir=0.15578 keep67=0.9356 k74=0.9356 accV=0.145743 accKg=144.7242 rejV=0.050043 spillV=0.137233 shipV=0.137233 bookV=0.018526 bookHeadM=0.010483 Ppad=0.185609 Pnet=0.185609
+t=49 Qвх=599.587 Qверх=599.59 Ppad=0.183286 lvl=1
+  CIRC60: obj=Сеп tick=48 feedVol=0.166552 qWeir=0.156168 keep67=0.9377 k74=0.9377 accV=0.146431 accKg=145.4074 rejV=0.049575 spillV=0.137099 shipV=0.137099 bookV=0.027866 bookHeadM=0.015769 Ppad=0.183286 Pnet=0.183286
+t=50 Qвх=599.729 Qверх=599.732 Ppad=0.18117 lvl=1
+  CIRC60: obj=Сеп tick=49 feedVol=0.166591 qWeir=0.156531 keep67=0.9396 k74=0.9396 accV=0.147078 accKg=146.0498 rejV=0.019514 spillV=0.166592 shipV=0.166592 bookV=0.00836 bookHeadM=0.004731 Ppad=0.18117 Pnet=0.18117
+t=51 Qвх=599.4 Qверх=599.392 Ppad=0.186068 lvl=1
+  CIRC60: obj=Сеп tick=50 feedVol=0.1665 qWeir=0.155701 keep67=0.9351 k74=0.9351 accV=0.145603 accKg=144.5857 rejV=0.05016 spillV=0.137234 shipV=0.137234 bookV=0.016737 bookHeadM=0.009471 Ppad=0.186068 Pnet=0.186068
+t=52 Qвх=599.556 Qверх=599.56 Ppad=0.183738 lvl=1
+  CIRC60: obj=Сеп tick=51 feedVol=0.166543 qWeir=0.156091 keep67=0.9372 k74=0.9372 accV=0.146295 accKg=145.2727 rejV=0.049708 spillV=0.137085 shipV=0.137085 bookV=0.025955 bookHeadM=0.014687 Ppad=0.183738 Pnet=0.183738
+t=53 Qвх=599.702 Qверх=599.705 Ppad=0.181573 lvl=1
+  CIRC60: obj=Сеп tick=52 feedVol=0.166584 qWeir=0.156461 keep67=0.9392 k74=0.9392 accV=0.146953 accKg=145.9259 rejV=0.019631 spillV=0.166585 shipV=0.166585 bookV=0.006332 bookHeadM=0.003583 Ppad=0.181573 Pnet=0.181573
+t=54 Qвх=599.356 Qверх=599.348 Ppad=0.186715 lvl=1
+  CIRC60: obj=Сеп tick=53 feedVol=0.166488 qWeir=0.155596 keep67=0.9346 k74=0.9346 accV=0.145416 accKg=144.4002 rejV=0.050244 spillV=0.137313 shipV=0.137313 bookV=0.014443 bookHeadM=0.008173 Ppad=0.186715 Pnet=0.186715
+t=55 Qвх=599.516 Qверх=599.519 Ppad=0.184343 lvl=1
+  CIRC60: obj=Сеп tick=54 feedVol=0.166532 qWeir=0.15599 keep67=0.9367 k74=0.9367 accV=0.146115 accKg=145.0935 rejV=0.04979 spillV=0.137161 shipV=0.137161 bookV=0.023404 bookHeadM=0.013244 Ppad=0.184343 Pnet=0.184343
+t=56 Qвх=599.664 Qверх=599.667 Ppad=0.182133 lvl=1
+  CIRC60: obj=Сеп tick=55 feedVol=0.166573 qWeir=0.156364 keep67=0.9387 k74=0.9387 accV=0.146781 accKg=145.7548 rejV=0.019793 spillV=0.166574 shipV=0.166574 bookV=0.00362 bookHeadM=0.002048 Ppad=0.182133 Pnet=0.182133
+t=57 Qвх=599.294 Qверх=599.286 Ppad=0.187636 lvl=1
+  CIRC60: obj=Сеп tick=56 feedVol=0.166471 qWeir=0.155447 keep67=0.9338 k74=0.9338 accV=0.145153 accKg=144.1389 rejV=0.050754 spillV=0.137032 shipV=0.137032 bookV=0.011749 bookHeadM=0.006648 Ppad=0.187636 Pnet=0.187636
+t=58 Qвх=599.465 Qверх=599.469 Ppad=0.185097 lvl=1
+  CIRC60: obj=Сеп tick=57 feedVol=0.166518 qWeir=0.155864 keep67=0.936 k74=0.936 accV=0.145892 accKg=144.873 rejV=0.049806 spillV=0.137339 shipV=0.137339 bookV=0.02031 bookHeadM=0.011493 Ppad=0.185097 Pnet=0.185097
+t=59 Qвх=599.616 Qверх=599.619 Ppad=0.182851 lvl=1
+  CIRC60: obj=Сеп tick=58 feedVol=0.16656 qWeir=0.156241 keep67=0.938 k74=0.938 accV=0.146562 accKg=145.5378 rejV=0.019998 spillV=0.166561 shipV=0.166561 bookV=0.000321 bookHeadM=0.000182 Ppad=0.182851 Pnet=0.182851
+t=60 Qвх=599.213 Qверх=599.203 Ppad=0.188854 lvl=1
+  CIRC60: obj=Сеп tick=59 feedVol=0.166448 qWeir=0.155252 keep67=0.9327 k74=0.9327 accV=0.14481 accKg=143.7981 rejV=0.051162 spillV=0.136921 shipV=0.136921 bookV=0.008217 bookHeadM=0.00465 Ppad=0.188854 Pnet=0.188854
+t=61 Qвх=599.394 Qверх=599.398 Ppad=0.186159 lvl=1
+  CIRC60: obj=Сеп tick=60 feedVol=0.166498 qWeir=0.15569 keep67=0.9351 k74=0.9351 accV=0.145583 accKg=144.5657 rejV=0.049291 spillV=0.138124 shipV=0.138124 bookV=0.015684 bookHeadM=0.008876 Ppad=0.186159 Pnet=0.186159
+t=62 Qвх=599.538 Qверх=599.541 Ppad=0.184011 lvl=1
+  CIRC60: obj=Сеп tick=61 feedVol=0.166538 qWeir=0.156045 keep67=0.937 k74=0.937 accV=0.146213 accKg=145.1916 rejV=0.049586 spillV=0.137278 shipV=0.137278 bookV=0.024627 bookHeadM=0.013936 Ppad=0.184011 Pnet=0.184011
+t=63 Qвх=599.682 Qверх=599.686 Ppad=0.181861 lvl=1
+  CIRC60: obj=Сеп tick=62 feedVol=0.166578 qWeir=0.156411 keep67=0.939 k74=0.939 accV=0.146864 accKg=145.8377 rejV=0.019714 spillV=0.166579 shipV=0.166579 bookV=0.004921 bookHeadM=0.002785 Ppad=0.181861 Pnet=0.181861
+t=64 Qвх=599.325 Qверх=599.316 Ppad=0.187186 lvl=1
+  CIRC60: obj=Сеп tick=63 feedVol=0.166479 qWeir=0.15552 keep67=0.9342 k74=0.9342 accV=0.145281 accKg=144.2663 rejV=0.050358 spillV=0.137316 shipV=0.137316 bookV=0.012894 bookHeadM=0.007297 Ppad=0.187186 Pnet=0.187186
+t=65 Qвх=599.487 Qверх=599.491 Ppad=0.18477 lvl=1
+  CIRC60: obj=Сеп tick=64 feedVol=0.166524 qWeir=0.155919 keep67=0.9363 k74=0.9363 accV=0.145988 accKg=144.9682 rejV=0.049904 spillV=0.137157 shipV=0.137157 bookV=0.021734 bookHeadM=0.012299 Ppad=0.18477 Pnet=0.18477
+t=66 Qвх=599.638 Qверх=599.642 Ppad=0.182515 lvl=1
+  CIRC60: obj=Сеп tick=65 feedVol=0.166566 qWeir=0.156299 keep67=0.9384 k74=0.9384 accV=0.146664 accKg=145.639 rejV=0.019902 spillV=0.166567 shipV=0.166567 bookV=0.00184 bookHeadM=0.001041 Ppad=0.182515 Pnet=0.182515
+t=67 Qвх=599.251 Qверх=599.242 Ppad=0.188278 lvl=1
+  CIRC60: obj=Сеп tick=66 feedVol=0.166459 qWeir=0.155344 keep67=0.9332 k74=0.9332 accV=0.144971 accKg=143.9584 rejV=0.051018 spillV=0.136925 shipV=0.136925 bookV=0.009894 bookHeadM=0.005599 Ppad=0.188278 Pnet=0.188278
+t=68 Qвх=599.428 Qверх=599.432 Ppad=0.185643 lvl=1
+  CIRC60: obj=Сеп tick=67 feedVol=0.166508 qWeir=0.155774 keep67=0.9355 k74=0.9355 accV=0.145733 accKg=144.7143 rejV=0.050052 spillV=0.137232 shipV=0.137232 bookV=0.018402 bookHeadM=0.010414 Ppad=0.185643 Pnet=0.185643
+t=69 Qвх=599.585 Qверх=599.588 Ppad=0.183316 lvl=1
+  CIRC60: obj=Сеп tick=68 feedVol=0.166551 qWeir=0.156162 keep67=0.9376 k74=0.9376 accV=0.146421 accKg=145.3982 rejV=0.049587 spillV=0.137095 shipV=0.137095 bookV=0.027736 bookHeadM=0.015695 Ppad=0.183316 Pnet=0.183316
+t=70 Qвх=599.727 Qверх=599.73 Ppad=0.181197 lvl=1
+  CIRC60: obj=Сеп tick=69 feedVol=0.166591 qWeir=0.156526 keep67=0.9396 k74=0.9396 accV=0.147069 accKg=146.0416 rejV=0.019521 spillV=0.166592 shipV=0.166592 bookV=0.008223 bookHeadM=0.004653 Ppad=0.181197 Pnet=0.181197
+t=71 Qвх=599.397 Qверх=599.389 Ppad=0.186111 lvl=1
+  CIRC60: obj=Сеп tick=70 feedVol=0.166499 qWeir=0.155694 keep67=0.9351 k74=0.9351 accV=0.145591 accKg=144.5734 rejV=0.049206 spillV=0.138199 shipV=0.138199 bookV=0.015622 bookHeadM=0.00884 Ppad=0.186111 Pnet=0.186111
+t=72 Qвх=599.537 Qверх=599.54 Ppad=0.184027 lvl=1
+  CIRC60: obj=Сеп tick=71 feedVol=0.166538 qWeir=0.156043 keep67=0.937 k74=0.937 accV=0.146208 accKg=145.1868 rejV=0.04961 spillV=0.137259 shipV=0.137259 bookV=0.02458 bookHeadM=0.013909 Ppad=0.184027 Pnet=0.184027
+t=73 Qвх=599.681 Qверх=599.685 Ppad=0.181871 lvl=1
+  CIRC60: obj=Сеп tick=72 feedVol=0.166578 qWeir=0.156409 keep67=0.939 k74=0.939 accV=0.146861 accKg=145.8346 rejV=0.019717 spillV=0.166579 shipV=0.166579 bookV=0.004871 bookHeadM=0.002756 Ppad=0.181871 Pnet=0.181871
+t=74 Qвх=599.324 Qверх=599.315 Ppad=0.187203 lvl=1
+  CIRC60: obj=Сеп tick=73 feedVol=0.166479 qWeir=0.155517 keep67=0.9342 k74=0.9342 accV=0.145277 accKg=144.2614 rejV=0.050362 spillV=0.137317 shipV=0.137317 bookV=0.012839 bookHeadM=0.007265 Ppad=0.187203 Pnet=0.187203
+t=75 Qвх=599.486 Qверх=599.49 Ppad=0.184786 lvl=1
+  CIRC60: obj=Сеп tick=74 feedVol=0.166524 qWeir=0.155916 keep67=0.9363 k74=0.9363 accV=0.145984 accKg=144.9636 rejV=0.049908 spillV=0.137157 shipV=0.137157 bookV=0.021673 bookHeadM=0.012265 Ppad=0.184786 Pnet=0.184786
+t=76 Qвх=599.637 Qверх=599.641 Ppad=0.182529 lvl=1
+  CIRC60: obj=Сеп tick=75 feedVol=0.166566 qWeir=0.156296 keep67=0.9383 k74=0.9383 accV=0.14666 accKg=145.6347 rejV=0.019906 spillV=0.166567 shipV=0.166567 bookV=0.001776 bookHeadM=0.001005 Ppad=0.182529 Pnet=0.182529
+t=77 Qвх=599.25 Qверх=599.24 Ppad=0.188302 lvl=1
+  CIRC60: obj=Сеп tick=76 feedVol=0.166458 qWeir=0.15534 keep67=0.9332 k74=0.9332 accV=0.144965 accKg=143.9517 rejV=0.051025 spillV=0.136925 shipV=0.136925 bookV=0.009823 bookHeadM=0.005559 Ppad=0.188302 Pnet=0.188302
+t=78 Qвх=599.427 Qверх=599.431 Ppad=0.185665 lvl=1
+  CIRC60: obj=Сеп tick=77 feedVol=0.166507 qWeir=0.155771 keep67=0.9355 k74=0.9355 accV=0.145727 accKg=144.7082 rejV=0.050057 spillV=0.137232 shipV=0.137232 bookV=0.018326 bookHeadM=0.01037 Ppad=0.185665 Pnet=0.185665
+t=79 Qвх=599.583 Qверх=599.587 Ppad=0.183335 lvl=1
+  CIRC60: obj=Сеп tick=78 feedVol=0.166551 qWeir=0.156159 keep67=0.9376 k74=0.9376 accV=0.146416 accKg=145.3925 rejV=0.049594 spillV=0.137093 shipV=0.137093 bookV=0.027656 bookHeadM=0.01565 Ppad=0.183335 Pnet=0.183335
+t=80 Qвх=599.726 Qверх=599.729 Ppad=0.181214 lvl=1
+  CIRC60: obj=Сеп tick=79 feedVol=0.16659 qWeir=0.156523 keep67=0.9396 k74=0.9396 accV=0.147064 accKg=146.0364 rejV=0.019526 spillV=0.166591 shipV=0.166591 bookV=0.008138 bookHeadM=0.004605 Ppad=0.181214 Pnet=0.181214
+t=81 Qвх=599.395 Qверх=599.387 Ppad=0.186137 lvl=1
+  CIRC60: obj=Сеп tick=80 feedVol=0.166499 qWeir=0.15569 keep67=0.9351 k74=0.9351 accV=0.145583 accKg=144.5657 rejV=0.049644 spillV=0.137768 shipV=0.137768 bookV=0.015961 bookHeadM=0.009032 Ppad=0.186137 Pnet=0.186137
+t=82 Qвх=599.543 Qверх=599.546 Ppad=0.183938 lvl=1
+  CIRC60: obj=Сеп tick=81 feedVol=0.16654 qWeir=0.156057 keep67=0.9371 k74=0.9371 accV=0.146235 accKg=145.213 rejV=0.04935 spillV=0.137496 shipV=0.137496 bookV=0.024707 bookHeadM=0.013982 Ppad=0.183938 Pnet=0.183938
+t=83 Qвх=599.683 Qверх=599.687 Ppad=0.181843 lvl=1
+  CIRC60: obj=Сеп tick=82 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.146869 accKg=145.8431 rejV=0.019709 spillV=0.16658 shipV=0.16658 bookV=0.005007 bookHeadM=0.002833 Ppad=0.181843 Pnet=0.181843
+t=84 Qвх=599.327 Qверх=599.318 Ppad=0.187157 lvl=1
+  CIRC60: obj=Сеп tick=83 feedVol=0.16648 qWeir=0.155524 keep67=0.9342 k74=0.9342 accV=0.14529 accKg=144.2745 rejV=0.050352 spillV=0.137315 shipV=0.137315 bookV=0.012989 bookHeadM=0.00735 Ppad=0.187157 Pnet=0.187157
+t=85 Qвх=599.489 Qверх=599.492 Ppad=0.184744 lvl=1
+  CIRC60: obj=Сеп tick=84 feedVol=0.166525 qWeir=0.155923 keep67=0.9363 k74=0.9363 accV=0.145996 accKg=144.9759 rejV=0.049898 spillV=0.137156 shipV=0.137156 bookV=0.021837 bookHeadM=0.012357 Ppad=0.184744 Pnet=0.184744
+t=86 Qвх=599.64 Qверх=599.643 Ppad=0.182491 lvl=1
+  CIRC60: obj=Сеп tick=85 feedVol=0.166567 qWeir=0.156303 keep67=0.9384 k74=0.9384 accV=0.146671 accKg=145.6462 rejV=0.019895 spillV=0.166568 shipV=0.166568 bookV=0.001949 bookHeadM=0.001103 Ppad=0.182491 Pnet=0.182491
+t=87 Qвх=599.254 Qверх=599.245 Ppad=0.188238 lvl=1
+  CIRC60: obj=Сеп tick=86 feedVol=0.166459 qWeir=0.15535 keep67=0.9333 k74=0.9333 accV=0.144983 accKg=143.9697 rejV=0.051007 spillV=0.136926 shipV=0.136926 bookV=0.010014 bookHeadM=0.005667 Ppad=0.188238 Pnet=0.188238
+t=88 Qвх=599.431 Qверх=599.435 Ppad=0.185607 lvl=1
+  CIRC60: obj=Сеп tick=87 feedVol=0.166509 qWeir=0.15578 keep67=0.9356 k74=0.9356 accV=0.145743 accKg=144.7248 rejV=0.050042 spillV=0.137233 shipV=0.137233 bookV=0.018532 bookHeadM=0.010487 Ppad=0.185607 Pnet=0.185607
+t=89 Qвх=599.587 Qверх=599.59 Ppad=0.183284 lvl=1
+  CIRC60: obj=Сеп tick=88 feedVol=0.166552 qWeir=0.156168 keep67=0.9377 k74=0.9377 accV=0.146431 accKg=145.4079 rejV=0.049575 spillV=0.137099 shipV=0.137099 bookV=0.027872 bookHeadM=0.015772 Ppad=0.183284 Pnet=0.183284
+t=90 Qвх=599.729 Qверх=599.732 Ppad=0.181169 lvl=1
+  CIRC60: obj=Сеп tick=89 feedVol=0.166591 qWeir=0.156531 keep67=0.9396 k74=0.9396 accV=0.147078 accKg=146.0503 rejV=0.019513 spillV=0.166592 shipV=0.166592 bookV=0.008367 bookHeadM=0.004735 Ppad=0.181169 Pnet=0.181169
+t=91 Qвх=599.4 Qверх=599.392 Ppad=0.186066 lvl=1
+  CIRC60: obj=Сеп tick=90 feedVol=0.1665 qWeir=0.155702 keep67=0.9351 k74=0.9351 accV=0.145604 accKg=144.5863 rejV=0.05016 spillV=0.137234 shipV=0.137234 bookV=0.016745 bookHeadM=0.009476 Ppad=0.186066 Pnet=0.186066
+t=92 Qвх=599.556 Qверх=599.56 Ppad=0.183736 lvl=1
+  CIRC60: obj=Сеп tick=91 feedVol=0.166543 qWeir=0.156092 keep67=0.9372 k74=0.9372 accV=0.146296 accKg=145.2733 rejV=0.049707 spillV=0.137085 shipV=0.137085 bookV=0.025963 bookHeadM=0.014692 Ppad=0.183736 Pnet=0.183736
+t=93 Qвх=599.702 Qверх=599.705 Ppad=0.181571 lvl=1
+  CIRC60: obj=Сеп tick=92 feedVol=0.166584 qWeir=0.156461 keep67=0.9392 k74=0.9392 accV=0.146953 accKg=145.9265 rejV=0.01963 spillV=0.166585 shipV=0.166585 bookV=0.006341 bookHeadM=0.003588 Ppad=0.181571 Pnet=0.181571
+t=94 Qвх=599.356 Qверх=599.348 Ppad=0.186712 lvl=1
+  CIRC60: obj=Сеп tick=93 feedVol=0.166488 qWeir=0.155596 keep67=0.9346 k74=0.9346 accV=0.145417 accKg=144.401 rejV=0.050243 spillV=0.137314 shipV=0.137314 bookV=0.014452 bookHeadM=0.008178 Ppad=0.186712 Pnet=0.186712
+t=95 Qвх=599.516 Qверх=599.519 Ppad=0.184341 lvl=1
+  CIRC60: obj=Сеп tick=94 feedVol=0.166532 qWeir=0.15599 keep67=0.9367 k74=0.9367 accV=0.146115 accKg=145.0943 rejV=0.049789 spillV=0.137161 shipV=0.137161 bookV=0.023414 bookHeadM=0.01325 Ppad=0.184341 Pnet=0.184341
+t=96 Qвх=599.664 Qверх=599.668 Ppad=0.182131 lvl=1
+  CIRC60: obj=Сеп tick=95 feedVol=0.166573 qWeir=0.156364 keep67=0.9387 k74=0.9387 accV=0.146781 accKg=145.7555 rejV=0.019792 spillV=0.166574 shipV=0.166574 bookV=0.00363 bookHeadM=0.002054 Ppad=0.182131 Pnet=0.182131
+t=97 Qвх=599.295 Qверх=599.286 Ppad=0.187632 lvl=1
+  CIRC60: obj=Сеп tick=96 feedVol=0.166471 qWeir=0.155448 keep67=0.9338 k74=0.9338 accV=0.145154 accKg=144.14 rejV=0.05075 spillV=0.137035 shipV=0.137035 bookV=0.011758 bookHeadM=0.006654 Ppad=0.187632 Pnet=0.187632
+t=98 Qвх=599.465 Qверх=599.469 Ppad=0.185094 lvl=1
+  CIRC60: obj=Сеп tick=97 feedVol=0.166518 qWeir=0.155865 keep67=0.936 k74=0.936 accV=0.145893 accKg=144.8738 rejV=0.049803 spillV=0.137341 shipV=0.137341 bookV=0.020318 bookHeadM=0.011497 Ppad=0.185094 Pnet=0.185094
+t=99 Qвх=599.616 Qверх=599.619 Ppad=0.182849 lvl=1
+  CIRC60: obj=Сеп tick=98 feedVol=0.16656 qWeir=0.156242 keep67=0.9381 k74=0.9381 accV=0.146562 accKg=145.5383 rejV=0.019997 spillV=0.166561 shipV=0.166561 bookV=0.000328 bookHeadM=0.000186 Ppad=0.182849 Pnet=0.182849
+t=100 Qвх=599.213 Qверх=599.203 Ppad=0.188851 lvl=1
+  CIRC60: obj=Сеп tick=99 feedVol=0.166448 qWeir=0.155253 keep67=0.9327 k74=0.9327 accV=0.144811 accKg=143.7989 rejV=0.051161 spillV=0.136921 shipV=0.136921 bookV=0.008226 bookHeadM=0.004655 Ppad=0.188851 Pnet=0.188851
+t=101 Qвх=599.394 Qверх=599.398 Ppad=0.186157 lvl=1
+  CIRC60: obj=Сеп tick=100 feedVol=0.166498 qWeir=0.15569 keep67=0.9351 k74=0.9351 accV=0.145584 accKg=144.5664 rejV=0.04922 spillV=0.138194 shipV=0.138194 bookV=0.015623 bookHeadM=0.008841 Ppad=0.186157 Pnet=0.186157
+t=102 Qвх=599.537 Qверх=599.54 Ppad=0.184027 lvl=1
+  CIRC60: obj=Сеп tick=101 feedVol=0.166538 qWeir=0.156043 keep67=0.937 k74=0.937 accV=0.146209 accKg=145.1868 rejV=0.049609 spillV=0.137259 shipV=0.137259 bookV=0.024581 bookHeadM=0.01391 Ppad=0.184027 Pnet=0.184027
+t=103 Qвх=599.682 Qверх=599.685 Ppad=0.181871 lvl=1
+  CIRC60: obj=Сеп tick=102 feedVol=0.166578 qWeir=0.156409 keep67=0.939 k74=0.939 accV=0.146861 accKg=145.8346 rejV=0.019717 spillV=0.166579 shipV=0.166579 bookV=0.004872 bookHeadM=0.002757 Ppad=0.181871 Pnet=0.181871
+t=104 Qвх=599.324 Qверх=599.315 Ppad=0.187202 lvl=1
+  CIRC60: obj=Сеп tick=103 feedVol=0.166479 qWeir=0.155517 keep67=0.9342 k74=0.9342 accV=0.145277 accKg=144.2615 rejV=0.050362 spillV=0.137317 shipV=0.137317 bookV=0.01284 bookHeadM=0.007266 Ppad=0.187202 Pnet=0.187202
+t=105 Qвх=599.486 Qверх=599.49 Ppad=0.184786 lvl=1
+  CIRC60: obj=Сеп tick=104 feedVol=0.166524 qWeir=0.155916 keep67=0.9363 k74=0.9363 accV=0.145984 accKg=144.9637 rejV=0.049908 spillV=0.137157 shipV=0.137157 bookV=0.021674 bookHeadM=0.012265 Ppad=0.184786 Pnet=0.184786
+t=106 Qвх=599.637 Qверх=599.641 Ppad=0.182529 lvl=1
+  CIRC60: obj=Сеп tick=105 feedVol=0.166566 qWeir=0.156296 keep67=0.9383 k74=0.9383 accV=0.14666 accKg=145.6348 rejV=0.019906 spillV=0.166567 shipV=0.166567 bookV=0.001776 bookHeadM=0.001005 Ppad=0.182529 Pnet=0.182529
+t=107 Qвх=599.25 Qверх=599.241 Ppad=0.188302 lvl=1
+  CIRC60: obj=Сеп tick=106 feedVol=0.166458 qWeir=0.15534 keep67=0.9332 k74=0.9332 accV=0.144965 accKg=143.9518 rejV=0.051025 spillV=0.136925 shipV=0.136925 bookV=0.009824 bookHeadM=0.00556 Ppad=0.188302 Pnet=0.188302
+t=108 Qвх=599.427 Qверх=599.431 Ppad=0.185664 lvl=1
+  CIRC60: obj=Сеп tick=107 feedVol=0.166507 qWeir=0.155771 keep67=0.9355 k74=0.9355 accV=0.145727 accKg=144.7083 rejV=0.050057 spillV=0.137232 shipV=0.137232 bookV=0.018327 bookHeadM=0.010371 Ppad=0.185664 Pnet=0.185664
+t=109 Qвх=599.583 Qверх=599.587 Ppad=0.183335 lvl=1
+  CIRC60: obj=Сеп tick=108 feedVol=0.166551 qWeir=0.156159 keep67=0.9376 k74=0.9376 accV=0.146416 accKg=145.3926 rejV=0.049594 spillV=0.137093 shipV=0.137093 bookV=0.027657 bookHeadM=0.015651 Ppad=0.183335 Pnet=0.183335
+t=110 Qвх=599.726 Qверх=599.729 Ppad=0.181213 lvl=1
+  CIRC60: obj=Сеп tick=109 feedVol=0.16659 qWeir=0.156523 keep67=0.9396 k74=0.9396 accV=0.147064 accKg=146.0365 rejV=0.019526 spillV=0.166591 shipV=0.166591 bookV=0.008139 bookHeadM=0.004606 Ppad=0.181213 Pnet=0.181213
+t=111 Qвх=599.395 Qверх=599.387 Ppad=0.186137 lvl=1
+  CIRC60: obj=Сеп tick=110 feedVol=0.166499 qWeir=0.15569 keep67=0.9351 k74=0.9351 accV=0.145583 accKg=144.5659 rejV=0.04964 spillV=0.137772 shipV=0.137772 bookV=0.015958 bookHeadM=0.009031 Ppad=0.186137 Pnet=0.186137
+t=112 Qвх=599.543 Qверх=599.546 Ppad=0.183939 lvl=1
+  CIRC60: obj=Сеп tick=111 feedVol=0.16654 qWeir=0.156057 keep67=0.9371 k74=0.9371 accV=0.146235 accKg=145.2128 rejV=0.049353 spillV=0.137492 shipV=0.137492 bookV=0.024709 bookHeadM=0.013982 Ppad=0.183939 Pnet=0.183939
+t=113 Qвх=599.683 Qверх=599.687 Ppad=0.181843 lvl=1
+  CIRC60: obj=Сеп tick=112 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.14687 accKg=145.8432 rejV=0.019709 spillV=0.16658 shipV=0.16658 bookV=0.005008 bookHeadM=0.002834 Ppad=0.181843 Pnet=0.181843
+t=114 Qвх=599.327 Qверх=599.318 Ppad=0.187156 lvl=1
+  CIRC60: obj=Сеп tick=113 feedVol=0.16648 qWeir=0.155524 keep67=0.9342 k74=0.9342 accV=0.14529 accKg=144.2746 rejV=0.050352 spillV=0.137315 shipV=0.137315 bookV=0.01299 bookHeadM=0.007351 Ppad=0.187156 Pnet=0.187156
+t=115 Qвх=599.489 Qверх=599.493 Ppad=0.184743 lvl=1
+  CIRC60: obj=Сеп tick=114 feedVol=0.166525 qWeir=0.155923 keep67=0.9363 k74=0.9363 accV=0.145996 accKg=144.9761 rejV=0.049898 spillV=0.137156 shipV=0.137156 bookV=0.021838 bookHeadM=0.012358 Ppad=0.184743 Pnet=0.184743
+t=116 Qвх=599.64 Qверх=599.643 Ppad=0.182491 lvl=1
+  CIRC60: obj=Сеп tick=115 feedVol=0.166567 qWeir=0.156303 keep67=0.9384 k74=0.9384 accV=0.146671 accKg=145.6463 rejV=0.019895 spillV=0.166568 shipV=0.166568 bookV=0.001951 bookHeadM=0.001104 Ppad=0.182491 Pnet=0.182491
+t=117 Qвх=599.254 Qверх=599.245 Ppad=0.188237 lvl=1
+  CIRC60: obj=Сеп tick=116 feedVol=0.166459 qWeir=0.155351 keep67=0.9333 k74=0.9333 accV=0.144983 accKg=143.9699 rejV=0.051007 spillV=0.136926 shipV=0.136926 bookV=0.010016 bookHeadM=0.005668 Ppad=0.188237 Pnet=0.188237
+t=118 Qвх=599.431 Qверх=599.435 Ppad=0.185607 lvl=1
+  CIRC60: obj=Сеп tick=117 feedVol=0.166509 qWeir=0.15578 keep67=0.9356 k74=0.9356 accV=0.145743 accKg=144.7249 rejV=0.050042 spillV=0.137233 shipV=0.137233 bookV=0.018534 bookHeadM=0.010488 Ppad=0.185607 Pnet=0.185607
+t=119 Qвх=599.587 Qверх=599.59 Ppad=0.183283 lvl=1
+  CIRC60: obj=Сеп tick=118 feedVol=0.166552 qWeir=0.156168 keep67=0.9377 k74=0.9377 accV=0.146431 accKg=145.4081 rejV=0.049574 spillV=0.137099 shipV=0.137099 bookV=0.027874 bookHeadM=0.015774 Ppad=0.183283 Pnet=0.183283
+t=120 Qвх=599.729 Qверх=599.732 Ppad=0.181168 lvl=1
+  CIRC60: obj=Сеп tick=119 feedVol=0.166591 qWeir=0.156531 keep67=0.9396 k74=0.9396 accV=0.147078 accKg=146.0504 rejV=0.019513 spillV=0.166592 shipV=0.166592 bookV=0.00837 bookHeadM=0.004736 Ppad=0.181168 Pnet=0.181168
+t=121 Qвх=599.4 Qверх=599.392 Ppad=0.186065 lvl=1
+  CIRC60: obj=Сеп tick=120 feedVol=0.1665 qWeir=0.155702 keep67=0.9351 k74=0.9351 accV=0.145604 accKg=144.5866 rejV=0.05016 spillV=0.137234 shipV=0.137234 bookV=0.016747 bookHeadM=0.009477 Ppad=0.186065 Pnet=0.186065
+t=122 Qвх=599.556 Qверх=599.56 Ppad=0.183735 lvl=1
+  CIRC60: obj=Сеп tick=121 feedVol=0.166543 qWeir=0.156092 keep67=0.9372 k74=0.9372 accV=0.146296 accKg=145.2735 rejV=0.049707 spillV=0.137085 shipV=0.137085 bookV=0.025966 bookHeadM=0.014694 Ppad=0.183735 Pnet=0.183735
+t=123 Qвх=599.702 Qверх=599.705 Ppad=0.181571 lvl=1
+  CIRC60: obj=Сеп tick=122 feedVol=0.166584 qWeir=0.156461 keep67=0.9392 k74=0.9392 accV=0.146954 accKg=145.9267 rejV=0.01963 spillV=0.166585 shipV=0.166585 bookV=0.006344 bookHeadM=0.00359 Ppad=0.181571 Pnet=0.181571
+t=124 Qвх=599.357 Qверх=599.348 Ppad=0.186711 lvl=1
+  CIRC60: obj=Сеп tick=123 feedVol=0.166488 qWeir=0.155596 keep67=0.9346 k74=0.9346 accV=0.145418 accKg=144.4013 rejV=0.050242 spillV=0.137314 shipV=0.137314 bookV=0.014456 bookHeadM=0.00818 Ppad=0.186711 Pnet=0.186711
+t=125 Qвх=599.516 Qверх=599.52 Ppad=0.18434 lvl=1
+  CIRC60: obj=Сеп tick=124 feedVol=0.166532 qWeir=0.15599 keep67=0.9367 k74=0.9367 accV=0.146116 accKg=145.0946 rejV=0.049788 spillV=0.137161 shipV=0.137161 bookV=0.023418 bookHeadM=0.013252 Ppad=0.18434 Pnet=0.18434
+t=126 Qвх=599.664 Qверх=599.668 Ppad=0.18213 lvl=1
+  CIRC60: obj=Сеп tick=125 feedVol=0.166573 qWeir=0.156365 keep67=0.9387 k74=0.9387 accV=0.146781 accKg=145.7557 rejV=0.019792 spillV=0.166574 shipV=0.166574 bookV=0.003634 bookHeadM=0.002057 Ppad=0.18213 Pnet=0.18213
+t=127 Qвх=599.295 Qверх=599.286 Ppad=0.187631 lvl=1
+  CIRC60: obj=Сеп tick=126 feedVol=0.166471 qWeir=0.155448 keep67=0.9338 k74=0.9338 accV=0.145155 accKg=144.1403 rejV=0.050749 spillV=0.137036 shipV=0.137036 bookV=0.011761 bookHeadM=0.006655 Ppad=0.187631 Pnet=0.187631
+t=128 Qвх=599.465 Qверх=599.469 Ppad=0.185093 lvl=1
+  CIRC60: obj=Сеп tick=127 feedVol=0.166518 qWeir=0.155865 keep67=0.936 k74=0.936 accV=0.145894 accKg=144.874 rejV=0.049802 spillV=0.137342 shipV=0.137342 bookV=0.02032 bookHeadM=0.011499 Ppad=0.185093 Pnet=0.185093
+t=129 Qвх=599.616 Qверх=599.619 Ppad=0.182848 lvl=1
+  CIRC60: obj=Сеп tick=128 feedVol=0.16656 qWeir=0.156242 keep67=0.9381 k74=0.9381 accV=0.146563 accKg=145.5385 rejV=0.019997 spillV=0.166561 shipV=0.166561 bookV=0.000331 bookHeadM=0.000187 Ppad=0.182848 Pnet=0.182848
+t=130 Qвх=599.213 Qверх=599.203 Ppad=0.18885 lvl=1
+  CIRC60: obj=Сеп tick=129 feedVol=0.166448 qWeir=0.155253 keep67=0.9327 k74=0.9327 accV=0.144811 accKg=143.7992 rejV=0.051161 spillV=0.136921 shipV=0.136921 bookV=0.008229 bookHeadM=0.004656 Ppad=0.18885 Pnet=0.18885
+t=131 Qвх=599.394 Qверх=599.398 Ppad=0.186156 lvl=1
+  CIRC60: obj=Сеп tick=130 feedVol=0.166498 qWeir=0.15569 keep67=0.9351 k74=0.9351 accV=0.145584 accKg=144.5667 rejV=0.049194 spillV=0.13822 shipV=0.13822 bookV=0.0156 bookHeadM=0.008828 Ppad=0.186156 Pnet=0.186156
+t=132 Qвх=599.536 Qверх=599.54 Ppad=0.184033 lvl=1
+  CIRC60: obj=Сеп tick=131 feedVol=0.166538 qWeir=0.156042 keep67=0.937 k74=0.937 accV=0.146207 accKg=145.185 rejV=0.049617 spillV=0.137253 shipV=0.137253 bookV=0.024562 bookHeadM=0.013899 Ppad=0.184033 Pnet=0.184033
+t=133 Qвх=599.681 Qверх=599.685 Ppad=0.181875 lvl=1
+  CIRC60: obj=Сеп tick=132 feedVol=0.166578 qWeir=0.156408 keep67=0.9389 k74=0.9389 accV=0.14686 accKg=145.8333 rejV=0.019719 spillV=0.166579 shipV=0.166579 bookV=0.004852 bookHeadM=0.002746 Ppad=0.181875 Pnet=0.181875
+t=134 Qвх=599.323 Qверх=599.315 Ppad=0.187209 lvl=1
+  CIRC60: obj=Сеп tick=133 feedVol=0.166479 qWeir=0.155516 keep67=0.9341 k74=0.9341 accV=0.145275 accKg=144.2596 rejV=0.050363 spillV=0.137317 shipV=0.137317 bookV=0.012818 bookHeadM=0.007253 Ppad=0.187209 Pnet=0.187209
+t=135 Qвх=599.485 Qверх=599.489 Ppad=0.184792 lvl=1
+  CIRC60: obj=Сеп tick=134 feedVol=0.166524 qWeir=0.155915 keep67=0.9363 k74=0.9363 accV=0.145982 accKg=144.9619 rejV=0.04991 spillV=0.137157 shipV=0.137157 bookV=0.02165 bookHeadM=0.012252 Ppad=0.184792 Pnet=0.184792
+t=136 Qвх=599.637 Qверх=599.641 Ppad=0.182535 lvl=1
+  CIRC60: obj=Сеп tick=135 feedVol=0.166566 qWeir=0.156295 keep67=0.9383 k74=0.9383 accV=0.146658 accKg=145.6331 rejV=0.019908 spillV=0.166567 shipV=0.166567 bookV=0.001751 bookHeadM=0.000991 Ppad=0.182535 Pnet=0.182535
+t=137 Qвх=599.249 Qверх=599.24 Ppad=0.188311 lvl=1
+  CIRC60: obj=Сеп tick=136 feedVol=0.166458 qWeir=0.155339 keep67=0.9332 k74=0.9332 accV=0.144962 accKg=143.9491 rejV=0.051027 spillV=0.136924 shipV=0.136924 bookV=0.009796 bookHeadM=0.005544 Ppad=0.188311 Pnet=0.188311
+t=138 Qвх=599.426 Qверх=599.43 Ppad=0.185673 lvl=1
+  CIRC60: obj=Сеп tick=137 feedVol=0.166507 qWeir=0.155769 keep67=0.9355 k74=0.9355 accV=0.145724 accKg=144.7058 rejV=0.050059 spillV=0.137232 shipV=0.137232 bookV=0.018296 bookHeadM=0.010354 Ppad=0.185673 Pnet=0.185673
+t=139 Qвх=599.583 Qверх=599.586 Ppad=0.183343 lvl=1
+  CIRC60: obj=Сеп tick=138 feedVol=0.166551 qWeir=0.156158 keep67=0.9376 k74=0.9376 accV=0.146413 accKg=145.3904 rejV=0.049596 spillV=0.137093 shipV=0.137093 bookV=0.027625 bookHeadM=0.015632 Ppad=0.183343 Pnet=0.183343
+t=140 Qвх=599.725 Qверх=599.729 Ppad=0.18122 lvl=1
+  CIRC60: obj=Сеп tick=139 feedVol=0.16659 qWeir=0.156522 keep67=0.9396 k74=0.9396 accV=0.147062 accKg=146.0344 rejV=0.019528 spillV=0.166591 shipV=0.166591 bookV=0.008105 bookHeadM=0.004586 Ppad=0.18122 Pnet=0.18122
+t=141 Qвх=599.394 Qверх=599.387 Ppad=0.186147 lvl=1
+  CIRC60: obj=Сеп tick=140 feedVol=0.166498 qWeir=0.155688 keep67=0.9351 k74=0.9351 accV=0.14558 accKg=144.5628 rejV=0.049724 spillV=0.13769 shipV=0.13769 bookV=0.016003 bookHeadM=0.009056 Ppad=0.186147 Pnet=0.186147
+t=142 Qвх=599.543 Qверх=599.547 Ppad=0.183928 lvl=1
+  CIRC60: obj=Сеп tick=141 feedVol=0.16654 qWeir=0.156059 keep67=0.9371 k74=0.9371 accV=0.146238 accKg=145.2162 rejV=0.049259 spillV=0.137584 shipV=0.137584 bookV=0.024665 bookHeadM=0.013957 Ppad=0.183928 Pnet=0.183928
+t=143 Qвх=599.683 Qверх=599.686 Ppad=0.181853 lvl=1
+  CIRC60: obj=Сеп tick=142 feedVol=0.166579 qWeir=0.156412 keep67=0.939 k74=0.939 accV=0.146867 accKg=145.8403 rejV=0.019712 spillV=0.166579 shipV=0.166579 bookV=0.004961 bookHeadM=0.002807 Ppad=0.181853 Pnet=0.181853
+t=144 Qвх=599.326 Qверх=599.317 Ppad=0.187172 lvl=1
+  CIRC60: obj=Сеп tick=143 feedVol=0.166479 qWeir=0.155522 keep67=0.9342 k74=0.9342 accV=0.145285 accKg=144.2701 rejV=0.050355 spillV=0.137316 shipV=0.137316 bookV=0.012938 bookHeadM=0.007322 Ppad=0.187172 Pnet=0.187172
+t=145 Qвх=599.488 Qверх=599.492 Ppad=0.184758 lvl=1
+  CIRC60: obj=Сеп tick=144 feedVol=0.166524 qWeir=0.155921 keep67=0.9363 k74=0.9363 accV=0.145992 accKg=144.9718 rejV=0.049902 spillV=0.137156 shipV=0.137156 bookV=0.021782 bookHeadM=0.012326 Ppad=0.184758 Pnet=0.184758
+t=146 Qвх=599.639 Qверх=599.643 Ppad=0.182504 lvl=1
+  CIRC60: obj=Сеп tick=145 feedVol=0.166566 qWeir=0.1563 keep67=0.9384 k74=0.9384 accV=0.146667 accKg=145.6424 rejV=0.019899 spillV=0.166567 shipV=0.166567 bookV=0.001891 bookHeadM=0.00107 Ppad=0.182504 Pnet=0.182504
+t=147 Qвх=599.253 Qверх=599.243 Ppad=0.18826 lvl=1
+  CIRC60: obj=Сеп tick=146 feedVol=0.166459 qWeir=0.155347 keep67=0.9332 k74=0.9332 accV=0.144977 accKg=143.9637 rejV=0.051013 spillV=0.136926 shipV=0.136926 bookV=0.00995 bookHeadM=0.005631 Ppad=0.18826 Pnet=0.18826
+t=148 Qвх=599.429 Qверх=599.434 Ppad=0.185626 lvl=1
+  CIRC60: obj=Сеп tick=147 feedVol=0.166508 qWeir=0.155777 keep67=0.9356 k74=0.9356 accV=0.145738 accKg=144.7192 rejV=0.050048 spillV=0.137232 shipV=0.137232 bookV=0.018463 bookHeadM=0.010448 Ppad=0.185626 Pnet=0.185626
+t=149 Qвх=599.586 Qверх=599.589 Ppad=0.183301 lvl=1
+  CIRC60: obj=Сеп tick=148 feedVol=0.166552 qWeir=0.156165 keep67=0.9376 k74=0.9376 accV=0.146426 accKg=145.4028 rejV=0.049581 spillV=0.137097 shipV=0.137097 bookV=0.0278 bookHeadM=0.015732 Ppad=0.183301 Pnet=0.183301
+t=150 Qвх=599.728 Qверх=599.731 Ppad=0.181184 lvl=1
+  CIRC60: obj=Сеп tick=149 feedVol=0.166591 qWeir=0.156528 keep67=0.9396 k74=0.9396 accV=0.147073 accKg=146.0456 rejV=0.019518 spillV=0.166592 shipV=0.166592 bookV=0.008291 bookHeadM=0.004692 Ppad=0.181184 Pnet=0.181184
+t=151 Qвх=599.398 Qверх=599.39 Ppad=0.186089 lvl=1
+  CIRC60: obj=Сеп tick=150 feedVol=0.1665 qWeir=0.155698 keep67=0.9351 k74=0.9351 accV=0.145597 accKg=144.5795 rejV=0.04749 spillV=0.13991 shipV=0.13991 bookV=0.013986 bookHeadM=0.007914 Ppad=0.186089 Pnet=0.186089
+t=152 Qвх=599.507 Qверх=599.51 Ppad=0.184464 lvl=1
+  CIRC60: obj=Сеп tick=151 feedVol=0.16653 qWeir=0.155969 keep67=0.9366 k74=0.9366 accV=0.146078 accKg=145.0575 rejV=0.049827 spillV=0.137155 shipV=0.137155 bookV=0.022917 bookHeadM=0.012968 Ppad=0.184464 Pnet=0.184464
+t=153 Qвх=599.657 Qверх=599.66 Ppad=0.182243 lvl=1
+  CIRC60: obj=Сеп tick=152 feedVol=0.166571 qWeir=0.156345 keep67=0.9386 k74=0.9386 accV=0.146747 accKg=145.7213 rejV=0.019824 spillV=0.166572 shipV=0.166572 bookV=0.003101 bookHeadM=0.001755 Ppad=0.182243 Pnet=0.182243
+t=154 Qвх=599.282 Qверх=599.273 Ppad=0.18782 lvl=1
+  CIRC60: obj=Сеп tick=153 feedVol=0.166467 qWeir=0.155417 keep67=0.9336 k74=0.9336 accV=0.145101 accKg=144.087 rejV=0.05087 spillV=0.136961 shipV=0.136961 bookV=0.011248 bookHeadM=0.006365 Ppad=0.18782 Pnet=0.18782
+t=155 Qвх=599.455 Qверх=599.459 Ppad=0.185242 lvl=1
+  CIRC60: obj=Сеп tick=154 feedVol=0.166515 qWeir=0.15584 keep67=0.9359 k74=0.9359 accV=0.14585 accKg=144.8307 rejV=0.049918 spillV=0.137264 shipV=0.137264 bookV=0.019842 bookHeadM=0.011228 Ppad=0.185242 Pnet=0.185242
+t=156 Qвх=599.608 Qверх=599.612 Ppad=0.182963 lvl=1
+  CIRC60: obj=Сеп tick=155 feedVol=0.166558 qWeir=0.156222 keep67=0.9379 k74=0.9379 accV=0.146528 accKg=145.5039 rejV=0.04891 spillV=0.137679 shipV=0.137679 bookV=0.028699 bookHeadM=0.01624 Ppad=0.182963 Pnet=0.182963
+t=157 Qвх=599.74 Qверх=599.743 Ppad=0.180998 lvl=1
+  CIRC60: obj=Сеп tick=156 feedVol=0.166594 qWeir=0.156561 keep67=0.9398 k74=0.9398 accV=0.147131 accKg=146.1028 rejV=0.019463 spillV=0.166595 shipV=0.166595 bookV=0.009244 bookHeadM=0.005231 Ppad=0.180998 Pnet=0.180998
+t=158 Qвх=599.418 Qверх=599.41 Ppad=0.185796 lvl=1
+  CIRC60: obj=Сеп tick=157 feedVol=0.166505 qWeir=0.155746 keep67=0.9354 k74=0.9354 accV=0.145682 accKg=144.6641 rejV=0.050098 spillV=0.137228 shipV=0.137228 bookV=0.017706 bookHeadM=0.010019 Ppad=0.185796 Pnet=0.185796
+t=159 Qвх=599.573 Qверх=599.576 Ppad=0.183491 lvl=1
+  CIRC60: obj=Сеп tick=158 feedVol=0.166548 qWeir=0.156133 keep67=0.9375 k74=0.9375 accV=0.146369 accKg=145.3462 rejV=0.049643 spillV=0.137085 shipV=0.137085 bookV=0.026997 bookHeadM=0.015277 Ppad=0.183491 Pnet=0.183491
+t=160 Qвх=599.716 Qверх=599.72 Ppad=0.181351 lvl=1
+  CIRC60: obj=Сеп tick=159 feedVol=0.166588 qWeir=0.156499 keep67=0.9394 k74=0.9394 accV=0.147021 accKg=145.994 rejV=0.019567 spillV=0.166589 shipV=0.166589 bookV=0.007439 bookHeadM=0.00421 Ppad=0.181351 Pnet=0.181351
+t=161 Qвх=599.38 Qверх=599.372 Ppad=0.186358 lvl=1
+  CIRC60: obj=Сеп tick=160 feedVol=0.166495 qWeir=0.155654 keep67=0.9349 k74=0.9349 accV=0.145519 accKg=144.5024 rejV=0.050108 spillV=0.137359 shipV=0.137359 bookV=0.015607 bookHeadM=0.008832 Ppad=0.186358 Pnet=0.186358
+t=162 Qвх=599.536 Qверх=599.54 Ppad=0.184032 lvl=1
+  CIRC60: obj=Сеп tick=161 feedVol=0.166538 qWeir=0.156042 keep67=0.937 k74=0.937 accV=0.146207 accKg=145.1854 rejV=0.049615 spillV=0.137255 shipV=0.137255 bookV=0.024567 bookHeadM=0.013902 Ppad=0.184032 Pnet=0.184032
+t=163 Qвх=599.681 Qверх=599.685 Ppad=0.181874 lvl=1
+  CIRC60: obj=Сеп tick=162 feedVol=0.166578 qWeir=0.156409 keep67=0.939 k74=0.939 accV=0.14686 accKg=145.8337 rejV=0.019718 spillV=0.166579 shipV=0.166579 bookV=0.004857 bookHeadM=0.002749 Ppad=0.181874 Pnet=0.181874
+t=164 Qвх=599.323 Qверх=599.315 Ppad=0.187207 lvl=1
+  CIRC60: obj=Сеп tick=163 feedVol=0.166479 qWeir=0.155516 keep67=0.9341 k74=0.9341 accV=0.145275 accKg=144.2601 rejV=0.050363 spillV=0.137317 shipV=0.137317 bookV=0.012824 bookHeadM=0.007257 Ppad=0.187207 Pnet=0.187207
+t=165 Qвх=599.486 Qверх=599.489 Ppad=0.18479 lvl=1
+  CIRC60: obj=Сеп tick=164 feedVol=0.166524 qWeir=0.155915 keep67=0.9363 k74=0.9363 accV=0.145983 accKg=144.9624 rejV=0.049909 spillV=0.137157 shipV=0.137157 bookV=0.021657 bookHeadM=0.012255 Ppad=0.18479 Pnet=0.18479
+t=166 Qвх=599.637 Qверх=599.641 Ppad=0.182533 lvl=1
+  CIRC60: obj=Сеп tick=165 feedVol=0.166566 qWeir=0.156296 keep67=0.9383 k74=0.9383 accV=0.146658 accKg=145.6336 rejV=0.019907 spillV=0.166567 shipV=0.166567 bookV=0.001758 bookHeadM=0.000995 Ppad=0.182533 Pnet=0.182533
+t=167 Qвх=599.249 Qверх=599.24 Ppad=0.188309 lvl=1
+  CIRC60: obj=Сеп tick=166 feedVol=0.166458 qWeir=0.155339 keep67=0.9332 k74=0.9332 accV=0.144963 accKg=143.9499 rejV=0.051026 spillV=0.136924 shipV=0.136924 bookV=0.009804 bookHeadM=0.005548 Ppad=0.188309 Pnet=0.188309
+t=168 Qвх=599.426 Qверх=599.431 Ppad=0.18567 lvl=1
+  CIRC60: obj=Сеп tick=167 feedVol=0.166507 qWeir=0.15577 keep67=0.9355 k74=0.9355 accV=0.145725 accKg=144.7065 rejV=0.050059 spillV=0.137232 shipV=0.137232 bookV=0.018305 bookHeadM=0.010358 Ppad=0.18567 Pnet=0.18567
+t=169 Qвх=599.583 Qверх=599.587 Ppad=0.18334 lvl=1
+  CIRC60: obj=Сеп tick=168 feedVol=0.166551 qWeir=0.156158 keep67=0.9376 k74=0.9376 accV=0.146414 accKg=145.391 rejV=0.049596 spillV=0.137093 shipV=0.137093 bookV=0.027634 bookHeadM=0.015638 Ppad=0.18334 Pnet=0.18334
+t=170 Qвх=599.725 Qверх=599.729 Ppad=0.181218 lvl=1
+  CIRC60: obj=Сеп tick=169 feedVol=0.16659 qWeir=0.156522 keep67=0.9396 k74=0.9396 accV=0.147063 accKg=146.035 rejV=0.019528 spillV=0.166591 shipV=0.166591 bookV=0.008115 bookHeadM=0.004592 Ppad=0.181218 Pnet=0.181218
+t=171 Qвх=599.395 Qверх=599.387 Ppad=0.186144 lvl=1
+  CIRC60: obj=Сеп tick=170 feedVol=0.166499 qWeir=0.155689 keep67=0.9351 k74=0.9351 accV=0.145581 accKg=144.5637 rejV=0.049703 spillV=0.137711 shipV=0.137711 bookV=0.015993 bookHeadM=0.00905 Ppad=0.186144 Pnet=0.186144
+t=172 Qвх=599.543 Qверх=599.547 Ppad=0.18393 lvl=1
+  CIRC60: obj=Сеп tick=171 feedVol=0.16654 qWeir=0.156059 keep67=0.9371 k74=0.9371 accV=0.146237 accKg=145.2155 rejV=0.049283 spillV=0.13756 shipV=0.13756 bookV=0.024678 bookHeadM=0.013965 Ppad=0.18393 Pnet=0.18393
+t=173 Qвх=599.683 Qверх=599.686 Ppad=0.18185 lvl=1
+  CIRC60: obj=Сеп tick=172 feedVol=0.166579 qWeir=0.156413 keep67=0.939 k74=0.939 accV=0.146867 accKg=145.8412 rejV=0.019711 spillV=0.16658 shipV=0.16658 bookV=0.004975 bookHeadM=0.002815 Ppad=0.18185 Pnet=0.18185
+t=174 Qвх=599.326 Qверх=599.317 Ppad=0.187167 lvl=1
+  CIRC60: obj=Сеп tick=173 feedVol=0.166479 qWeir=0.155523 keep67=0.9342 k74=0.9342 accV=0.145287 accKg=144.2715 rejV=0.050354 spillV=0.137316 shipV=0.137316 bookV=0.012954 bookHeadM=0.00733 Ppad=0.187167 Pnet=0.187167
+t=175 Qвх=599.488 Qверх=599.492 Ppad=0.184754 lvl=1
+  CIRC60: obj=Сеп tick=174 feedVol=0.166524 qWeir=0.155921 keep67=0.9363 k74=0.9363 accV=0.145993 accKg=144.9731 rejV=0.0499 spillV=0.137156 shipV=0.137156 bookV=0.021799 bookHeadM=0.012336 Ppad=0.184754 Pnet=0.184754
+t=176 Qвх=599.639 Qверх=599.643 Ppad=0.1825 lvl=1
+  CIRC60: obj=Сеп tick=175 feedVol=0.166566 qWeir=0.156301 keep67=0.9384 k74=0.9384 accV=0.146668 accKg=145.6436 rejV=0.019898 spillV=0.166567 shipV=0.166567 bookV=0.001909 bookHeadM=0.00108 Ppad=0.1825 Pnet=0.1825
+t=177 Qвх=599.253 Qверх=599.244 Ppad=0.188253 lvl=1
+  CIRC60: obj=Сеп tick=176 feedVol=0.166459 qWeir=0.155348 keep67=0.9333 k74=0.9333 accV=0.144979 accKg=143.9656 rejV=0.051011 spillV=0.136926 shipV=0.136926 bookV=0.00997 bookHeadM=0.005642 Ppad=0.188253 Pnet=0.188253
+t=178 Qвх=599.43 Qверх=599.434 Ppad=0.18562 lvl=1
+  CIRC60: obj=Сеп tick=177 feedVol=0.166508 qWeir=0.155778 keep67=0.9356 k74=0.9356 accV=0.145739 accKg=144.7209 rejV=0.050046 spillV=0.137232 shipV=0.137232 bookV=0.018485 bookHeadM=0.01046 Ppad=0.18562 Pnet=0.18562
+t=179 Qвх=599.586 Qверх=599.59 Ppad=0.183296 lvl=1
+  CIRC60: obj=Сеп tick=178 feedVol=0.166552 qWeir=0.156166 keep67=0.9376 k74=0.9376 accV=0.146428 accKg=145.4044 rejV=0.049579 spillV=0.137098 shipV=0.137098 bookV=0.027823 bookHeadM=0.015744 Ppad=0.183296 Pnet=0.183296
+t=180 Qвх=599.728 Qверх=599.731 Ppad=0.181179 lvl=1
+  CIRC60: obj=Сеп tick=179 feedVol=0.166591 qWeir=0.156529 keep67=0.9396 k74=0.9396 accV=0.147075 accKg=146.0471 rejV=0.019516 spillV=0.166592 shipV=0.166592 bookV=0.008315 bookHeadM=0.004705 Ppad=0.181179 Pnet=0.181179
+t=181 Qвх=599.399 Qверх=599.391 Ppad=0.186082 lvl=1
+  CIRC60: obj=Сеп tick=180 feedVol=0.1665 qWeir=0.155699 keep67=0.9351 k74=0.9351 accV=0.145599 accKg=144.5816 rejV=0.042942 spillV=0.144456 shipV=0.144456 bookV=0.009466 bookHeadM=0.005356 Ppad=0.186082 Pnet=0.186082
+t=182 Qвх=599.42 Qверх=599.421 Ppad=0.185759 lvl=1
+  CIRC60: obj=Сеп tick=181 feedVol=0.166506 qWeir=0.155754 keep67=0.9354 k74=0.9354 accV=0.145697 accKg=144.6789 rejV=0.050084 spillV=0.137231 shipV=0.137231 bookV=0.01794 bookHeadM=0.010152 Ppad=0.185759 Pnet=0.185759
+t=183 Qвх=599.577 Qверх=599.58 Ppad=0.183432 lvl=1
+  CIRC60: obj=Сеп tick=182 feedVol=0.166549 qWeir=0.156143 keep67=0.9375 k74=0.9375 accV=0.146387 accKg=145.3637 rejV=0.049625 spillV=0.137087 shipV=0.137087 bookV=0.027247 bookHeadM=0.015418 Ppad=0.183432 Pnet=0.183432
+t=184 Qвх=599.72 Qверх=599.723 Ppad=0.181299 lvl=1
+  CIRC60: obj=Сеп tick=183 feedVol=0.166589 qWeir=0.156508 keep67=0.9395 k74=0.9395 accV=0.147038 accKg=146.0101 rejV=0.019551 spillV=0.16659 shipV=0.16659 bookV=0.007704 bookHeadM=0.00436 Ppad=0.181299 Pnet=0.181299
+t=185 Qвх=599.386 Qверх=599.378 Ppad=0.186274 lvl=1
+  CIRC60: obj=Сеп tick=184 feedVol=0.166496 qWeir=0.155668 keep67=0.935 k74=0.935 accV=0.145544 accKg=144.5265 rejV=0.050043 spillV=0.137404 shipV=0.137404 bookV=0.015852 bookHeadM=0.00897 Ppad=0.186274 Pnet=0.186274
+t=186 Qвх=599.541 Qверх=599.544 Ppad=0.183968 lvl=1
+  CIRC60: obj=Сеп tick=185 feedVol=0.166539 qWeir=0.156053 keep67=0.937 k74=0.937 accV=0.146226 accKg=145.2045 rejV=0.049485 spillV=0.137368 shipV=0.137368 bookV=0.024718 bookHeadM=0.013987 Ppad=0.183968 Pnet=0.183968
+t=187 Qвх=599.684 Qверх=599.687 Ppad=0.181841 lvl=1
+  CIRC60: obj=Сеп tick=186 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.14687 accKg=145.8438 rejV=0.019709 spillV=0.16658 shipV=0.16658 bookV=0.005018 bookHeadM=0.002839 Ppad=0.181841 Pnet=0.181841
+t=188 Qвх=599.327 Qверх=599.318 Ppad=0.187153 lvl=1
+  CIRC60: obj=Сеп tick=187 feedVol=0.16648 qWeir=0.155525 keep67=0.9342 k74=0.9342 accV=0.145291 accKg=144.2756 rejV=0.050351 spillV=0.137315 shipV=0.137315 bookV=0.013001 bookHeadM=0.007357 Ppad=0.187153 Pnet=0.187153
+t=189 Qвх=599.489 Qверх=599.493 Ppad=0.18474 lvl=1
+  CIRC60: obj=Сеп tick=188 feedVol=0.166525 qWeir=0.155923 keep67=0.9363 k74=0.9363 accV=0.145997 accKg=144.9769 rejV=0.049897 spillV=0.137156 shipV=0.137156 bookV=0.02185 bookHeadM=0.012365 Ppad=0.18474 Pnet=0.18474
+t=190 Qвх=599.64 Qверх=599.644 Ppad=0.182488 lvl=1
+  CIRC60: obj=Сеп tick=189 feedVol=0.166567 qWeir=0.156303 keep67=0.9384 k74=0.9384 accV=0.146672 accKg=145.6471 rejV=0.019895 spillV=0.166568 shipV=0.166568 bookV=0.001964 bookHeadM=0.001111 Ppad=0.182488 Pnet=0.182488
+t=191 Qвх=599.254 Qверх=599.245 Ppad=0.188233 lvl=1
+  CIRC60: obj=Сеп tick=190 feedVol=0.16646 qWeir=0.155351 keep67=0.9333 k74=0.9333 accV=0.144984 accKg=143.9712 rejV=0.051006 spillV=0.136926 shipV=0.136926 bookV=0.010029 bookHeadM=0.005675 Ppad=0.188233 Pnet=0.188233
+t=192 Qвх=599.431 Qверх=599.435 Ppad=0.185603 lvl=1
+  CIRC60: obj=Сеп tick=191 feedVol=0.166509 qWeir=0.155781 keep67=0.9356 k74=0.9356 accV=0.145745 accKg=144.7261 rejV=0.050041 spillV=0.137233 shipV=0.137233 bookV=0.018549 bookHeadM=0.010497 Ppad=0.185603 Pnet=0.185603
+t=193 Qвх=599.587 Qверх=599.591 Ppad=0.18328 lvl=1
+  CIRC60: obj=Сеп tick=192 feedVol=0.166552 qWeir=0.156169 keep67=0.9377 k74=0.9377 accV=0.146432 accKg=145.4091 rejV=0.049573 spillV=0.1371 shipV=0.1371 bookV=0.02789 bookHeadM=0.015782 Ppad=0.18328 Pnet=0.18328
+t=194 Qвх=599.729 Qверх=599.732 Ppad=0.181165 lvl=1
+  CIRC60: obj=Сеп tick=193 feedVol=0.166591 qWeir=0.156532 keep67=0.9396 k74=0.9396 accV=0.147079 accKg=146.0514 rejV=0.019512 spillV=0.166592 shipV=0.166592 bookV=0.008386 bookHeadM=0.004746 Ppad=0.181165 Pnet=0.181165
+t=195 Qвх=599.4 Qверх=599.393 Ppad=0.18606 lvl=1
+  CIRC60: obj=Сеп tick=194 feedVol=0.1665 qWeir=0.155703 keep67=0.9352 k74=0.9352 accV=0.145606 accKg=144.588 rejV=0.050158 spillV=0.137234 shipV=0.137234 bookV=0.016765 bookHeadM=0.009487 Ppad=0.18606 Pnet=0.18606
+t=196 Qвх=599.557 Qверх=599.56 Ppad=0.18373 lvl=1
+  CIRC60: obj=Сеп tick=195 feedVol=0.166544 qWeir=0.156092 keep67=0.9372 k74=0.9372 accV=0.146297 accKg=145.2749 rejV=0.049706 spillV=0.137085 shipV=0.137085 bookV=0.025985 bookHeadM=0.014705 Ppad=0.18373 Pnet=0.18373
+t=197 Qвх=599.702 Qверх=599.705 Ppad=0.181566 lvl=1
+  CIRC60: obj=Сеп tick=196 feedVol=0.166584 qWeir=0.156462 keep67=0.9392 k74=0.9392 accV=0.146955 accKg=145.9279 rejV=0.019629 spillV=0.166585 shipV=0.166585 bookV=0.006365 bookHeadM=0.003602 Ppad=0.181566 Pnet=0.181566
+t=198 Qвх=599.357 Qверх=599.349 Ppad=0.186704 lvl=1
+  CIRC60: obj=Сеп tick=197 feedVol=0.166488 qWeir=0.155598 keep67=0.9346 k74=0.9346 accV=0.145419 accKg=144.4032 rejV=0.050241 spillV=0.137314 shipV=0.137314 bookV=0.014478 bookHeadM=0.008193 Ppad=0.186704 Pnet=0.186704
+t=199 Qвх=599.516 Qверх=599.52 Ppad=0.184334 lvl=1
+  CIRC60: obj=Сеп tick=198 feedVol=0.166532 qWeir=0.155991 keep67=0.9367 k74=0.9367 accV=0.146117 accKg=145.0963 rejV=0.049786 spillV=0.137162 shipV=0.137162 bookV=0.023441 bookHeadM=0.013265 Ppad=0.184334 Pnet=0.184334
+t=200 Qвх=599.664 Qверх=599.668 Ppad=0.182125 lvl=1
+  CIRC60: obj=Сеп tick=199 feedVol=0.166573 qWeir=0.156365 keep67=0.9387 k74=0.9387 accV=0.146783 accKg=145.7574 rejV=0.01979 spillV=0.166574 shipV=0.166574 bookV=0.003659 bookHeadM=0.002071 Ppad=0.182125 Pnet=0.182125
+t=201 Qвх=599.295 Qверх=599.287 Ppad=0.187622 lvl=1
+  CIRC60: obj=Сеп tick=200 feedVol=0.166471 qWeir=0.155449 keep67=0.9338 k74=0.9338 accV=0.145157 accKg=144.1428 rejV=0.050739 spillV=0.137043 shipV=0.137043 bookV=0.011781 bookHeadM=0.006667 Ppad=0.187622 Pnet=0.187622
+t=202 Qвх=599.466 Qверх=599.47 Ppad=0.185087 lvl=1
+  CIRC60: obj=Сеп tick=201 feedVol=0.166518 qWeir=0.155866 keep67=0.936 k74=0.936 accV=0.145895 accKg=144.8757 rejV=0.049794 spillV=0.137349 shipV=0.137349 bookV=0.020336 bookHeadM=0.011508 Ppad=0.185087 Pnet=0.185087
+t=203 Qвх=599.616 Qверх=599.62 Ppad=0.182845 lvl=1
+  CIRC60: obj=Сеп tick=202 feedVol=0.16656 qWeir=0.156242 keep67=0.9381 k74=0.9381 accV=0.146564 accKg=145.5396 rejV=0.019996 spillV=0.166561 shipV=0.166561 bookV=0.000348 bookHeadM=0.000197 Ppad=0.182845 Pnet=0.182845
+t=204 Qвх=599.213 Qверх=599.204 Ppad=0.188843 lvl=1
+  CIRC60: obj=Сеп tick=203 feedVol=0.166448 qWeir=0.155254 keep67=0.9327 k74=0.9327 accV=0.144813 accKg=143.8009 rejV=0.051159 spillV=0.136921 shipV=0.136921 bookV=0.008247 bookHeadM=0.004667 Ppad=0.188843 Pnet=0.188843
+t=205 Qвх=599.394 Qверх=599.399 Ppad=0.18615 lvl=1
+  CIRC60: obj=Сеп tick=204 feedVol=0.166498 qWeir=0.155691 keep67=0.9351 k74=0.9351 accV=0.145586 accKg=144.5684 rejV=0.04898 spillV=0.138432 shipV=0.138432 bookV=0.015408 bookHeadM=0.008719 Ppad=0.18615 Pnet=0.18615
+t=206 Qвх=599.533 Qверх=599.536 Ppad=0.184083 lvl=1
+  CIRC60: obj=Сеп tick=205 feedVol=0.166537 qWeir=0.156033 keep67=0.9369 k74=0.9369 accV=0.146192 accKg=145.1701 rejV=0.049667 spillV=0.137216 shipV=0.137216 bookV=0.024392 bookHeadM=0.013803 Ppad=0.184083 Pnet=0.184083
+t=207 Qвх=599.679 Qверх=599.682 Ppad=0.181913 lvl=1
+  CIRC60: obj=Сеп tick=206 feedVol=0.166577 qWeir=0.156402 keep67=0.9389 k74=0.9389 accV=0.146848 accKg=145.8219 rejV=0.019729 spillV=0.166578 shipV=0.166578 bookV=0.004671 bookHeadM=0.002643 Ppad=0.181913 Pnet=0.181913
+t=208 Qвх=599.319 Qверх=599.31 Ppad=0.187271 lvl=1
+  CIRC60: obj=Сеп tick=207 feedVol=0.166477 qWeir=0.155506 keep67=0.9341 k74=0.9341 accV=0.145257 accKg=144.2421 rejV=0.050377 spillV=0.137318 shipV=0.137318 bookV=0.012618 bookHeadM=0.00714 Ppad=0.187271 Pnet=0.187271
+t=209 Qвх=599.482 Qверх=599.485 Ppad=0.184848 lvl=1
+  CIRC60: obj=Сеп tick=208 feedVol=0.166523 qWeir=0.155906 keep67=0.9362 k74=0.9362 accV=0.145965 accKg=144.9454 rejV=0.049923 spillV=0.137158 shipV=0.137158 bookV=0.021433 bookHeadM=0.012128 Ppad=0.184848 Pnet=0.184848
+t=210 Qвх=599.634 Qверх=599.637 Ppad=0.182586 lvl=1
+  CIRC60: obj=Сеп tick=209 feedVol=0.166565 qWeir=0.156287 keep67=0.9383 k74=0.9383 accV=0.146642 accKg=145.6178 rejV=0.019922 spillV=0.166566 shipV=0.166566 bookV=0.001519 bookHeadM=0.000859 Ppad=0.182586 Pnet=0.182586
+t=211 Qвх=599.243 Qверх=599.234 Ppad=0.188398 lvl=1
+  CIRC60: obj=Сеп tick=210 feedVol=0.166456 qWeir=0.155325 keep67=0.9331 k74=0.9331 accV=0.144938 accKg=143.925 rejV=0.05105 spillV=0.136923 shipV=0.136923 bookV=0.009541 bookHeadM=0.005399 Ppad=0.188398 Pnet=0.188398
+t=212 Qвх=599.421 Qверх=599.425 Ppad=0.18575 lvl=1
+  CIRC60: obj=Сеп tick=211 feedVol=0.166506 qWeir=0.155757 keep67=0.9354 k74=0.9354 accV=0.145702 accKg=144.6835 rejV=0.050079 spillV=0.137232 shipV=0.137232 bookV=0.018018 bookHeadM=0.010196 Ppad=0.18575 Pnet=0.18575
+t=213 Qвх=599.578 Qверх=599.582 Ppad=0.183412 lvl=1
+  CIRC60: obj=Сеп tick=212 feedVol=0.166549 qWeir=0.156146 keep67=0.9375 k74=0.9375 accV=0.146393 accKg=145.3696 rejV=0.049619 spillV=0.137088 shipV=0.137088 bookV=0.02733 bookHeadM=0.015466 Ppad=0.183412 Pnet=0.183412
+t=214 Qвх=599.721 Qверх=599.724 Ppad=0.181281 lvl=1
+  CIRC60: obj=Сеп tick=213 feedVol=0.166589 qWeir=0.156511 keep67=0.9395 k74=0.9395 accV=0.147043 accKg=146.0155 rejV=0.019546 spillV=0.16659 shipV=0.16659 bookV=0.007793 bookHeadM=0.00441 Ppad=0.181281 Pnet=0.181281
+t=215 Qвх=599.388 Qверх=599.38 Ppad=0.186246 lvl=1
+  CIRC60: obj=Сеп tick=214 feedVol=0.166497 qWeir=0.155672 keep67=0.935 k74=0.935 accV=0.145552 accKg=144.5346 rejV=0.05001 spillV=0.137429 shipV=0.137429 bookV=0.015923 bookHeadM=0.009011 Ppad=0.186246 Pnet=0.186246
+t=216 Qвх=599.542 Qверх=599.546 Ppad=0.183949 lvl=1
+  CIRC60: obj=Сеп tick=215 feedVol=0.166539 qWeir=0.156056 keep67=0.937 k74=0.937 accV=0.146232 accKg=145.21 rejV=0.049408 spillV=0.13744 shipV=0.13744 bookV=0.024723 bookHeadM=0.01399 Ppad=0.183949 Pnet=0.183949
+t=217 Qвх=599.684 Qверх=599.687 Ppad=0.18184 lvl=1
+  CIRC60: obj=Сеп tick=216 feedVol=0.166579 qWeir=0.156415 keep67=0.939 k74=0.939 accV=0.14687 accKg=145.8442 rejV=0.019708 spillV=0.16658 shipV=0.16658 bookV=0.005023 bookHeadM=0.002842 Ppad=0.18184 Pnet=0.18184
+t=218 Qвх=599.327 Qверх=599.319 Ppad=0.187151 lvl=1
+  CIRC60: obj=Сеп tick=217 feedVol=0.16648 qWeir=0.155525 keep67=0.9342 k74=0.9342 accV=0.145291 accKg=144.2761 rejV=0.05035 spillV=0.137315 shipV=0.137315 bookV=0.013007 bookHeadM=0.00736 Ppad=0.187151 Pnet=0.187151
+t=219 Qвх=599.489 Qверх=599.493 Ppad=0.184739 lvl=1
+  CIRC60: obj=Сеп tick=218 feedVol=0.166525 qWeir=0.155924 keep67=0.9363 k74=0.9363 accV=0.145998 accKg=144.9774 rejV=0.049897 spillV=0.137156 shipV=0.137156 bookV=0.021856 bookHeadM=0.012368 Ppad=0.184739 Pnet=0.184739
+t=220 Qвх=599.64 Qверх=599.644 Ppad=0.182487 lvl=1
+  CIRC60: obj=Сеп tick=219 feedVol=0.166567 qWeir=0.156303 keep67=0.9384 k74=0.9384 accV=0.146673 accKg=145.6476 rejV=0.019894 spillV=0.166568 shipV=0.166568 bookV=0.00197 bookHeadM=0.001115 Ppad=0.182487 Pnet=0.182487
+t=221 Qвх=599.255 Qверх=599.245 Ppad=0.18823 lvl=1
+  CIRC60: obj=Сеп tick=220 feedVol=0.16646 qWeir=0.155352 keep67=0.9333 k74=0.9333 accV=0.144985 accKg=143.9719 rejV=0.051005 spillV=0.136926 shipV=0.136926 bookV=0.010037 bookHeadM=0.00568 Ppad=0.18823 Pnet=0.18823
+t=222 Qвх=599.431 Qверх=599.435 Ppad=0.1856 lvl=1
+  CIRC60: obj=Сеп tick=221 feedVol=0.166509 qWeir=0.155781 keep67=0.9356 k74=0.9356 accV=0.145745 accKg=144.7267 rejV=0.050041 spillV=0.137233 shipV=0.137233 bookV=0.018557 bookHeadM=0.010501 Ppad=0.1856 Pnet=0.1856
+t=223 Qвх=599.587 Qверх=599.591 Ppad=0.183278 lvl=1
+  CIRC60: obj=Сеп tick=222 feedVol=0.166552 qWeir=0.156169 keep67=0.9377 k74=0.9377 accV=0.146433 accKg=145.4097 rejV=0.049572 spillV=0.1371 shipV=0.1371 bookV=0.027898 bookHeadM=0.015787 Ppad=0.183278 Pnet=0.183278
+t=224 Qвх=599.729 Qверх=599.732 Ppad=0.181163 lvl=1
+  CIRC60: obj=Сеп tick=223 feedVol=0.166591 qWeir=0.156532 keep67=0.9396 k74=0.9396 accV=0.14708 accKg=146.0519 rejV=0.019512 spillV=0.166592 shipV=0.166592 bookV=0.008395 bookHeadM=0.00475 Ppad=0.181163 Pnet=0.181163
+t=225 Qвх=599.4 Qверх=599.393 Ppad=0.186057 lvl=1
+  CIRC60: obj=Сеп tick=224 feedVol=0.1665 qWeir=0.155703 keep67=0.9352 k74=0.9352 accV=0.145606 accKg=144.5888 rejV=0.050158 spillV=0.137234 shipV=0.137234 bookV=0.016775 bookHeadM=0.009492 Ppad=0.186057 Pnet=0.186057
+t=226 Qвх=599.557 Qверх=599.561 Ppad=0.183728 lvl=1
+  CIRC60: obj=Сеп tick=225 feedVol=0.166544 qWeir=0.156093 keep67=0.9372 k74=0.9372 accV=0.146298 accKg=145.2756 rejV=0.049705 spillV=0.137085 shipV=0.137085 bookV=0.025995 bookHeadM=0.01471 Ppad=0.183728 Pnet=0.183728
+t=227 Qвх=599.702 Qверх=599.706 Ppad=0.181564 lvl=1
+  CIRC60: obj=Сеп tick=226 feedVol=0.166584 qWeir=0.156462 keep67=0.9392 k74=0.9392 accV=0.146956 accKg=145.9286 rejV=0.019628 spillV=0.166585 shipV=0.166585 bookV=0.006375 bookHeadM=0.003608 Ppad=0.181564 Pnet=0.181564
+t=228 Qвх=599.357 Qверх=599.349 Ppad=0.186701 lvl=1
+  CIRC60: obj=Сеп tick=227 feedVol=0.166488 qWeir=0.155598 keep67=0.9346 k74=0.9346 accV=0.14542 accKg=144.4042 rejV=0.05024 spillV=0.137314 shipV=0.137314 bookV=0.01449 bookHeadM=0.008199 Ppad=0.186701 Pnet=0.186701
+t=229 Qвх=599.516 Qверх=599.52 Ppad=0.184331 lvl=1
+  CIRC60: obj=Сеп tick=228 feedVol=0.166532 qWeir=0.155992 keep67=0.9367 k74=0.9367 accV=0.146118 accKg=145.0972 rejV=0.049785 spillV=0.137162 shipV=0.137162 bookV=0.023454 bookHeadM=0.013272 Ppad=0.184331 Pnet=0.184331
+t=230 Qвх=599.665 Qверх=599.668 Ppad=0.182122 lvl=1
+  CIRC60: obj=Сеп tick=229 feedVol=0.166574 qWeir=0.156366 keep67=0.9387 k74=0.9387 accV=0.146784 accKg=145.7582 rejV=0.01979 spillV=0.166574 shipV=0.166574 bookV=0.003672 bookHeadM=0.002078 Ppad=0.182122 Pnet=0.182122
+t=231 Qвх=599.296 Qверх=599.287 Ppad=0.187617 lvl=1
+  CIRC60: obj=Сеп tick=230 feedVol=0.166471 qWeir=0.15545 keep67=0.9338 k74=0.9338 accV=0.145158 accKg=144.1441 rejV=0.050734 spillV=0.137047 shipV=0.137047 bookV=0.011792 bookHeadM=0.006673 Ppad=0.187617 Pnet=0.187617
+t=232 Qвх=599.466 Qверх=599.47 Ppad=0.185084 lvl=1
+  CIRC60: obj=Сеп tick=231 feedVol=0.166518 qWeir=0.155867 keep67=0.936 k74=0.936 accV=0.145896 accKg=144.8766 rejV=0.049789 spillV=0.137352 shipV=0.137352 bookV=0.020343 bookHeadM=0.011512 Ppad=0.185084 Pnet=0.185084
+t=233 Qвх=599.616 Qверх=599.62 Ppad=0.182843 lvl=1
+  CIRC60: obj=Сеп tick=232 feedVol=0.16656 qWeir=0.156243 keep67=0.9381 k74=0.9381 accV=0.146564 accKg=145.5402 rejV=0.019996 spillV=0.166561 shipV=0.166561 bookV=0.000356 bookHeadM=0.000201 Ppad=0.182843 Pnet=0.182843
+t=234 Qвх=599.214 Qверх=599.204 Ppad=0.18884 lvl=1
+  CIRC60: obj=Сеп tick=233 feedVol=0.166448 qWeir=0.155255 keep67=0.9328 k74=0.9328 accV=0.144814 accKg=143.8018 rejV=0.051159 spillV=0.136921 shipV=0.136921 bookV=0.008256 bookHeadM=0.004672 Ppad=0.18884 Pnet=0.18884
+t=235 Qвх=599.394 Qверх=599.399 Ppad=0.186147 lvl=1
+  CIRC60: obj=Сеп tick=234 feedVol=0.166498 qWeir=0.155692 keep67=0.9351 k74=0.9351 accV=0.145587 accKg=144.5692 rejV=0.048835 spillV=0.138576 shipV=0.138576 bookV=0.015275 bookHeadM=0.008644 Ppad=0.186147 Pnet=0.186147
+t=236 Qвх=599.531 Qверх=599.534 Ppad=0.184119 lvl=1
+  CIRC60: obj=Сеп tick=235 feedVol=0.166536 qWeir=0.156027 keep67=0.9369 k74=0.9369 accV=0.146181 accKg=145.1596 rejV=0.049693 spillV=0.1372 shipV=0.1372 bookV=0.024264 bookHeadM=0.01373 Ppad=0.184119 Pnet=0.184119
+t=237 Qвх=599.677 Qверх=599.68 Ppad=0.181941 lvl=1
+  CIRC60: obj=Сеп tick=236 feedVol=0.166577 qWeir=0.156397 keep67=0.9389 k74=0.9389 accV=0.146839 accKg=145.8133 rejV=0.019738 spillV=0.166578 shipV=0.166578 bookV=0.004535 bookHeadM=0.002566 Ppad=0.181941 Pnet=0.181941
+t=238 Qвх=599.316 Qверх=599.307 Ppad=0.187318 lvl=1
+  CIRC60: obj=Сеп tick=237 feedVol=0.166477 qWeir=0.155498 keep67=0.9341 k74=0.9341 accV=0.145244 accKg=144.2288 rejV=0.050387 spillV=0.13732 shipV=0.13732 bookV=0.012466 bookHeadM=0.007055 Ppad=0.187318 Pnet=0.187318
+t=239 Qвх=599.479 Qверх=599.483 Ppad=0.184891 lvl=1
+  CIRC60: obj=Сеп tick=238 feedVol=0.166522 qWeir=0.155898 keep67=0.9362 k74=0.9362 accV=0.145953 accKg=144.9329 rejV=0.049933 spillV=0.137159 shipV=0.137159 bookV=0.021268 bookHeadM=0.012035 Ppad=0.184891 Pnet=0.184891
+t=240 Qвх=599.631 Qверх=599.635 Ppad=0.182624 lvl=1
+  CIRC60: obj=Сеп tick=239 feedVol=0.166564 qWeir=0.15628 keep67=0.9383 k74=0.9383 accV=0.146631 accKg=145.6061 rejV=0.019933 spillV=0.166565 shipV=0.166565 bookV=0.001343 bookHeadM=0.00076 Ppad=0.182624 Pnet=0.182624
+t=241 Qвх=599.239 Qверх=599.23 Ppad=0.188464 lvl=1
+  CIRC60: obj=Сеп tick=240 feedVol=0.166455 qWeir=0.155314 keep67=0.9331 k74=0.9331 accV=0.144919 accKg=143.9066 rejV=0.051067 spillV=0.136922 shipV=0.136922 bookV=0.009348 bookHeadM=0.00529 Ppad=0.188464 Pnet=0.188464
+t=242 Qвх=599.417 Qверх=599.421 Ppad=0.185809 lvl=1
+  CIRC60: obj=Сеп tick=241 feedVol=0.166505 qWeir=0.155747 keep67=0.9354 k74=0.9354 accV=0.145685 accKg=144.6665 rejV=0.050093 spillV=0.137233 shipV=0.137233 bookV=0.017807 bookHeadM=0.010077 Ppad=0.185809 Pnet=0.185809
+t=243 Qвх=599.575 Qверх=599.578 Ppad=0.183465 lvl=1
+  CIRC60: obj=Сеп tick=242 feedVol=0.166548 qWeir=0.156137 keep67=0.9375 k74=0.9375 accV=0.146377 accKg=145.3538 rejV=0.049635 spillV=0.137086 shipV=0.137086 bookV=0.027105 bookHeadM=0.015338 Ppad=0.183465 Pnet=0.183465
+t=244 Qвх=599.718 Qверх=599.721 Ppad=0.181329 lvl=1
+  CIRC60: obj=Сеп tick=243 feedVol=0.166588 qWeir=0.156503 keep67=0.9395 k74=0.9395 accV=0.147028 accKg=146.001 rejV=0.01956 spillV=0.166589 shipV=0.166589 bookV=0.007554 bookHeadM=0.004275 Ppad=0.181329 Pnet=0.181329
+t=245 Qвх=599.383 Qверх=599.375 Ppad=0.186321 lvl=1
+  CIRC60: obj=Сеп tick=244 feedVol=0.166495 qWeir=0.15566 keep67=0.9349 k74=0.9349 accV=0.14553 accKg=144.5129 rejV=0.050084 spillV=0.137374 shipV=0.137374 bookV=0.015717 bookHeadM=0.008894 Ppad=0.186321 Pnet=0.186321
+t=246 Qвх=599.538 Qверх=599.542 Ppad=0.184003 lvl=1
+  CIRC60: obj=Сеп tick=245 feedVol=0.166538 qWeir=0.156047 keep67=0.937 k74=0.937 accV=0.146216 accKg=145.194 rejV=0.049571 spillV=0.137291 shipV=0.137291 bookV=0.02465 bookHeadM=0.013949 Ppad=0.184003 Pnet=0.184003
+t=247 Qвх=599.683 Qверх=599.686 Ppad=0.181856 lvl=1
+  CIRC60: obj=Сеп tick=246 feedVol=0.166578 qWeir=0.156412 keep67=0.939 k74=0.939 accV=0.146866 accKg=145.8392 rejV=0.019713 spillV=0.166579 shipV=0.166579 bookV=0.004945 bookHeadM=0.002798 Ppad=0.181856 Pnet=0.181856
+t=248 Qвх=599.325 Qверх=599.317 Ppad=0.187177 lvl=1
+  CIRC60: obj=Сеп tick=247 feedVol=0.166479 qWeir=0.155521 keep67=0.9342 k74=0.9342 accV=0.145284 accKg=144.2686 rejV=0.050356 spillV=0.137316 shipV=0.137316 bookV=0.012921 bookHeadM=0.007312 Ppad=0.187177 Pnet=0.187177
+t=249 Qвх=599.487 Qверх=599.491 Ppad=0.184763 lvl=1
+  CIRC60: obj=Сеп tick=248 feedVol=0.166524 qWeir=0.15592 keep67=0.9363 k74=0.9363 accV=0.145991 accKg=144.9704 rejV=0.049903 spillV=0.137156 shipV=0.137156 bookV=0.021763 bookHeadM=0.012315 Ppad=0.184763 Pnet=0.184763
+t=250 Qвх=599.639 Qверх=599.642 Ppad=0.182509 lvl=1
+  CIRC60: obj=Сеп tick=249 feedVol=0.166566 qWeir=0.1563 keep67=0.9384 k74=0.9384 accV=0.146666 accKg=145.641 rejV=0.0199 spillV=0.166567 shipV=0.166567 bookV=0.001871 bookHeadM=0.001059 Ppad=0.182509 Pnet=0.182509
+t=251 Qвх=599.252 Qверх=599.243 Ppad=0.188267 lvl=1
+  CIRC60: obj=Сеп tick=250 feedVol=0.166459 qWeir=0.155346 keep67=0.9332 k74=0.9332 accV=0.144975 accKg=143.9616 rejV=0.051015 spillV=0.136925 shipV=0.136925 bookV=0.009928 bookHeadM=0.005618 Ppad=0.188267 Pnet=0.188267
+t=252 Qвх=599.429 Qверх=599.433 Ppad=0.185633 lvl=1
+  CIRC60: obj=Сеп tick=251 feedVol=0.166508 qWeir=0.155776 keep67=0.9355 k74=0.9355 accV=0.145736 accKg=144.7173 rejV=0.050049 spillV=0.137232 shipV=0.137232 bookV=0.018439 bookHeadM=0.010434 Ppad=0.185633 Pnet=0.185633
+t=253 Qвх=599.585 Qверх=599.589 Ppad=0.183307 lvl=1
+  CIRC60: obj=Сеп tick=252 feedVol=0.166551 qWeir=0.156164 keep67=0.9376 k74=0.9376 accV=0.146424 accKg=145.401 rejV=0.049583 spillV=0.137096 shipV=0.137096 bookV=0.027775 bookHeadM=0.015717 Ppad=0.183307 Pnet=0.183307
+t=254 Qвх=599.727 Qверх=599.731 Ppad=0.181189 lvl=1
+  CIRC60: obj=Сеп tick=253 feedVol=0.166591 qWeir=0.156527 keep67=0.9396 k74=0.9396 accV=0.147072 accKg=146.044 rejV=0.019519 spillV=0.166592 shipV=0.166592 bookV=0.008264 bookHeadM=0.004676 Ppad=0.181189 Pnet=0.181189
+t=255 Qвх=599.398 Qверх=599.39 Ppad=0.186098 lvl=1
+  CIRC60: obj=Сеп tick=254 feedVol=0.166499 qWeir=0.155696 keep67=0.9351 k74=0.9351 accV=0.145594 accKg=144.5771 rejV=0.048595 spillV=0.138807 shipV=0.138807 bookV=0.01506 bookHeadM=0.008522 Ppad=0.186098 Pnet=0.186098
+t=256 Qвх=599.527 Qверх=599.53 Ppad=0.184175 lvl=1
+  CIRC60: obj=Сеп tick=255 feedVol=0.166535 qWeir=0.156018 keep67=0.9368 k74=0.9368 accV=0.146164 accKg=145.1427 rejV=0.049725 spillV=0.137183 shipV=0.137183 bookV=0.024049 bookHeadM=0.013609 Ppad=0.184175 Pnet=0.184175
+t=257 Qвх=599.674 Qверх=599.677 Ppad=0.181989 lvl=1
+  CIRC60: obj=Сеп tick=256 feedVol=0.166576 qWeir=0.156389 keep67=0.9388 k74=0.9388 accV=0.146825 accKg=145.7987 rejV=0.019751 spillV=0.166577 shipV=0.166577 bookV=0.004306 bookHeadM=0.002437 Ppad=0.181989 Pnet=0.181989
+t=258 Qвх=599.311 Qверх=599.302 Ppad=0.187396 lvl=1
+  CIRC60: obj=Сеп tick=257 feedVol=0.166475 qWeir=0.155486 keep67=0.934 k74=0.934 accV=0.145221 accKg=144.2065 rejV=0.050404 spillV=0.137322 shipV=0.137322 bookV=0.012213 bookHeadM=0.006911 Ppad=0.187396 Pnet=0.187396
+t=259 Qвх=599.474 Qверх=599.478 Ppad=0.184963 lvl=1
+  CIRC60: obj=Сеп tick=258 feedVol=0.166521 qWeir=0.155887 keep67=0.9361 k74=0.9361 accV=0.145932 accKg=144.9119 rejV=0.049 spillV=0.138111 shipV=0.138111 bookV=0.020041 bookHeadM=0.011341 Ppad=0.184963 Pnet=0.184963
+t=260 Qвх=599.611 Qверх=599.615 Ppad=0.182914 lvl=1
+  CIRC60: obj=Сеп tick=259 feedVol=0.166559 qWeir=0.15623 keep67=0.938 k74=0.938 accV=0.146543 accKg=145.5185 rejV=0.020016 spillV=0.16656 shipV=0.16656 bookV=0.000034 bookHeadM=0.000019 Ppad=0.182914 Pnet=0.182914
+t=261 Qвх=599.205 Qверх=599.196 Ppad=0.188965 lvl=1
+  CIRC60: obj=Сеп tick=260 feedVol=0.166446 qWeir=0.155235 keep67=0.9326 k74=0.9326 accV=0.144779 accKg=143.7671 rejV=0.051188 spillV=0.136922 shipV=0.136922 bookV=0.007898 bookHeadM=0.00447 Ppad=0.188965 Pnet=0.188965
+t=262 Qвх=599.387 Qверх=599.391 Ppad=0.18626 lvl=1
+  CIRC60: obj=Сеп tick=261 feedVol=0.166496 qWeir=0.155673 keep67=0.935 k74=0.935 accV=0.145554 accKg=144.5368 rejV=0.049962 spillV=0.137478 shipV=0.137478 bookV=0.015982 bookHeadM=0.009044 Ppad=0.18626 Pnet=0.18626
+t=263 Qвх=599.543 Qверх=599.547 Ppad=0.183934 lvl=1
+  CIRC60: obj=Сеп tick=262 feedVol=0.16654 qWeir=0.156058 keep67=0.9371 k74=0.9371 accV=0.146236 accKg=145.2145 rejV=0.049308 spillV=0.137536 shipV=0.137536 bookV=0.02469 bookHeadM=0.013972 Ppad=0.183934 Pnet=0.183934
+t=264 Qвх=599.683 Qверх=599.686 Ppad=0.181847 lvl=1
+  CIRC60: obj=Сеп tick=263 feedVol=0.166579 qWeir=0.156413 keep67=0.939 k74=0.939 accV=0.146868 accKg=145.842 rejV=0.01971 spillV=0.16658 shipV=0.16658 bookV=0.004988 bookHeadM=0.002823 Ppad=0.181847 Pnet=0.181847
+t=265 Qвх=599.326 Qверх=599.318 Ppad=0.187163 lvl=1
+  CIRC60: obj=Сеп tick=264 feedVol=0.16648 qWeir=0.155523 keep67=0.9342 k74=0.9342 accV=0.145288 accKg=144.2727 rejV=0.050353 spillV=0.137316 shipV=0.137316 bookV=0.012968 bookHeadM=0.007339 Ppad=0.187163 Pnet=0.187163
+t=266 Qвх=599.488 Qверх=599.492 Ppad=0.18475 lvl=1
+  CIRC60: obj=Сеп tick=265 feedVol=0.166525 qWeir=0.155922 keep67=0.9363 k74=0.9363 accV=0.145994 accKg=144.9743 rejV=0.049899 spillV=0.137156 shipV=0.137156 bookV=0.021815 bookHeadM=0.012345 Ppad=0.18475 Pnet=0.18475
+t=267 Qвх=599.64 Qверх=599.643 Ppad=0.182497 lvl=1
+  CIRC60: obj=Сеп tick=266 feedVol=0.166567 qWeir=0.156302 keep67=0.9384 k74=0.9384 accV=0.14667 accKg=145.6447 rejV=0.019897 spillV=0.166568 shipV=0.166568 bookV=0.001926 bookHeadM=0.00109 Ppad=0.182497 Pnet=0.182497
+t=268 Qвх=599.253 Qверх=599.244 Ppad=0.188247 lvl=1
+  CIRC60: obj=Сеп tick=267 feedVol=0.166459 qWeir=0.155349 keep67=0.9333 k74=0.9333 accV=0.14498 accKg=143.9673 rejV=0.05101 spillV=0.136926 shipV=0.136926 bookV=0.009988 bookHeadM=0.005652 Ppad=0.188247 Pnet=0.188247
+t=269 Qвх=599.43 Qверх=599.434 Ppad=0.185615 lvl=1
+  CIRC60: obj=Сеп tick=268 feedVol=0.166508 qWeir=0.155779 keep67=0.9356 k74=0.9356 accV=0.145741 accKg=144.7225 rejV=0.050044 spillV=0.137232 shipV=0.137232 bookV=0.018505 bookHeadM=0.010471 Ppad=0.185615 Pnet=0.185615
+t=270 Qвх=599.586 Qверх=599.59 Ppad=0.183291 lvl=1
+  CIRC60: obj=Сеп tick=269 feedVol=0.166552 qWeir=0.156167 keep67=0.9376 k74=0.9376 accV=0.146429 accKg=145.4058 rejV=0.049577 spillV=0.137098 shipV=0.137098 bookV=0.027843 bookHeadM=0.015756 Ppad=0.183291 Pnet=0.183291
+t=271 Qвх=599.728 Qверх=599.732 Ppad=0.181175 lvl=1
+  CIRC60: obj=Сеп tick=270 feedVol=0.166591 qWeir=0.15653 keep67=0.9396 k74=0.9396 accV=0.147076 accKg=146.0484 rejV=0.019515 spillV=0.166592 shipV=0.166592 bookV=0.008337 bookHeadM=0.004718 Ppad=0.181175 Pnet=0.181175
+t=272 Qвх=599.399 Qверх=599.391 Ppad=0.186075 lvl=1
+  CIRC60: obj=Сеп tick=271 feedVol=0.1665 qWeir=0.1557 keep67=0.9351 k74=0.9351 accV=0.145601 accKg=144.5836 rejV=0.051375 spillV=0.136021 shipV=0.136021 bookV=0.017924 bookHeadM=0.010143 Ppad=0.186075 Pnet=0.186075
+t=273 Qвх=599.576 Qверх=599.581 Ppad=0.183437 lvl=1
+  CIRC60: obj=Сеп tick=272 feedVol=0.166549 qWeir=0.156142 keep67=0.9375 k74=0.9375 accV=0.146385 accKg=145.3624 rejV=0.049626 spillV=0.137087 shipV=0.137087 bookV=0.02723 bookHeadM=0.015409 Ppad=0.183437 Pnet=0.183437
+t=274 Qвх=599.72 Qверх=599.723 Ppad=0.181302 lvl=1
+  CIRC60: obj=Сеп tick=273 feedVol=0.166589 qWeir=0.156508 keep67=0.9395 k74=0.9395 accV=0.147037 accKg=146.009 rejV=0.019552 spillV=0.16659 shipV=0.16659 bookV=0.007686 bookHeadM=0.00435 Ppad=0.181302 Pnet=0.181302
+t=275 Qвх=599.386 Qверх=599.378 Ppad=0.186279 lvl=1
+  CIRC60: obj=Сеп tick=274 feedVol=0.166496 qWeir=0.155667 keep67=0.935 k74=0.935 accV=0.145542 accKg=144.525 rejV=0.050048 spillV=0.137399 shipV=0.137399 bookV=0.015837 bookHeadM=0.008962 Ppad=0.186279 Pnet=0.186279
+t=276 Qвх=599.541 Qверх=599.544 Ppad=0.183971 lvl=1
+  CIRC60: obj=Сеп tick=275 feedVol=0.166539 qWeir=0.156052 keep67=0.937 k74=0.937 accV=0.146225 accKg=145.2033 rejV=0.049498 spillV=0.137356 shipV=0.137356 bookV=0.024713 bookHeadM=0.013985 Ppad=0.183971 Pnet=0.183971
+t=277 Qвх=599.683 Qверх=599.687 Ppad=0.181842 lvl=1
+  CIRC60: obj=Сеп tick=276 feedVol=0.166579 qWeir=0.156414 keep67=0.939 k74=0.939 accV=0.14687 accKg=145.8435 rejV=0.019709 spillV=0.16658 shipV=0.16658 bookV=0.005013 bookHeadM=0.002837 Ppad=0.181842 Pnet=0.181842
+t=278 Qвх=599.327 Qверх=599.318 Ppad=0.187154 lvl=1
+  CIRC60: obj=Сеп tick=277 feedVol=0.16648 qWeir=0.155525 keep67=0.9342 k74=0.9342 accV=0.14529 accKg=144.2751 rejV=0.050351 spillV=0.137315 shipV=0.137315 bookV=0.012995 bookHeadM=0.007354 Ppad=0.187154 Pnet=0.187154
+t=279 Qвх=599.489 Qверх=599.493 Ppad=0.184742 lvl=1
+  CIRC60: obj=Сеп tick=278 feedVol=0.166525 qWeir=0.155923 keep67=0.9363 k74=0.9363 accV=0.145997 accKg=144.9765 rejV=0.049898 spillV=0.137156 shipV=0.137156 bookV=0.021844 bookHeadM=0.012361 Ppad=0.184742 Pnet=0.184742
+t=280 Qвх=599.64 Qверх=599.644 Ppad=0.18249 lvl=1
+  CIRC60: obj=Сеп tick=279 feedVol=0.166567 qWeir=0.156303 keep67=0.9384 k74=0.9384 accV=0.146672 accKg=145.6467 rejV=0.019895 spillV=0.166568 shipV=0.166568 bookV=0.001957 bookHeadM=0.001108 Ppad=0.18249 Pnet=0.18249
+t=281 Qвх=599.254 Qверх=599.245 Ppad=0.188235 lvl=1
+  CIRC60: obj=Сеп tick=280 feedVol=0.166459 qWeir=0.155351 keep67=0.9333 k74=0.9333 accV=0.144984 accKg=143.9705 rejV=0.051006 spillV=0.136926 shipV=0.136926 bookV=0.010022 bookHeadM=0.005672 Ppad=0.188235 Pnet=0.188235
+t=282 Qвх=599.431 Qверх=599.435 Ppad=0.185605 lvl=1
+  CIRC60: obj=Сеп tick=281 feedVol=0.166509 qWeir=0.155781 keep67=0.9356 k74=0.9356 accV=0.145744 accKg=144.7255 rejV=0.050042 spillV=0.137233 shipV=0.137233 bookV=0.018542 bookHeadM=0.010492 Ppad=0.185605 Pnet=0.185605
+t=283 Qвх=599.587 Qверх=599.591 Ppad=0.183282 lvl=1
+  CIRC60: obj=Сеп tick=282 feedVol=0.166552 qWeir=0.156168 keep67=0.9377 k74=0.9377 accV=0.146432 accKg=145.4086 rejV=0.049574 spillV=0.137099 shipV=0.137099 bookV=0.027882 bookHeadM=0.015778 Ppad=0.183282 Pnet=0.183282
+t=284 Qвх=599.729 Qверх=599.732 Ppad=0.181167 lvl=1
+  CIRC60: obj=Сеп tick=283 feedVol=0.166591 qWeir=0.156531 keep67=0.9396 k74=0.9396 accV=0.147079 accKg=146.0509 rejV=0.019513 spillV=0.166592 shipV=0.166592 bookV=0.008378 bookHeadM=0.004741 Ppad=0.181167 Pnet=0.181167
+t=285 Qвх=599.4 Qверх=599.392 Ppad=0.186062 lvl=1
+  CIRC60: obj=Сеп tick=284 feedVol=0.1665 qWeir=0.155702 keep67=0.9351 k74=0.9351 accV=0.145605 accKg=144.5873 rejV=0.050159 spillV=0.137234 shipV=0.137234 bookV=0.016756 bookHeadM=0.009482 Ppad=0.186062 Pnet=0.186062
+t=286 Qвх=599.557 Qверх=599.56 Ppad=0.183733 lvl=1
+  CIRC60: obj=Сеп tick=285 feedVol=0.166543 qWeir=0.156092 keep67=0.9372 k74=0.9372 accV=0.146296 accKg=145.2742 rejV=0.049706 spillV=0.137085 shipV=0.137085 bookV=0.025975 bookHeadM=0.014699 Ppad=0.183733 Pnet=0.183733
+t=287 Qвх=599.702 Qверх=599.705 Ppad=0.181569 lvl=1
+  CIRC60: obj=Сеп tick=286 feedVol=0.166584 qWeir=0.156461 keep67=0.9392 k74=0.9392 accV=0.146954 accKg=145.9273 rejV=0.01963 spillV=0.166585 shipV=0.166585 bookV=0.006354 bookHeadM=0.003596 Ppad=0.181569 Pnet=0.181569
+t=288 Qвх=599.357 Qверх=599.349 Ppad=0.186708 lvl=1
+  CIRC60: obj=Сеп tick=287 feedVol=0.166488 qWeir=0.155597 keep67=0.9346 k74=0.9346 accV=0.145418 accKg=144.4023 rejV=0.050242 spillV=0.137314 shipV=0.137314 bookV=0.014467 bookHeadM=0.008186 Ppad=0.186708 Pnet=0.186708
+t=289 Qвх=599.516 Qверх=599.52 Ppad=0.184337 lvl=1
+  CIRC60: obj=Сеп tick=288 feedVol=0.166532 qWeir=0.155991 keep67=0.9367 k74=0.9367 accV=0.146116 accKg=145.0954 rejV=0.049787 spillV=0.137162 shipV=0.137162 bookV=0.023429 bookHeadM=0.013258 Ppad=0.184337 Pnet=0.184337
+t=290 Qвх=599.664 Qверх=599.668 Ppad=0.182128 lvl=1
+  CIRC60: obj=Сеп tick=289 feedVol=0.166573 qWeir=0.156365 keep67=0.9387 k74=0.9387 accV=0.146782 accKg=145.7565 rejV=0.019791 spillV=0.166574 shipV=0.166574 bookV=0.003646 bookHeadM=0.002063 Ppad=0.182128 Pnet=0.182128
+t=291 Qвх=599.295 Qверх=599.286 Ppad=0.187626 lvl=1
+  CIRC60: obj=Сеп tick=290 feedVol=0.166471 qWeir=0.155448 keep67=0.9338 k74=0.9338 accV=0.145156 accKg=144.1416 rejV=0.050744 spillV=0.137039 shipV=0.137039 bookV=0.011771 bookHeadM=0.006661 Ppad=0.187626 Pnet=0.187626
+t=292 Qвх=599.465 Qверх=599.469 Ppad=0.18509 lvl=1
+  CIRC60: obj=Сеп tick=291 feedVol=0.166518 qWeir=0.155866 keep67=0.936 k74=0.936 accV=0.145894 accKg=144.8749 rejV=0.049798 spillV=0.137345 shipV=0.137345 bookV=0.020328 bookHeadM=0.011503 Ppad=0.18509 Pnet=0.18509
+t=293 Qвх=599.616 Qверх=599.62 Ppad=0.182847 lvl=1
+  CIRC60: obj=Сеп tick=292 feedVol=0.16656 qWeir=0.156242 keep67=0.9381 k74=0.9381 accV=0.146563 accKg=145.539 rejV=0.019997 spillV=0.166561 shipV=0.166561 bookV=0.000339 bookHeadM=0.000192 Ppad=0.182847 Pnet=0.182847
+t=294 Qвх=599.213 Qверх=599.204 Ppad=0.188846 lvl=1
+  CIRC60: obj=Сеп tick=293 feedVol=0.166448 qWeir=0.155254 keep67=0.9327 k74=0.9327 accV=0.144812 accKg=143.8 rejV=0.05116 spillV=0.136921 shipV=0.136921 bookV=0.008238 bookHeadM=0.004662 Ppad=0.188846 Pnet=0.188846
+t=295 Qвх=599.394 Qверх=599.398 Ppad=0.186153 lvl=1
+  CIRC60: obj=Сеп tick=294 feedVol=0.166498 qWeir=0.155691 keep67=0.9351 k74=0.9351 accV=0.145585 accKg=144.5675 rejV=0.049098 spillV=0.138315 shipV=0.138315 bookV=0.015516 bookHeadM=0.00878 Ppad=0.186153 Pnet=0.186153
+t=296 Qвх=599.535 Qверх=599.538 Ppad=0.184055 lvl=1
+  CIRC60: obj=Сеп tick=295 feedVol=0.166537 qWeir=0.156038 keep67=0.937 k74=0.937 accV=0.1462 accKg=145.1784 rejV=0.049642 spillV=0.137234 shipV=0.137234 bookV=0.02449 bookHeadM=0.013858 Ppad=0.184055 Pnet=0.184055
+t=297 Qвх=599.68 Qверх=599.684 Ppad=0.181891 lvl=1
+  CIRC60: obj=Сеп tick=296 feedVol=0.166578 qWeir=0.156406 keep67=0.9389 k74=0.9389 accV=0.146855 accKg=145.8285 rejV=0.019723 spillV=0.166579 shipV=0.166579 bookV=0.004775 bookHeadM=0.002702 Ppad=0.181891 Pnet=0.181891
+t=298 Qвх=599.321 Qверх=599.313 Ppad=0.187235 lvl=1
+  CIRC60: obj=Сеп tick=297 feedVol=0.166478 qWeir=0.155511 keep67=0.9341 k74=0.9341 accV=0.145267 accKg=144.2521 rejV=0.050369 spillV=0.137317 shipV=0.137317 bookV=0.012733 bookHeadM=0.007205 Ppad=0.187235 Pnet=0.187235
+t=299 Qвх=599.484 Qверх=599.488 Ppad=0.184816 lvl=1
+  CIRC60: obj=Сеп tick=298 feedVol=0.166523 qWeir=0.155911 keep67=0.9363 k74=0.9363 accV=0.145975 accKg=144.9549 rejV=0.049915 spillV=0.137157 shipV=0.137157 bookV=0.021558 bookHeadM=0.012199 Ppad=0.184816 Pnet=0.184816
+t=300 Qвх=599.636 Qверх=599.639 Ppad=0.182556 lvl=1
+  CIRC60: obj=Сеп tick=299 feedVol=0.166565 qWeir=0.156292 keep67=0.9383 k74=0.9383 accV=0.146651 accKg=145.6266 rejV=0.019914 spillV=0.166566 shipV=0.166566 bookV=0.001652 bookHeadM=0.000935 Ppad=0.182556 Pnet=0.182556
