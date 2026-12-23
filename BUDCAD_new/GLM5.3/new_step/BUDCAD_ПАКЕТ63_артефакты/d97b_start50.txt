@@ -1,0 +1,157 @@
+D97b старт 3000 тиков dt=1: моли аппарата/трубы + поток по рёбрам (Q, rho, wW)
+t=1 INV conn=8 cells=3 R0=1.328 XW0=0.0229 R1=1.328 XW1=0.0229 R2=1.328 XW2=0.0229
+t=1 INV conn=9 cells=2 R0=997 XW0=1 R1=997 XW1=1
+t=1 QIN=-0.00001508 QOUT=0.00097365
+t=1 mApp=5284.56256 dMapp=0 mPipe=0.8809 flux=-0.970731 | in: Q=-0.00001508 rho=997 wW=0 | out: Q=0.00097365 rho=997 wW=1
+t=1 SUM flux_int=-0.97073 resid_cum=0.97073
+t=2 INV conn=8 cells=3 R0=997 XW0=1 R1=997 XW1=1 R2=997 XW2=1
+t=2 INV conn=9 cells=2 R0=997 XW0=1 R1=997 XW1=1
+t=2 QIN=0.00106675 QOUT=0.00098486
+t=2 mApp=5284.6442 dMapp=0.08164 mPipe=1.0219 flux=0.08164259 | in: Q=0.00106675 rho=997 wW=1 | out: Q=0.00098486 rho=997 wW=1
+t=2 SUM flux_int=-0.88909 resid_cum=0.97073
+t=3 INV conn=8 cells=3 R0=997 XW0=1 R1=997 XW1=1 R2=1.37 XW2=0.0397
+t=3 INV conn=9 cells=2 R0=997 XW0=1 R1=997 XW1=1
+t=3 QIN=-0.00004631 QOUT=0.00098476
+t=3 mApp=5283.66239 dMapp=-0.90016 mPipe=0.9749 flux=-0.98286282 | in: Q=-0.00004631 rho=997 wW=0.0229 | out: Q=0.00098476 rho=997 wW=1
+t=3 SUM flux_int=-1.87195 resid_cum=0.97179
+t=4 QIN=-0.00003719 QOUT=0.00098466
+t=4 mApp=5282.68069 dMapp=-1.88187 mPipe=0.9279 flux=-0.98255255 | in: Q=-0.00003719 rho=997 wW=0.0229 | out: Q=0.00098466 rho=997 wW=1
+t=4 SUM flux_int=-2.8545 resid_cum=0.97263
+t=5 QIN=0.00002993 QOUT=0.00098456
+t=5 mApp=5281.69909 dMapp=-2.86347 mPipe=0.9281 flux=-0.98091904 | in: Q=0.00002993 rho=997 wW=0.0229 | out: Q=0.00098456 rho=997 wW=1
+t=5 SUM flux_int=-3.83542 resid_cum=0.97195
+t=6 QIN=0.00002964 QOUT=0.00098445
+t=6 mApp=5280.71759 dMapp=-3.84497 mPipe=0.9293 flux=-0.98082242 | in: Q=0.00002964 rho=997 wW=0.0229 | out: Q=0.00098445 rho=997 wW=1
+t=6 SUM flux_int=-4.81625 resid_cum=0.97128
+t=7 QIN=0.00002777 QOUT=0.00098435
+t=7 mApp=5279.7362 dMapp=-4.82636 mPipe=0.9711 flux=-0.98076721 | in: Q=0.00002777 rho=997 wW=0.0229 | out: Q=0.00098435 rho=997 wW=1
+t=7 SUM flux_int=-5.79701 resid_cum=0.97065
+t=8 QIN=-0.00003638 QOUT=0.00098426
+t=8 mApp=5278.75489 dMapp=-5.80767 mPipe=0.9251 flux=-0.9821391 | in: Q=-0.00003638 rho=997 wW=0.0229 | out: Q=0.00098426 rho=997 wW=1
+t=8 SUM flux_int=-6.77915 resid_cum=0.97148
+t=9 QIN=0.00003259 QOUT=0.00098416
+t=9 mApp=5277.77368 dMapp=-6.78888 mPipe=0.929 flux=-0.98046412 | in: Q=0.00003259 rho=997 wW=0.0229 | out: Q=0.00098416 rho=997 wW=1
+t=9 SUM flux_int=-7.75962 resid_cum=0.97074
+t=10 QIN=0.00002765 QOUT=0.00098407
+t=10 mApp=5276.79257 dMapp=-7.76998 mPipe=0.9708 flux=-0.98048302 | in: Q=0.00002765 rho=997 wW=0.0229 | out: Q=0.00098407 rho=997 wW=1
+t=10 SUM flux_int=-8.7401 resid_cum=0.97011
+t=11 QIN=-0.00003625 QOUT=0.00098398
+t=11 mApp=5275.81155 dMapp=-8.75101 mPipe=0.9251 flux=-0.98185666 | in: Q=-0.00003625 rho=997 wW=0.0229 | out: Q=0.00098398 rho=997 wW=1
+t=11 SUM flux_int=-9.72196 resid_cum=0.97094
+t=12 QIN=0.00003267 QOUT=0.00098388
+t=12 mApp=5274.83062 dMapp=-9.73194 mPipe=0.9301 flux=-0.98018269 | in: Q=0.00003267 rho=997 wW=0.0229 | out: Q=0.00098388 rho=997 wW=1
+t=12 SUM flux_int=-10.70214 resid_cum=0.9702
+t=13 QIN=0.0000259 QOUT=0.00098379
+t=13 mApp=5273.84979 dMapp=-10.71277 mPipe=0.971 flux=-0.98024494 | in: Q=0.0000259 rho=997 wW=0.0229 | out: Q=0.00098379 rho=997 wW=1
+t=13 SUM flux_int=-11.68238 resid_cum=0.96961
+t=14 QIN=-0.0000362 QOUT=0.0009837
+t=14 mApp=5272.86904 dMapp=-11.69352 mPipe=0.9253 flux=-0.98157787 | in: Q=-0.0000362 rho=997 wW=0.0229 | out: Q=0.0009837 rho=997 wW=1
+t=14 SUM flux_int=-12.66396 resid_cum=0.97044
+t=15 QIN=0.0000327 QOUT=0.0009836
+t=15 mApp=5271.88839 dMapp=-12.67417 mPipe=0.9307 flux=-0.97990366 | in: Q=0.0000327 rho=997 wW=0.0229 | out: Q=0.0009836 rho=997 wW=1
+t=15 SUM flux_int=-13.64386 resid_cum=0.9697
+t=16 QIN=0.00002506 QOUT=0.00098351
+t=16 mApp=5270.90784 dMapp=-13.65472 mPipe=0.971 flux=-0.97998617 | in: Q=0.00002506 rho=997 wW=0.0229 | out: Q=0.00098351 rho=997 wW=1
+t=16 SUM flux_int=-14.62385 resid_cum=0.96913
+t=17 QIN=-0.00003612 QOUT=0.00098342
+t=17 mApp=5269.92736 dMapp=-14.63519 mPipe=0.9253 flux=-0.98129799 | in: Q=-0.00003612 rho=997 wW=0.0229 | out: Q=0.00098342 rho=997 wW=1
+t=17 SUM flux_int=-15.60515 resid_cum=0.96995
+t=18 QIN=0.00003286 QOUT=0.00098332
+t=18 mApp=5268.947 dMapp=-15.61556 mPipe=0.9309 flux=-0.97962132 | in: Q=0.00003286 rho=997 wW=0.0229 | out: Q=0.00098332 rho=997 wW=1
+t=18 SUM flux_int=-16.58477 resid_cum=0.96921
+t=19 QIN=0.00002501 QOUT=0.00098323
+t=19 mApp=5267.96672 dMapp=-16.59584 mPipe=0.9711 flux=-0.97970895 | in: Q=0.00002501 rho=997 wW=0.0229 | out: Q=0.00098323 rho=997 wW=1
+t=19 SUM flux_int=-17.56448 resid_cum=0.96864
+t=20 QIN=-0.00003605 QOUT=0.00098314
+t=20 mApp=5266.98653 dMapp=-17.57603 mPipe=0.9254 flux=-0.98101866 | in: Q=-0.00003605 rho=997 wW=0.0229 | out: Q=0.00098314 rho=997 wW=1
+t=20 SUM flux_int=-18.5455 resid_cum=0.96946
+t=21 mApp=5266.00644 dMapp=-18.55612 mPipe=0.9312 flux=-0.97933971 | in: Q=0.000033 rho=997 wW=0.0229 | out: Q=0.00098304 rho=997 wW=1
+t=21 SUM flux_int=-19.52484 resid_cum=0.96871
+t=22 mApp=5265.02644 dMapp=-19.53612 mPipe=0.9711 flux=-0.979437 | in: Q=0.00002475 rho=997 wW=0.0229 | out: Q=0.00098295 rho=997 wW=1
+t=22 SUM flux_int=-20.50427 resid_cum=0.96815
+t=23 mApp=5264.04652 dMapp=-20.51604 mPipe=0.9254 flux=-0.98073958 | in: Q=-0.00003597 rho=997 wW=0.0229 | out: Q=0.00098287 rho=997 wW=1
+t=23 SUM flux_int=-21.48501 resid_cum=0.96898
+t=24 mApp=5263.06671 dMapp=-21.49585 mPipe=0.9314 flux=-0.9790582 | in: Q=0.00003316 rho=997 wW=0.0229 | out: Q=0.00098276 rho=997 wW=1
+t=24 SUM flux_int=-22.46407 resid_cum=0.96822
+t=25 mApp=5262.08699 dMapp=-22.47557 mPipe=0.9711 flux=-0.97916468 | in: Q=0.00002452 rho=997 wW=0.0229 | out: Q=0.00098267 rho=997 wW=1
+t=25 SUM flux_int=-23.44324 resid_cum=0.96766
+t=26 mApp=5261.10735 dMapp=-23.45521 mPipe=0.9254 flux=-0.98046084 | in: Q=-0.0000359 rho=997 wW=0.0229 | out: Q=0.00098259 rho=997 wW=1
+t=26 SUM flux_int=-24.4237 resid_cum=0.96849
+t=27 mApp=5260.12781 dMapp=-24.43475 mPipe=0.9317 flux=-0.97877702 | in: Q=0.00003332 rho=997 wW=0.0229 | out: Q=0.00098249 rho=997 wW=1
+t=27 SUM flux_int=-25.40247 resid_cum=0.96773
+t=28 mApp=5259.14837 dMapp=-25.41419 mPipe=0.9711 flux=-0.97889366 | in: Q=0.00002425 rho=997 wW=0.0229 | out: Q=0.0009824 rho=997 wW=1
+t=28 SUM flux_int=-26.38137 resid_cum=0.96718
+t=29 mApp=5258.16901 dMapp=-26.39355 mPipe=0.9254 flux=-0.98018234 | in: Q=-0.00003582 rho=997 wW=0.023 | out: Q=0.00098231 rho=997 wW=1
+t=29 SUM flux_int=-27.36155 resid_cum=0.968
+t=30 mApp=5257.18975 dMapp=-27.37281 mPipe=0.932 flux=-0.97849602 | in: Q=0.00003348 rho=997 wW=0.023 | out: Q=0.00098221 rho=997 wW=1
+t=30 SUM flux_int=-28.34005 resid_cum=0.96723
+t=31 mApp=5256.21058 dMapp=-28.35198 mPipe=0.9711 flux=-0.97862305 | in: Q=0.00002398 rho=997 wW=0.023 | out: Q=0.00098212 rho=997 wW=1
+t=31 SUM flux_int=-29.31867 resid_cum=0.96669
+t=32 mApp=5255.23149 dMapp=-29.33107 mPipe=0.9254 flux=-0.97990407 | in: Q=-0.00003574 rho=997 wW=0.023 | out: Q=0.00098203 rho=997 wW=1
+t=32 SUM flux_int=-30.29857 resid_cum=0.96751
+t=33 mApp=5254.25251 dMapp=-30.31005 mPipe=0.9323 flux=-0.97821522 | in: Q=0.00003364 rho=997 wW=0.023 | out: Q=0.00098193 rho=997 wW=1
+t=33 SUM flux_int=-31.27679 resid_cum=0.96674
+t=34 mApp=5253.27362 dMapp=-31.28894 mPipe=0.9711 flux=-0.97835326 | in: Q=0.00002368 rho=997 wW=0.023 | out: Q=0.00098184 rho=997 wW=1
+t=34 SUM flux_int=-32.25514 resid_cum=0.9662
+t=35 mApp=5252.29481 dMapp=-32.26775 mPipe=0.9254 flux=-0.97962596 | in: Q=-0.00003566 rho=997 wW=0.023 | out: Q=0.00098175 rho=997 wW=1
+t=35 SUM flux_int=-33.23477 resid_cum=0.96702
+t=36 mApp=5251.31611 dMapp=-33.24645 mPipe=0.9326 flux=-0.97793455 | in: Q=0.00003381 rho=997 wW=0.023 | out: Q=0.00098165 rho=997 wW=1
+t=36 SUM flux_int=-34.2127 resid_cum=0.96625
+t=37 mApp=5250.33749 dMapp=-34.22507 mPipe=0.9711 flux=-0.97808391 | in: Q=0.00002337 rho=997 wW=0.023 | out: Q=0.00098156 rho=997 wW=1
+t=37 SUM flux_int=-35.19079 resid_cum=0.96572
+t=38 mApp=5249.35896 dMapp=-35.2036 mPipe=0.9254 flux=-0.97934801 | in: Q=-0.00003557 rho=997 wW=0.023 | out: Q=0.00098148 rho=997 wW=1
+t=38 SUM flux_int=-36.17013 resid_cum=0.96654
+t=39 mApp=5248.38053 dMapp=-36.18203 mPipe=0.9329 flux=-0.97765399 | in: Q=0.00003398 rho=997 wW=0.023 | out: Q=0.00098138 rho=997 wW=1
+t=39 SUM flux_int=-37.14779 resid_cum=0.96576
+t=40 mApp=5247.40219 dMapp=-37.16037 mPipe=0.9711 flux=-0.97781525 | in: Q=0.00002304 rho=997 wW=0.023 | out: Q=0.00098129 rho=997 wW=1
+t=40 SUM flux_int=-38.1256 resid_cum=0.96524
+t=41 mApp=5246.42394 dMapp=-38.13862 mPipe=0.9254 flux=-0.97907014 | in: Q=-0.00003549 rho=997 wW=0.023 | out: Q=0.0009812 rho=997 wW=1
+t=41 SUM flux_int=-39.10467 resid_cum=0.96605
+t=42 mApp=5245.44578 dMapp=-39.11678 mPipe=0.9332 flux=-0.9773735 | in: Q=0.00003415 rho=997 wW=0.023 | out: Q=0.0009811 rho=997 wW=1
+t=42 SUM flux_int=-40.08205 resid_cum=0.96527
+t=43 mApp=5244.46772 dMapp=-40.09484 mPipe=0.9711 flux=-0.97754691 | in: Q=0.0000227 rho=997 wW=0.023 | out: Q=0.00098101 rho=997 wW=1
+t=43 SUM flux_int=-41.05959 resid_cum=0.96476
+t=44 mApp=5243.48974 dMapp=-41.07282 mPipe=0.9254 flux=-0.97879236 | in: Q=-0.0000354 rho=997 wW=0.023 | out: Q=0.00098092 rho=997 wW=1
+t=44 SUM flux_int=-42.03839 resid_cum=0.96557
+t=45 mApp=5242.51186 dMapp=-42.0507 mPipe=0.9335 flux=-0.97709307 | in: Q=0.00003432 rho=997 wW=0.023 | out: Q=0.00098082 rho=997 wW=1
+t=45 SUM flux_int=-43.01548 resid_cum=0.96478
+t=46 mApp=5241.53408 dMapp=-43.02848 mPipe=0.9711 flux=-0.97727925 | in: Q=0.00002233 rho=997 wW=0.023 | out: Q=0.00098073 rho=997 wW=1
+t=46 SUM flux_int=-43.99276 resid_cum=0.96428
+t=47 mApp=5240.55637 dMapp=-44.00619 mPipe=0.9254 flux=-0.97851461 | in: Q=-0.00003532 rho=997 wW=0.023 | out: Q=0.00098065 rho=997 wW=1
+t=47 SUM flux_int=-44.97127 resid_cum=0.96509
+t=48 mApp=5239.57877 dMapp=-44.98379 mPipe=0.9338 flux=-0.97681264 | in: Q=0.00003449 rho=997 wW=0.023 | out: Q=0.00098055 rho=997 wW=1
+t=48 SUM flux_int=-45.94809 resid_cum=0.9643
+t=49 mApp=5238.60126 dMapp=-45.9613 mPipe=0.9711 flux=-0.97701167 | in: Q=0.00002197 rho=997 wW=0.023 | out: Q=0.00098046 rho=997 wW=1
+t=49 SUM flux_int=-46.9251 resid_cum=0.9638
+t=50 mApp=5237.62383 dMapp=-46.93873 mPipe=0.9254 flux=-0.97823689 | in: Q=-0.00003523 rho=997 wW=0.023 | out: Q=0.00098037 rho=997 wW=1
+t=50 SUM flux_int=-47.90333 resid_cum=0.96461
+t=51 mApp=5236.64651 dMapp=-47.91605 mPipe=0.9342 flux=-0.97653225 | in: Q=0.00003467 rho=997 wW=0.023 | out: Q=0.00098027 rho=997 wW=1
+t=51 SUM flux_int=-48.87987 resid_cum=0.96382
+t=52 mApp=5235.66927 dMapp=-48.89329 mPipe=0.9711 flux=-0.97674503 | in: Q=0.00002156 rho=997 wW=0.023 | out: Q=0.00098018 rho=997 wW=1
+t=52 SUM flux_int=-49.85661 resid_cum=0.96333
+t=53 mApp=5234.69212 dMapp=-49.87044 mPipe=0.9254 flux=-0.97795913 | in: Q=-0.00003514 rho=997 wW=0.023 | out: Q=0.00098009 rho=997 wW=1
+t=53 SUM flux_int=-50.83457 resid_cum=0.96413
+t=54 mApp=5233.71507 dMapp=-50.84749 mPipe=0.9345 flux=-0.97625176 | in: Q=0.00003485 rho=997 wW=0.023 | out: Q=0.00097999 rho=997 wW=1
+t=54 SUM flux_int=-51.81082 resid_cum=0.96334
+t=55 mApp=5232.73811 dMapp=-51.82445 mPipe=0.971 flux=-0.9764777 | in: Q=0.00002119 rho=997 wW=0.023 | out: Q=0.0009799 rho=997 wW=1
+t=55 SUM flux_int=-52.7873 resid_cum=0.96285
+t=56 mApp=5231.76124 dMapp=-52.80132 mPipe=0.9254 flux=-0.97768142 | in: Q=-0.00003505 rho=997 wW=0.023 | out: Q=0.00097982 rho=997 wW=1
+t=56 SUM flux_int=-53.76498 resid_cum=0.96366
+t=57 mApp=5230.78446 dMapp=-53.7781 mPipe=0.9349 flux=-0.97597138 | in: Q=0.00003503 rho=997 wW=0.023 | out: Q=0.00097972 rho=997 wW=1
+t=57 SUM flux_int=-54.74095 resid_cum=0.96286
+t=58 mApp=5229.80778 dMapp=-54.75478 mPipe=0.971 flux=-0.97621282 | in: Q=0.00002071 rho=997 wW=0.023 | out: Q=0.00097963 rho=997 wW=1
+t=58 SUM flux_int=-55.71717 resid_cum=0.96239
+t=59 mApp=5228.83118 dMapp=-55.73138 mPipe=0.9254 flux=-0.9774035 | in: Q=-0.00003496 rho=997 wW=0.0231 | out: Q=0.00097954 rho=997 wW=1
+t=59 SUM flux_int=-56.69457 resid_cum=0.96319
+t=60 mApp=5227.85468 dMapp=-56.70788 mPipe=0.9352 flux=-0.97569065 | in: Q=0.00003521 rho=997 wW=0.0231 | out: Q=0.00097944 rho=997 wW=1
+t=60 SUM flux_int=-57.67026 resid_cum=0.96238
+t=100 mApp=5188.86857 dMapp=-95.69399 mPipe=0.97 flux=-0.97210576 | in: Q=0.00003641 rho=997 wW=0.0232 | out: Q=0.00097587 rho=997 wW=1
+t=100 SUM flux_int=-96.65 resid_cum=0.95601
+t=300 mApp=4995.97135 dMapp=-288.5912 mPipe=0.9275 flux=-0.95769875 | in: Q=-0.00002948 rho=997 wW=0.0238 | out: Q=0.00095988 rho=997 wW=1
+t=300 SUM flux_int=-289.52062 resid_cum=0.92942
+t=1000 mApp=4334.6761 dMapp=-949.88646 mPipe=0.9299 flux=-0.93675324 | in: Q=-0.00002741 rho=997 wW=0.0241 | out: Q=0.00093891 rho=997 wW=1
+t=1000 SUM flux_int=-950.69292 resid_cum=0.80647
+t=2000 mApp=3409.23645 dMapp=-1875.32611 mPipe=0.9299 flux=-0.91561474 | in: Q=-0.00002748 rho=997 wW=0.024 | out: Q=0.00091771 rho=997 wW=1
+t=2000 SUM flux_int=-1875.95221 resid_cum=0.6261
+t=3000 mApp=2504.84183 dMapp=-2779.72073 mPipe=0.9297 flux=-0.8945897 | in: Q=-0.00002759 rho=997 wW=0.024 | out: Q=0.00089662 rho=997 wW=1
+t=3000 SUM flux_int=-2780.16755 resid_cum=0.44682
