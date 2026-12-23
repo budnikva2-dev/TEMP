@@ -241,19 +241,42 @@ namespace TechScheme.Tests
                 var r = HydraulicEngine.SimulateTick(objs, conns, settings, st, 1.0);
                 var keys1 = r.Nodes.Where(n => n.ObjId == kt1.Id).Select(n => n.Key).ToHashSet();
                 var keys2 = r.Nodes.Where(n => n.ObjId == kt2.Id).Select(n => n.Key).ToHashSet();
-                foreach (var e in r.Edges)
+                // BUDcad 2.3-59 Блок 1: интеграл ФАКТИЧЕСКОГО переноса — по TT/ledger-каналу (У1:
+                // Σ(приток − отток)·dt == Δm по TT-каналу), не по заявке сети e.Q: при отказах
+                // приёма (k74/keep67) и урезаниях оттока (kLim/alpha) заявка ≠ факт, и интеграл
+                // по e.Q систематически копил бы невязку «заявка − факт». Рёбра без ledger
+                // (терминальные, без ячейки) — прежний расчёт по e.Q (факта урезаний нет).
+                for (int ei = 0; ei < r.Edges.Count; ei++)
                 {
+                    var e = r.Edges[ei];
                     bool a1 = keys1.Contains(e.NodeAKey), b1 = keys1.Contains(e.NodeBKey);
                     bool a2 = keys2.Contains(e.NodeAKey), b2 = keys2.Contains(e.NodeBKey);
                     if (!a1 && !b1 && !a2 && !b2) continue;
-                    if (e.MoleFractions == null || e.Q == 0.0) continue;
+                    if (e.Q == 0.0) continue;
+                    // приток = моли из терминала в сеть; отток = моли из сети в терминал
+                    bool inflow = (a1 && e.Q > 0) || (b1 && e.Q < 0) || (b2 && e.Q < 0) || (a2 && e.Q > 0);
+                    double[] molTT = null;
+                    if (r.CellLedger.TryGetValue(ei, out var led) && led != null)
+                        molTT = inflow ? led.AcceptedMol : led.MolByComp;
+                    if (molTT != null)
+                    {
+                        // Каналы ledger: AcceptedMol (приток) — кмоль; MolByComp (отток) — КГ (== TickTransferMass):
+                        // эталон суммирует МОЛИ — для оттока делим на M_i.
+                        for (int i = 0; i < ComponentLibrary.MaxComponents && i < molTT.Length; i++)
+                        {
+                            if (inflow) { sumIn[i] += molTT[i]; continue; }
+                            double mi = (i < ComponentLibrary.Items.Count) ? ComponentLibrary.Items[i].MolarMass : 0.0;
+                            if (mi <= 1e-9) continue;
+                            sumOut[i] += molTT[i] / mi;
+                        }
+                        continue;
+                    }
+                    if (e.MoleFractions == null) continue;
                     double mAvg = 0.0;
                     for (int i = 0; i < ComponentLibrary.MaxComponents && i < e.MoleFractions.Length; i++)
                         if (e.MoleFractions[i] > 1e-12 && i < ComponentLibrary.Items.Count) mAvg += e.MoleFractions[i] * ComponentLibrary.Items[i].MolarMass;
                     if (mAvg <= 1e-12) continue;
                     double kmol = Math.Abs(e.Q) * 1.0 * Math.Max(1e-9, e.Density) / mAvg; // кмоль за тик
-                    // приток = моли из терминала в сеть; отток = моли из сети в терминал
-                    bool inflow = (a1 && e.Q > 0) || (b1 && e.Q < 0) || (b2 && e.Q < 0) || (a2 && e.Q > 0);
                     for (int i = 0; i < ComponentLibrary.MaxComponents; i++)
                     {
                         double frac = (i < e.MoleFractions.Length) ? e.MoleFractions[i] : 0.0;

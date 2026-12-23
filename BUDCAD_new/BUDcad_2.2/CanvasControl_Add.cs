@@ -980,13 +980,16 @@ namespace TechScheme
                     int nC = (cInV ? 1 : 0) + (cOutV ? 1 : 0);
                     double pH = nH > 0 ? ((hInV ? hIn.Pressure : 0.0) + (hOutV ? hOut.Pressure : 0.0)) / nH : double.NaN;
                     double pC = nC > 0 ? ((cInV ? cIn.Pressure : 0.0) + (cOutV ? cOut.Pressure : 0.0)) / nC : double.NaN;
-                    // ПРАВКА 90 (П6а, решение владельца): сторона под изоляцией помечается «защемлено» —
+                    // ПРАВКА 90 (П6а, решение владельца): сторона под изоляцией помечается «отсечено» —
                     // её давление держится накопителем HxTrappedP, а не решателем.
                     // v58.9.148: отсечённость — факт топологии, не зависит от того,
                     // известно ли давление. Иначе при подстановке метка пропадала бы.
                     bool hTrap90 = (hIn != null && hIn.Isolated) || (hOut != null && hOut.Isolated);
                     bool cTrap90 = (cIn != null && cIn.Isolated) || (cOut != null && cOut.Isolated);
-                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар");
+                    // ПАКЕТ 64, Блок 2.1 (санкция): базис P выносок — ИЗБЫТОЧНЫЙ (базис 62: узловое P сети —
+                    // изб; физика конвертирует +1.01325). Маркер «(изб.)» — явный, во всех выносках давления;
+                    // ΔP сторон (строка ниже) — разность, базис не нужен (инвентаризация 63 §4.4).
+                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар (изб.) / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар (изб.)");
                     parts.Add($"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
                 }
             }
@@ -1027,7 +1030,7 @@ namespace TechScheme
                             switch (o.SensorType)
                             {
                                 case SensorType.Temperature: parts.Add($"T = {o.RelaxedValue:0.#} °C"); break;
-                                case SensorType.Pressure: parts.Add($"P = {o.RelaxedValue:0.##} бар"); break;
+                                case SensorType.Pressure: parts.Add($"P = {o.RelaxedValue:0.##} бар (изб.)"); break; // ПАКЕТ 64, Блок 2.1: сенсор меряет узловое P — ИЗБ, маркер явен
                                 case SensorType.Flow: parts.Add($"Q = {o.RelaxedValue:0.#} м³/ч"); break;
                                 case SensorType.Density: parts.Add($"ρ = {o.RelaxedValue:0.#} кг/м³"); break;
                                 case SensorType.HeatCapacity: parts.Add($"Cp = {o.RelaxedValue:0.##} кДж/(кг·К)"); break;
@@ -1047,18 +1050,36 @@ namespace TechScheme
                         // Нормальные кубы — от АБСОЛЮТНОГО давления (ГОСТ 2939-63).
                         if (DisplaySettings.PumpFlow)
                         {
+                            // ПАКЕТ 63, Блок 4.2/4.3: тот же закон, что в трубе — нм³ от
+                            // АБСОЛЮТНОГО (P_узла + 1.01325, узловое P — ИЗБ, базис 62); вывод
+                            // v58.9.146 «узел АБСОЛЮТНЫЙ» противоречит конвенции движка — снят.
+                            // Газовая машина (ρ ребра < 100) — ОБЕ величины; жидкостный насос —
+                            // только фактический с явным типом «(факт.)».
                             double qAbs75 = Math.Abs(edge.Q);
+                            bool gasMachine63 = edge.Density > 0.0 && edge.Density < 100.0;
+                            double pAbs75 = (pIn == null || double.IsNaN(pIn.Pressure) ? 0.0 : pIn.Pressure) + 1.01325;
+                            double t75 = double.IsNaN(o.Temperature) ? 20.0 : o.Temperature;
+                            double nm75 = DisplaySettings.ToNormalM3h(qAbs75, pAbs75, t75);
                             if (DisplaySettings.FlowUnit == "нм³/ч")
                             {
-                                // v58.9.146: узел АБСОЛЮТНЫЙ (BuildNetwork:2088 без +атм).
-                                // Прежние +1.01325 завышали нм³/ч. Нет узла — 1 атм как н.у.
-                                double pAbs75 = (pIn == null || double.IsNaN(pIn.Pressure) ? 1.01325 : pIn.Pressure);
-                                double t75 = double.IsNaN(o.Temperature) ? 20.0 : o.Temperature;
-                                parts.Add($"Q={DisplaySettings.ToNormalM3h(qAbs75, pAbs75, t75):0.##} нм³/ч");
+                                if (gasMachine63) parts.Add($"Q={nm75:0.##} нм³/ч · {qAbs75 * 3600.0:0.##} м³/ч (факт.)");
+                                else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)"); // 4.3: жидкость — только фактический
                             }
-                            else if (DisplaySettings.FlowUnit == "м³/с") parts.Add($"Q={qAbs75:0.####} м³/с");
-                            else if (DisplaySettings.FlowUnit == "л/с") parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с");
-                            else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч");
+                            else if (DisplaySettings.FlowUnit == "м³/с")
+                            {
+                                if (gasMachine63) parts.Add($"Q={qAbs75:0.####} м³/с (факт.) · {nm75:0.##} нм³/ч");
+                                else parts.Add($"Q={qAbs75:0.####} м³/с (факт.)");
+                            }
+                            else if (DisplaySettings.FlowUnit == "л/с")
+                            {
+                                if (gasMachine63) parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с (факт.) · {nm75:0.##} нм³/ч");
+                                else parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с (факт.)");
+                            }
+                            else
+                            {
+                                if (gasMachine63) parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.) · {nm75:0.##} нм³/ч");
+                                else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)");
+                            }
                         }
                         if (pIn != null && pOut != null)
                         {
@@ -1073,7 +1094,7 @@ namespace TechScheme
                             if (o.PumpRunning && dp < -0.001)
                                 parts.Add("[!] насос на пределе подачи, перепад поглощается");
                             // v42 (замечание технолога 1.3): давление всаса/нагнетания в выноске насоса
-                            if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.110
+                            if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.110 + ПАКЕТ 64, Блок 2.1: узловые P — ИЗБ
                             // v58.9.111 (Дима П9г): вход компрессора/насоса. Выход уже показан
                             // строкой "T вых=" (В25: без гейта) — не дублируем его.
                             // Две соседние записи T вх / T вых дают видимый нагрев от сжатия.
@@ -1102,7 +1123,7 @@ namespace TechScheme
                         // объекта устойчиво — используем его как fallback.
                         double? pr = HydraulicResult.ObjectPressure(o.Id);
                         double pShow55 = pr.HasValue ? pr.Value : o.GasPressure;
-                        parts.Add($"P={DisplaySettings.PressureIn(pShow55, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.75
+                        parts.Add($"P={DisplaySettings.PressureIn(pShow55, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.75 + ПАКЕТ 64, Блок 2.1: базис P — ИЗБ (маркер явен)
                     }
                     if (DisplaySettings.AppTemperature && !hxSkipPT)
                     {
@@ -1169,17 +1190,45 @@ namespace TechScheme
                 // АБСОЛЮТНОГО давления upstream-узла (ГОСТ 2939-63).
                 if (DisplaySettings.PipeFlow)
                 {
+                    // ПАКЕТ 63, Блок 4.2/4.3 (Дима 9г, санкция): нм³/ч — от АБСОЛЮТНОГО давления
+                    // потока. Узловое P сети — ИЗБЫТОЧНОЕ (базис 62: физика движка конвертирует
+                    // +1.01325 — замер «движок 2.597 при P_изб 3 бар»; граничные узлы берут поле
+                    // терминала напрямую, Wn(i90, oT90.Pressure)). Вывод v58.9.146 «узел
+                    // АБСОЛЮТНЫЙ» противоречит конвенции движка — счётчик нм³ занижал ~в 2 раза
+                    // при низких давлениях; правка по закону 4.2: P_абс = P_узла + 1.01325.
+                    // Норма проекта: ГОСТ 2939-63 — 20 °C (293.15 K), 101325 Па (DisplaySettings.
+                    // ToNormalM3h); контрольная точка: P_узла = 0 изб (P_абс = 1.01325) и T = 20 °C
+                    // → нм³/ч == м³/ч (CalloutUnits63Tests).
+                    // Тип расхода — ЯВНО (4.3): газовая линия (ρ ребра < 100 кг/м³, та же полоса,
+                    // что v58.9.176) — ОБЕ величины (нм³/ч И м³/ч (факт.), Дима просил обе);
+                    // жидкость — только фактический (нм³ для несжимаемой бессмыслен).
                     double q78 = hyd.Q;
+                    bool gasLine63 = hyd.Density > 0.0 && hyd.Density < 100.0;
+                    var nUp78 = HydraulicResult?.FindNode(q78 >= 0 ? hyd.NodeAKey : hyd.NodeBKey);
+                    double p78 = (nUp78 == null || double.IsNaN(nUp78.Pressure)) ? 0.0 : nUp78.Pressure;
+                    double pAbs63 = p78 > 0 ? p78 + 1.01325 : 1.01325;
+                    double t78 = double.IsNaN(hyd.TIn) ? 20.0 : hyd.TIn;
+                    double nm63 = DisplaySettings.ToNormalM3h(q78, pAbs63, t78);
                     if (DisplaySettings.FlowUnit == "нм³/ч")
                     {
-                        var nUp78 = HydraulicResult?.FindNode(q78 >= 0 ? hyd.NodeAKey : hyd.NodeBKey);
-                        double p78 = (nUp78 == null || double.IsNaN(nUp78.Pressure)) ? 0.0 : nUp78.Pressure;
-                        double t78 = double.IsNaN(hyd.TIn) ? 20.0 : hyd.TIn;
-                        parts.Add($"Q={DisplaySettings.ToNormalM3h(q78, p78 > 0 ? p78 : 1.01325, t78):0.##;-0.##} нм³/ч · {hyd.Mode}"); // v58.9.146: узел абсолютный
+                        if (gasLine63) parts.Add($"Q={nm63:0.##;-0.##} нм³/ч · {q78 * 3600.0:0.##;-0.##} м³/ч (факт.) · {hyd.Mode}");
+                        else parts.Add($"Q={q78 * 3600.0:0.##;-0.##} м³/ч (факт.) · {hyd.Mode}"); // 4.3: жидкость — только фактический
                     }
-                    else if (DisplaySettings.FlowUnit == "м³/с") parts.Add($"Q={q78:0.####;-0.####} м³/с · {hyd.Mode}");
-                    else if (DisplaySettings.FlowUnit == "л/с") parts.Add($"Q={q78 * 1000.0:0.##;-0.##} л/с · {hyd.Mode}");
-                    else parts.Add($"Q={q78 * 3600.0:0.##;-0.##} м³/ч · {hyd.Mode}");
+                    else if (DisplaySettings.FlowUnit == "м³/с")
+                    {
+                        if (gasLine63) parts.Add($"Q={q78:0.####;-0.####} м³/с (факт.) · {nm63:0.##;-0.##} нм³/ч · {hyd.Mode}");
+                        else parts.Add($"Q={q78:0.####;-0.####} м³/с (факт.) · {hyd.Mode}");
+                    }
+                    else if (DisplaySettings.FlowUnit == "л/с")
+                    {
+                        if (gasLine63) parts.Add($"Q={q78 * 1000.0:0.##;-0.##} л/с (факт.) · {nm63:0.##;-0.##} нм³/ч · {hyd.Mode}");
+                        else parts.Add($"Q={q78 * 1000.0:0.##;-0.##} л/с (факт.) · {hyd.Mode}");
+                    }
+                    else
+                    {
+                        if (gasLine63) parts.Add($"Q={q78 * 3600.0:0.##;-0.##} м³/ч (факт.) · {nm63:0.##;-0.##} нм³/ч · {hyd.Mode}");
+                        else parts.Add($"Q={q78 * 3600.0:0.##;-0.##} м³/ч (факт.) · {hyd.Mode}");
+                    }
                 }
 
                 // 1. АБСОЛЮТНОЕ ДАВЛЕНИЕ
@@ -1191,7 +1240,7 @@ namespace TechScheme
                     {
                         // v2.3-w17 (п.130): при застое — давление питающей стороны, а не среднее концов
                         double pAvg = hyd.CalloutPressure(nodeA.Pressure, nodeB.Pressure);
-                        if (!double.IsNaN(pAvg)) parts.Add($"P={DisplaySettings.PressureIn(pAvg, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit}"); // v58.9.78
+                        if (!double.IsNaN(pAvg)) parts.Add($"P={DisplaySettings.PressureIn(pAvg, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.78 + ПАКЕТ 64, Блок 2.1: узловое P трубы — ИЗБ (маркер явен)
                     }
                 }
 

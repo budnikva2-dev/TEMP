@@ -1,4 +1,4 @@
-
+﻿
 ﻿
 
 // ==============================================================================
@@ -63,7 +63,10 @@ namespace TechScheme
         public double RBase;
         /// <summary>v27: объём трубы (м3) для трассировки вытеснения составов. 0 — внутреннее ребро.</summary>
         public double PipeVolume;
-        public bool IsPump; public double PumpMaxQ; public double PumpMaxDpPa; public double Density = PhysicalConstants.DefaultDensityKgM3;
+        /// <summary>ПАКЕТ 65, Блок 3.1: коэффициент теплопотерь трубы Вт/(м²·К) — из связи
+        /// (SceneConnection.HeatLossCoeff); 0 — остывания нет (бит-в-бит прежнее поведение).</summary>
+        public double HeatLossCoeff;
+        public bool IsPump; public double PumpMaxQ; public double PumpMaxDpPa; public double Density = PhysicalConstants.DefaultDensityKgM3; public double DensityHyd = double.NaN; public bool PhaseRhoSet53; public double[] Composition53; public bool CompositionSet53; // v58.9.166 (iii): fazno-vzveshenny sostav rebra // v58.9.162 (п.5): ρ потока фазно-взвешенная — R35-а не перетирает // v58.9.157 (Ш2′b-ред.2): инвентарная ρ трубы (head/R)
         /// <summary>v34: минимально допустимое давление на всасе, Па (разрыв струи — подача гасится).</summary>
         public double PumpCavPa;
         /// <summary>v35: нижний предел напора при перегрузке, % от PumpMaxDpPa (кламп проротации).</summary>
@@ -99,6 +102,13 @@ namespace TechScheme
         /// машины. true = прежняя семантика П9е (β&lt;0.5 — блокировка); эжектор берёт из
         /// EjectorForbidLiquid, компрессор — всегда true.</summary>
         public bool EjectorPhaseForbid = true;
+        /// <summary>ПАКЕТ 63, Блок 2.3а (Дима 4.1): ЗАМОРОЖЕННЫЙ на тик номинал характеристики
+        /// эжекции K·q_act [м³/с] — ставится в GgaSolver.Solve на eff-копии из initQ (поток
+        /// активной струи ПРОШЛОГО тика; явный лаг). Парабола всаса с этим номиналом даёт
+        /// q_suc→K·q_act при нулевой обязанности сжатия (P_out≈P_suc) и деградирует до 0 при
+        /// обязанности = EjectorSuctionDpBar. −1/0 — не задан (первый тик) — прежний номинал
+        /// PumpMaxQ. Живая связь номинала с итерируемым q_act запрещена (рвёт сходимость Ньютона).</summary>
+        public double EjectorEntrNomQ = -1.0;
 
         // R38 (В.3): ребро-водослив — перелив как часть сети: решатель согласует Q сам (вброс после
         // Solve и R29-1 демонтированы). Потенциал за тик считает SolveCore (гладкий порог танх-
@@ -140,7 +150,7 @@ namespace TechScheme
     /// пересборками: сборка мутирует только новый spec, refresh — только dyn.</summary>
     public class NetworkDynState
     {
-        public double[] R; public double[] ZetaArm; public double[] ZetaEq; public double[] Density;
+        public double[] R; public double[] ZetaArm; public double[] ZetaEq; public double[] Density; public double[] DensityHyd; // v58.9.157 (Ш2′b-ред.2)
         public bool[] IsClosed; public double[] GasInvLimitQ; public bool[] GasInvAtA;
         public double[] WeirQPot; public int[] WeirSign; // R38 (В.3)
         // v2.3-п1.2: живой столб ёмкостных концов (Па) — пересчёт каждый тик в Refresh.
@@ -157,7 +167,7 @@ namespace TechScheme
         {
             var d = new NetworkDynState();
             int ne = spec.Edges.Count;
-            d.R = new double[ne]; d.ZetaArm = new double[ne]; d.ZetaEq = new double[ne]; d.Density = new double[ne];
+            d.R = new double[ne]; d.ZetaArm = new double[ne]; d.ZetaEq = new double[ne]; d.Density = new double[ne]; d.DensityHyd = new double[ne]; // v58.9.157 (Ш2′b-ред.2)
             d.IsClosed = new bool[ne]; d.GasInvLimitQ = new double[ne]; d.GasInvAtA = new bool[ne];
             d.WeirQPot = new double[ne]; d.WeirSign = new int[ne]; // R38 (В.3)
             d.ColA = new double[ne]; d.ColB = new double[ne]; // v2.3-п1.2
@@ -165,7 +175,7 @@ namespace TechScheme
             for (int i = 0; i < ne; i++)
             {
                 var e = spec.Edges[i];
-                d.R[i] = e.R; d.ZetaArm[i] = e.ZetaArm; d.ZetaEq[i] = e.ZetaEq; d.Density[i] = e.Density;
+                d.R[i] = e.R; d.ZetaArm[i] = e.ZetaArm; d.ZetaEq[i] = e.ZetaEq; d.Density[i] = e.Density; d.DensityHyd[i] = e.DensityHyd; // v58.9.157 (Ш2′b-ред.2)
                 d.IsClosed[i] = e.IsClosed; d.GasInvLimitQ[i] = e.GasInvLimitQ; d.GasInvAtA[i] = e.GasInvAtA;
                 d.PsatPa[i] = e.PsatPa; d.Unprimed[i] = e.Unprimed;
                 d.ColA[i] = e.ColA; d.ColB[i] = e.ColB; // v2.3-п1.2
@@ -193,7 +203,7 @@ namespace TechScheme
         {
             var d = (NetworkDynState)MemberwiseClone();
             d.R = (double[])R.Clone(); d.ZetaArm = (double[])ZetaArm.Clone(); d.ZetaEq = (double[])ZetaEq.Clone();
-            d.Density = (double[])Density.Clone(); d.IsClosed = (bool[])IsClosed.Clone();
+            d.Density = (double[])Density.Clone(); if (DensityHyd != null) d.DensityHyd = (double[])DensityHyd.Clone(); d.IsClosed = (bool[])IsClosed.Clone(); // v58.9.157 (Ш2′b-ред.2)
             d.GasInvLimitQ = (double[])GasInvLimitQ.Clone(); d.GasInvAtA = (bool[])GasInvAtA.Clone();
             d.WeirQPot = (double[])WeirQPot.Clone(); d.WeirSign = (int[])WeirSign.Clone(); // R38 (В.3)
             d.PsatPa = (double[])PsatPa.Clone(); d.Unprimed = (bool[])Unprimed.Clone(); // R39-2 (Р-10)
@@ -242,6 +252,7 @@ namespace TechScheme
     {
         public int ConnId; public string ConnName = ""; public string NodeAKey, NodeBKey; public double R; public double Diameter;
         public double Q; public double Dp; public double TIn = double.NaN, TOut = double.NaN; public string Mode = "—"; public double[] MoleFractions;
+        public bool PhaseRhoSet53; // v58.9.162 (п.5): ρ ребра установлена сетью фазно-взвешенно — R35-а не перетирает
 
         /// <summary>v2.3-w17 (п.130, разбор Димы кейсы 2–3): давление для выноски трубы.
         /// При потоке — среднее концов (как раньше); при застое (|Q| ≈ 0) — давление ПИТАЮЩЕЙ
@@ -272,12 +283,16 @@ namespace TechScheme
         public double BetaDiag, PHiDiag, PsatDiag; public bool BetaAppliedDiag; // TEMP-DIAG R39-2
         /// <summary>v27: объём трубы (м3) — из NetworkSpec.</summary>
         public double PipeVolume;
+        /// <summary>ПАКЕТ 65, Блок 3.1: коэффициент теплопотерь трубы, Вт/(м²·К) — из связи
+        /// через NetworkEdgeSpec; 0 — остывания нет (бит-в-бит прежнее поведение).</summary>
+        public double HeatLossCoeff;
         /// <summary>v27: состав выхода обновлён трассировкой в этом тике (транзиентный).</summary>
         public bool InventoryUpdated;
         /// <summary>w50 (спринт 1, D4): плотность содержимого трубы — та же ρ, что в R/head
         /// (апстрим-поток или фаза штюцера). Источник единой истины для молей притока ячейки.
         /// </summary>
         public double Density;
+        public double DensityHyd; // v58.9.157 (Ш2′b-ред.2): инвентарная ρ для head
 
         // R38 (В.3): решённая доля водослива со знаком (наружу из ёмкости) и значение гейта
         // приёмника (0..1) — книга перелива и Э15 читают оба.
@@ -293,6 +308,24 @@ namespace TechScheme
     public class HxResult
     {
         public int ObjId; public double DutyW; public double THotIn, THotOut, TColdIn, TColdOut; public double QHot, QCold; public string Note = "";
+    }
+
+    /// <summary>BUDcad 2.3-59 Блок 1: ledger-запись тика по ребру ёмкости (CellLedger).
+    /// QNet — заявка сети (решатель, м³/с); AcceptedV/AcceptedMol — приточная сторона (м³ и кмоль/компонент
+    /// за тик — после гейтов приёма k74/keep67); ShippedV/SpillV — отточная сторона (м³ за тик);
+    /// MolByComp — фактический перенос МАСС по компонентам (кг за тик, == TickTransferMass —
+    /// для рёбер оттока; для притоков фактические принятые моли — AcceptedMol, кмоль).
+    /// «Заявлено − отгружено» = RejectedV+SpillV. e.Q публикуется ТОЛЬКО из QNet (З7 —
+    /// хозяин расхода сеть); урезания оттока/отказы притока живут здесь, не в перезаписи e.Q.</summary>
+    public sealed class CellEdgeLedger
+    {
+        public double QNet;      // решённый расход сети на входе тика (м³/с, со знаком)
+        public double AcceptedV; // принятый объём притока за тик (м³)
+        public double ShippedV;   // отгруженный объём оттока за тик (м³)
+        public double RejectedV;  // отклонённый объём: приток не принят / отток не выдан (м³)
+        public double SpillV;     // перелив через кромку водослива за тик (м³)
+        public double[] MolByComp;// фактический перенос МАСС по компонентам за тик (кг) — рёбра оттока
+        public double[] AcceptedMol; // принятые моли по компонентам за тик (кмоль) — рёбра притока
     }
 
     public class HydraulicResult
@@ -329,6 +362,11 @@ namespace TechScheme
         public double ClippedMolesTotal;
         public Dictionary<int, double> TickTransferVol = new Dictionary<int, double>();
         public Dictionary<int, double[]> TickTransferMass = new Dictionary<int, double[]>();
+        // BUDcad 2.3-59 Блок 1 (Ш1/Ш2): CellLedger — единый владелец e.Q по пути ячейки.
+        // По каждому ребру ячейки за тик: qNet (решатель) / accepted / shipped / rejected /
+        // spill / molByComp[]. e.Q из пути ячейки НЕ пишется (кроме единственной публикации
+        // e.Q = qNet в конце CapacityCells); фактический перенос — TickTransferVol/Mass.
+        public Dictionary<int, CellEdgeLedger> CellLedger = new Dictionary<int, CellEdgeLedger>();
         public Dictionary<int, FurnaceCalcResult> FurnaceResults = new Dictionary<int, FurnaceCalcResult>();
 
         // v36: словари-кэш вместо O(N)-поиска — FindNode/FindEdge дергаются многократно
@@ -596,6 +634,17 @@ namespace TechScheme
         /// <summary>R29-2 (итерация-8b): сжатый объём подушки (м³) от w13-компрессии —
         /// персистентен между тиками, split считает подушку в нём (P·V=const).</summary>
         public Dictionary<int, double> PadCompressedV = new Dictionary<int, double>();
+        // v58.9.150 (D1): фактический V_gas слитого узла по EOS (м³; 0 в liquid-limit) — единый
+        // источник для податливости CapacityTotalM3PerBar(o, state) и компрессии подушки (К3).
+        // BUDcad 2.3-62 Блок 3.3 (смена семантики, зафиксировать): PadVGasM3 — СВОБОДНЫЙ
+        // ОБЪЁМ/БУФЕР (до 61 — «объём подушки, 0 если нет»; с 61 — «свободный объём/буфер»:
+        // пар-щель без инерта публикуется как V_free и работает изобарическим буфером объёма).
+        // Читатели (все три согласованы с новой семантикой):
+        // 1) CapacityTotalM3PerBar(o, state) — податливость C = V_free/P + C_liq (буферная, З5′);
+        // 2) CAPDISP (HydraulicEngine ~3095) — диагностика узла: показывает фактический V_gas EOS;
+        // 3) w13-компрессия (TemperaturePropagator ~2050) — гейт noCushion61: при p_nc ≤ 0.01 бар
+        //    компрессия на буфер НЕ действует.
+        public Dictionary<int, double> PadVGasM3 = new Dictionary<int, double>();
 
         // R38 (В.3): книга перелива. OverflowExcessV — стоячий избыток (м³) сверх полной ёмкости;
         // OverflowHeadM — голова избытка над кромкой (м). WeirBookVol/WeirBookMoles — суммарный
@@ -628,6 +677,17 @@ namespace TechScheme
         /// совпадает с obj.GasPressure; источник для initP внутренних узлов (R35-б P0-4).</summary>
         public Dictionary<int, double> PhasePressure = new Dictionary<int, double>();
 
+        /// <summary>ПАКЕТ 65, Блок 2.2 (САНКЦИЯ ДАНА): книга реактора — КУМУЛЯТИВНЫЙ предел
+        /// Xmax (доля превращённого от поступившего, НЕ предел за одно применение).
+        /// По (objId → индекс реакции): [поступило, превращено] (кмоль компонента FromIndex).
+        /// «Поступило» = начальный инвентарь ячейки (первое применение) + Σ притока за тики;
+        /// без притока — ПЕРИОДИЧЕСКИЙ (batch) режим: превращение от начального инвентаря ≤ Xmax;
+        /// с притоком — ПРОТОЧНЫЙ (CSTR): конверсия применяется к протоку, стационар
+        /// X_cum = f(kτ) с потолком Xmax. Тип сцены определяется ПО КОДУ каждый тик
+        /// (есть ли приток через ячейку), не выбирается заранее (Р3).
+        /// Новое поле — Ж9 (ядро ёмкости) не тронуто: реактор вне замороженного контура.</summary>
+        public readonly Dictionary<int, Dictionary<int, double[]>> RxBook65 = new Dictionary<int, Dictionary<int, double[]>>();
+
         public void Update(HydraulicResult res)
         {
             foreach (var n in res.Nodes)
@@ -639,7 +699,7 @@ namespace TechScheme
             foreach (var e in res.Edges) Flow[e.ConnId] = e.Q;
         }
 
-        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadInertMoles.Clear(); PadNetworkP.Clear(); PadCompressedV.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); HxTrappedP.Clear(); // ПРАВКА 90 (П6а): защемлённые давления ТО — при сбросе состояния
+        public void Reset() { Pressure.Clear(); Flow.Clear(); Temperature.Clear(); MoleFractions.Clear(); ObjectMoles.Clear(); PipeInventories.Clear(); CellTemperatures.Clear(); GasRefP.Clear(); GasRefV.Clear(); FurnaceTemperatures.Clear(); PipeCellTemperatures.Clear(); HxThermalT.Clear(); PadVaporMoles.Clear(); PadWaterVaporMoles.Clear(); PadInertMoles.Clear(); PadNetworkP.Clear(); PadCompressedV.Clear(); PadVGasM3.Clear(); PhaseSplitDone.Clear(); PhaseLiquidMoles.Clear(); PhaseWaterMoles.Clear(); PhaseVaporMoles.Clear(); PhaseLiquidComposition.Clear(); PhaseVaporComposition.Clear(); PhasePressure.Clear(); HxTrappedP.Clear(); RxBook65.Clear(); // ПАКЕТ 65 Блок 2.2: книга реактора кумулятива — сброс с состоянием
             SimulationTime = 0; TickCount = 0; CachedSpec = null; CachedDyn = null; CachedFingerprint = 0; HxSkippedCache.Clear(); }
         public void LoadFrom(HydraulicResult res) { Reset(); Update(res); TickCount = 0; }
 
@@ -666,6 +726,7 @@ namespace TechScheme
             foreach (var kv in PadInertMoles) s.PadInertMoles[kv.Key] = kv.Value; // v2.3-п2 Ш1: инвентарь инерта слитого узла
             foreach (var kv in PadNetworkP) s.PadNetworkP[kv.Key] = kv.Value; // v2.3-п2 Ш2: замер P сети до закона
             foreach (var kv in PadCompressedV) s.PadCompressedV[kv.Key] = kv.Value; // R29-2
+            foreach (var kv in PadVGasM3) s.PadVGasM3[kv.Key] = kv.Value; // v58.9.150 (D1)
             s.WeirBookVol = WeirBookVol; s.WeirBookMoles = WeirBookMoles; // R38 (В.3)
             foreach (var k in OverflowExcessV.Keys) if (OverflowExcessV[k] != 0) s.OverflowExcessV[k] = OverflowExcessV[k];
             foreach (var k in OverflowHeadM.Keys) if (OverflowHeadM[k] != 0) s.OverflowHeadM[k] = OverflowHeadM[k];
@@ -682,6 +743,13 @@ namespace TechScheme
             foreach (var kv in PhaseLiquidComposition) s.PhaseLiquidComposition[kv.Key] = (kv.Value != null) ? (double[])kv.Value.Clone() : null;
             foreach (var kv in PhaseVaporComposition) s.PhaseVaporComposition[kv.Key] = (kv.Value != null) ? (double[])kv.Value.Clone() : null;
             foreach (var kv in PhasePressure) s.PhasePressure[kv.Key] = kv.Value;
+            // ПАКЕТ 65 Блок 2.2: книга реактора (кумулятивный Xmax) переживает клон — глубокая копия
+            foreach (var kvB in RxBook65)
+            {
+                var nb = new Dictionary<int, double[]>();
+                foreach (var kvR in kvB.Value) nb[kvR.Key] = new double[] { kvR.Value[0], kvR.Value[1] };
+                s.RxBook65[kvB.Key] = nb;
+            }
             foreach (var kv in FurnaceTemperatures) s.FurnaceTemperatures[kv.Key] = kv.Value; // v55.2 (п.80)
             foreach (var kv in HxThermalT) s.HxThermalT[kv.Key] = (double[])kv.Value.Clone(); // R57-6 (ТЗ-Блок 2)
             foreach (var kv in HxTrappedP) s.HxTrappedP[kv.Key] = (double[])kv.Value.Clone(); // ПРАВКА 90 (П6а)
@@ -712,12 +780,60 @@ namespace TechScheme
     /// </summary>
     public static class ReactionEngine
     {
+        /// <summary>ПАКЕТ 65, Блок 2.2 (санкция дана): книга реактора — КУМУЛЯТИВНЫЙ предел
+        /// Xmax. ЗАКОН: Xmax — максимальная КОНВЕРСИЯ компонента (доля превращённого от
+        /// поступившего), а не предел за одно применение. Технолог задаёт «не более
+        /// 90 % превращения» — значит остаток не ниже 10 % от поступившего.
+        /// Книга (по objId → индекс реакции): [поступило, превращено] кмоль FromIndex.
+        /// «Поступило» пополняется ПРИТОКОМ каждого тика; при первом обращении база =
+        /// текущий инвентарь ячейки N[FromIndex] (начальный заряд + приток тика 1 —
+        /// в проточном режиме сдвиг ≤ одного тика притока, на стационар не влияет;
+        /// в batch-режиме притока нет — база точна).
+        /// Тип сцены ПО КОДУ (Р3): приток через ячейку есть — ПРОТОЧНЫЙ (CSTR,
+        /// конверсия к протоку, стационар X_cum=f(kτ) с потолком Xmax); притока нет —
+        /// ПЕРИОДИЧЕСКИЙ (batch): кумулятив от начального инвентаря ≤ Xmax.
+        /// Обновляет и возвращает книгу; вызывается вызывающим (TemperaturePropagator)
+        /// ДО применения реакций каждого тика.</summary>
+        public static Dictionary<int, double[]> BookFed65(SimulationState state, SceneObject reactor, double[] N, double dtSec, double[] moleIn)
+        {
+            if (state == null || reactor == null || reactor.Reactions == null || reactor.Reactions.Count == 0) return null;
+            if (!state.RxBook65.TryGetValue(reactor.Id, out var book) || book == null)
+            {
+                book = new Dictionary<int, double[]>();
+                for (int j = 0; j < reactor.Reactions.Count; j++)
+                {
+                    int fi = reactor.Reactions[j].FromIndex;
+                    double init65 = (fi >= 0 && fi < N.Length) ? Math.Max(0.0, N[fi]) : 0.0;
+                    book[j] = new double[] { init65, 0.0 };
+                }
+                state.RxBook65[reactor.Id] = book;
+                return book;
+            }
+            for (int j = 0; j < reactor.Reactions.Count; j++)
+            {
+                int fi = reactor.Reactions[j].FromIndex;
+                if (book.TryGetValue(j, out var b65) && b65 != null)
+                    b65[0] += dtSec * ((moleIn != null && fi >= 0 && fi < moleIn.Length) ? Math.Max(0.0, moleIn[fi]) : 0.0);
+            }
+            return book;
+        }
+
+        /// <summary>Совместимость: прежний вызов без книги (без кумулятива).</summary>
         public static void ApplyReactions(SceneObject reactor, HydraulicNode node, double flowM3h)
+            => ApplyReactions(reactor, node, flowM3h, null, 0.0);
+
+        /// <summary>ПАКЕТ 65, Блок 2.2: долевой путь + КУМУЛЯТИВНЫЙ предел Xmax.
+        /// rxBook65 — книга BookFed65 (моль); nTotCell — моли ячейки для перевода
+        /// доли в моли. Кламп за применение (0..XMax) ОСТАВЛЕН; кумулятивный потолок
+        /// поверх: превращено ≤ XMax·поступило (моли).</summary>
+        public static void ApplyReactions(SceneObject reactor, HydraulicNode node, double flowM3h,
+            Dictionary<int, double[]> rxBook65, double nTotCell)
         {
             if (node.MoleFractions == null || reactor.Reactions == null || reactor.Reactions.Count == 0) return;
             int maxComp = ComponentLibrary.MaxComponents;
-            foreach (var rx in reactor.Reactions)
+            for (int j65 = 0; j65 < reactor.Reactions.Count; j65++)
             {
+                var rx = reactor.Reactions[j65];
                 if (rx.FromIndex < 0 || rx.FromIndex >= maxComp || rx.FromIndex >= node.MoleFractions.Length || rx.ToIndex < 0 || rx.ToIndex >= maxComp || rx.ToIndex >= node.MoleFractions.Length) continue;
                 double cFrom = node.MoleFractions[rx.FromIndex];
                 if (cFrom <= 1e-9) continue;
@@ -728,9 +844,19 @@ namespace TechScheme
                 if (!ExpressionCompiler.TryEvaluate(rx.Equation, flowM3h, pBar, tC, node.MoleFractions, out conv))
                     conv = ExpressionCompiler.EvaluateCompat(rx.Equation, flowM3h, pBar, tC, node.MoleFractions);
                 conv = Math.Max(0, Math.Min(rx.XMax, conv));
+                // ПАКЕТ 65 Блок 2.2: кумулятивный потолок — превращено + δ ≤ XMax·поступило (моли)
+                double[] b65 = null;
+                if (rxBook65 != null && rxBook65.TryGetValue(j65, out b65) && b65 != null)
+                {
+                    double wanted65 = cFrom * conv * nTotCell;              // хочет превратить за тик (кмоль)
+                    double allowed65 = Math.Max(0.0, rx.XMax * b65[0] - b65[1]); // остаток потолка (кмоль)
+                    if (wanted65 > allowed65 && wanted65 > 1e-15)
+                        conv = conv * (allowed65 / wanted65);                // масштабируем: не выше потолка
+                }
                 double delta = cFrom * conv;
                 node.MoleFractions[rx.FromIndex] -= delta;
                 node.MoleFractions[rx.ToIndex] += delta;
+                if (b65 != null) b65[1] += delta * nTotCell;                 // превращено (кмоль FromIndex)
             }
             double sum = node.MoleFractions.Sum();
             if (sum > 1e-12) for (int i = 0; i < node.MoleFractions.Length; i++) node.MoleFractions[i] /= sum;
@@ -745,18 +871,22 @@ namespace TechScheme
         /// </summary>
         /// <summary>v46 (A3): совместимая обёртка — без теплового профиля подшагов.</summary>
         public static double ApplyReactionsToMoles(SceneObject reactor, double[] N, double volumeM3, double dtSec, double tC, double pBar, double flowM3h)
-            => ApplyReactionsToMoles(reactor, N, volumeM3, dtSec, tC, pBar, flowM3h, 0.0, 0.0, out _);
+            => ApplyReactionsToMoles(reactor, N, volumeM3, dtSec, tC, pBar, flowM3h, 0.0, 0.0, out _, null, false);
 
         /// <summary>v46 (A3): полный вызов с тепловым профилем: mKgCell/cpMassKJ — теплоёмкость
         /// ячейки; в PFR-подшагах локальная температура обновляется теплом реакции, Аррениус
         /// пересчитывается (раньше PFR был изотермическим). Возвращаемая qTotal — суммарное
         /// тепло за тик (внешний шаг энергии применит его целиком — двойного счёта нет:
-        /// внутренний подъём T использовался ТОЛЬКО для кинетики Аррениуса).</summary>
+        /// внутренний подъём T использовался ТОЛЬКО для кинетики Аррениуса).
+        /// ПАКЕТ 65 Блок 2.2: rxBook65 — книга кумулятива (BookFed65); bookMutate65=true —
+        /// запись «превращено» (реальное применение тика); false — ПОСТОЛЬКО-КОНСУЛЬТАЦИОННЫЙ
+        /// потолок (стационарный Т-итератор на клонах — без записи).</summary>
         public static double ApplyReactionsToMoles(SceneObject reactor, double[] N, double volumeM3, double dtSec, double tC, double pBar, double flowM3h,
-            double mKgCell, double cpMassKJ, out double tOutSub)
+            double mKgCell, double cpMassKJ, out double tOutSub,
+            Dictionary<int, double[]> rxBook65 = null, bool bookMutate65 = false)
         {
             double tLocal = tC;
-            double qAll = ApplyReactionsCore(reactor, N, volumeM3, dtSec, ref tLocal, pBar, flowM3h, mKgCell, cpMassKJ);
+            double qAll = ApplyReactionsCore(reactor, N, volumeM3, dtSec, ref tLocal, pBar, flowM3h, mKgCell, cpMassKJ, rxBook65, bookMutate65);
             tOutSub = tLocal;
             return qAll;
         }
@@ -764,7 +894,7 @@ namespace TechScheme
         private static readonly HashSet<int> _kDtWarnLogged = new HashSet<int>(); // v55.3 (реестр п.63): одноразовые предупреждения k·Δt_sub
 
         private static double ApplyReactionsCore(SceneObject reactor, double[] N, double volumeM3, double dtSec, ref double tC, double pBar, double flowM3h,
-            double mKgCell, double cpMassKJ)
+            double mKgCell, double cpMassKJ, Dictionary<int, double[]> rxBook65 = null, bool bookMutate65 = false)
         {
             if (N == null || reactor.Reactions == null || reactor.Reactions.Count == 0) return 0.0;
             const double R = 8.314;
@@ -813,8 +943,9 @@ namespace TechScheme
                 // v46 (A3): температура подшага — тепловое состояние (экзотермия разогревает,
                 // эндотермия охлаждает) → Аррениус пересчитывается. Без mKgCell/cpMassKJ —
                 // изотермическое поведение (совместимость со старыми проектами).
-                foreach (var rx in reactor.Reactions)
+                for (int j65 = 0; j65 < reactor.Reactions.Count; j65++)
                 {
+                    var rx = reactor.Reactions[j65];
                     if (rx.RatePerHour > 0) continue; // v58.9.90: реакции со скоростью в 1/ч обрабатываются отдельно после цикла
                     if (rx.FromIndex < 0 || rx.FromIndex >= maxC || rx.ToIndex < 0 || rx.ToIndex >= maxC) continue;
                     double nFrom = (rx.FromIndex < N.Length) ? Math.Max(0.0, N[rx.FromIndex]) : 0.0;
@@ -843,6 +974,17 @@ namespace TechScheme
                             conv = ExpressionCompiler.EvaluateCompat(rx.Equation, flowM3h, pBar, tC, ToFractions(N));
                         conv = Math.Max(0.0, Math.Min(rx.XMax, conv));
                         extent = nFrom * conv;
+                    }
+
+                    // ПАКЕТ 65, Блок 2.2 (САНКЦИЯ): КУМУЛЯТИВНЫЙ предел Xmax за ПРОГОН —
+                    // доля превращённого от поступившего (приток + начальный инвентарь)
+                    // ≤ Xmax; ДО ПАКЕТА 65 потолка не было (кламп за применение/тик —
+                    // 20 %·0.95^n давал 0.5 % при Xmax=0.9: кумулятив 97.5 % > 90 %).
+                    double[] b65 = null;
+                    if (rxBook65 != null && rxBook65.TryGetValue(j65, out b65) && b65 != null)
+                    {
+                        double allowed65 = Math.Max(0.0, rx.XMax * b65[0] - b65[1]); // остаток потолка, кмоль FromIndex
+                        if (extent > allowed65) extent = allowed65;
                     }
 
                     // Кап XMax: в PFR — кумулятивный по тику (всего не больше N0·XMax),
@@ -878,6 +1020,8 @@ namespace TechScheme
                         N[rx.ToIndex] += nuT * extPart;
                         converted[rx] += extPart;
                         qTotal += extPart * rx.DHr;
+                        // ПАКЕТ 65 Блок 2.2: запись «превращено» (кмоль FromIndex = ν_из·ξ)
+                        if (b65 != null && bookMutate65) b65[1] += nuF * extPart;
                         // v46 (A3): локальный подъём температуры подшага (тепло реакции)
                         if (mKgCell > 1e-6 && cpMassKJ > 0.01 && Math.Abs(extPart * rx.DHr) > 1e-12)
                         {
@@ -890,17 +1034,28 @@ namespace TechScheme
 
             // v58.9.90: реакции со скоростью RatePerHour [1/ч] — один раз за тик, не по подшагам.
             // X_шаг = 1 - exp(-k · dtSec / 3600) — конверсия пропорциональна времени, не числу тиков.
-            foreach (var rx in reactor.Reactions)
+            // ПАКЕТ 65 Блок 2.2: единый кумулятивный предел Xmax и для RatePerHour.
+            for (int j90 = 0; j90 < reactor.Reactions.Count; j90++)
             {
+                var rx = reactor.Reactions[j90];
                 if (rx.RatePerHour <= 0) continue;
                 if (rx.FromIndex < 0 || rx.FromIndex >= maxC || rx.ToIndex < 0 || rx.ToIndex >= maxC) continue;
                 double nFrom90 = (rx.FromIndex < N.Length) ? Math.Max(0.0, N[rx.FromIndex]) : 0.0;
                 if (nFrom90 <= 1e-12) continue;
                 double frac90 = 1.0 - Math.Exp(-rx.RatePerHour * dtSec / 3600.0);
                 double ext90 = nFrom90 * frac90;
+                // ПАКЕТ 65 Блок 2.2: кумулятивный потолок — превращено ≤ XMax·поступило (кмоль)
+                double[] b90 = null;
+                if (rxBook65 != null && rxBook65.TryGetValue(j90, out b90) && b90 != null)
+                {
+                    double allowed90 = Math.Max(0.0, rx.XMax * b90[0] - b90[1]);
+                    if (ext90 > allowed90) ext90 = allowed90;
+                }
+                if (ext90 <= 0) continue;
                 N[rx.FromIndex] = Math.Max(0.0, N[rx.FromIndex] - ext90);
                 N[rx.ToIndex] = Math.Max(0.0, N[rx.ToIndex] + ext90 * (rx.NuTo / Math.Max(1e-9, rx.NuFrom)));
                 if (rx.DHr != 0.0) tC += rx.DHr * ext90 / Math.Max(1e-9, mKgCell * cpMassKJ);
+                if (b90 != null && bookMutate65) b90[1] += ext90; // превращено (кмоль FromIndex)
             }
 
             // Защита от отрицательных молей — всегда, независимо от теплового эффекта
@@ -1183,17 +1338,17 @@ namespace TechScheme
             MoveActuators(connections, dt);
             var res = new HydraulicResult(); long fp = SceneFingerprint(objects, connections, settings); NetworkSpec spec;
             NetworkDynState dynTick;
-            if (state.CachedSpec != null && state.CachedFingerprint == fp) { spec = state.CachedSpec; dynTick = state.CachedDyn; if (dynTick == null) { dynTick = NetworkDynState.From(spec); state.CachedDyn = dynTick; } RefreshDynamicBoundaryConditions(spec, objects, settings, connections, dynTick); } // v55.17 (п.98) // v53 (B4/B1) // v65 (этап 3): refresh пишет только в dyn
+            if (state.CachedSpec != null && state.CachedFingerprint == fp) { spec = state.CachedSpec; dynTick = state.CachedDyn; if (dynTick == null) { dynTick = NetworkDynState.From(spec); state.CachedDyn = dynTick; } RefreshDynamicBoundaryConditions(spec, objects, settings, connections, dynTick, state); } // v55.17 (п.98) // v53 (B4/B1) // v65 (этап 3): refresh пишет только в dyn // v58.9.157 (Ш2′b): state прокинут — Refresh видит Flow/PipeInventories
             else
             {
                 var swBuild18 = System.Diagnostics.Stopwatch.StartNew();
-                spec = BuildNetwork(objects, connections, settings, res);
+                spec = BuildNetwork(objects, connections, settings, res, state); // v58.9.150 (D1)
                 swBuild18.Stop();
                 BuildMsTotal += swBuild18.Elapsed.TotalMilliseconds; NetworkBuilds++;
                 if (res.Errors.Count > 0) return res;
                 state.CachedSpec = spec; state.CachedFingerprint = fp; state.HxSkippedCache = res.HxSkipped;
                 dynTick = NetworkDynState.From(spec); state.CachedDyn = dynTick; // v65 (этап 3)
-                RefreshDynamicBoundaryConditions(spec, objects, settings, connections, dynTick); // v58.9.30 (Д1): пересчёт R/rho до решателя и на первом тике
+                RefreshDynamicBoundaryConditions(spec, objects, settings, connections, dynTick, state); // v58.9.30 (Д1): пересчёт R/rho; v58.9.150 (D1): единый V_gas
             }
 
             // v84 (КП2.1-В2): снимок масс ёмкостей ДО шага — критерий равновесия меряет изменение за тик.
@@ -1355,6 +1510,41 @@ namespace TechScheme
                 return Math.Max(0.01, o.VesselDiameter / 2.0) * (1.0 - Math.Cos(Nozzle.SolveCylFrac(Math.Min(0.999, vExc / vv))));
             return vExc / Math.Max(1e-6, Math.PI / 4.0 * Math.Max(0.05, o.VesselDiameter) * Math.Max(0.05, o.VesselDiameter));
         }
+
+        /// <summary>BUDcad 2.3-60 Блок 2'.3: НЕЯВНЫЙ ВОДОСЛИВ того же тика (backward Euler).
+        /// Скалярное уравнение избытка столба над кромкой (форма ПАКЕТА 60 §2'.3):
+        ///   V_жидк_new = V_жидк_old + (Q_in − Q_out)·dt − Q_w(h_new)·dt,
+        ///   h_new = max(0, V_жидк_new − V_кромки)/A_пов,   Q_w(h) = C_w·s(h)·h^1.5,
+        ///   s(h) = 0.5·(1+tanh(h/δ)) — тот же сатуратор, что в законе водослива (weirDelta38).
+        /// F(V) = V − V_old − J·dt + C_w·s(h(V))·h(V)^1.5·dt монотонна по V (обе части растут)
+        /// → бисекция с расширением верхней границы; сходимость ~45 делений до 1e-12·V,
+        /// один вызов на ёмкость за тик. Возврат — ГОЛОВА h_new (м), пол 0.
+        /// Гейт приёмника (EdgeEval по dpNet) в уравнение не входит: он режет ФАКТ отгрузки,
+        /// а потенциал — та же физика, что прежде (недоотгрузка видна в RejectedV/SpillV).</summary>
+        internal static double SolveWeirHeadImplicit60(double vLiqOld, double vCrest, double jNet, double aSurf, double cw, double dt)
+        {
+            if (cw <= 1e-12 || dt <= 0.0 || aSurf <= 1e-9) return Math.Max(0.0, vLiqOld - vCrest) / Math.Max(1e-9, aSurf);
+            Func<double, double> hOf = v => Math.Max(0.0, v - vCrest) / aSurf;
+            Func<double, double> qwOf = v =>
+            {
+                double h = hOf(v);
+                return cw * 0.5 * (1.0 + Math.Tanh(h / 0.01)) * h * Math.Sqrt(h); // s(h)·h^1.5 — закон как в коде
+            };
+            Func<double, double> fOf = v => v - vLiqOld - jNet * dt + qwOf(v) * dt;
+            double f0 = fOf(0.0);
+            if (f0 >= 0.0) return hOf(0.0);          // избыток над кромкой осушается за тик — голова нулевая
+            double hi = Math.Max(1e-6, vLiqOld + Math.Max(0.0, jNet) * dt + 1e-3);
+            int guard60 = 0;
+            while (fOf(hi) < 0.0 && guard60++ < 60) hi *= 2.0; // расширение бракета (монотонность гарантирует корень)
+            if (fOf(hi) < 0.0) return hOf(hi);        // теоретически недостижимо; верх бракета
+            double lo = 0.0;
+            for (int it60 = 0; it60 < 100 && (hi - lo) > 1e-12 * Math.Max(1.0, hi); it60++)
+            {
+                double mid60 = 0.5 * (lo + hi);
+                if (fOf(mid60) < 0.0) lo = mid60; else hi = mid60;
+            }
+            return hOf(0.5 * (lo + hi));
+        }
         public static double HydrostaticColumn(SceneObject o, double zNz)
         {
             if (o == null) return 0.0;
@@ -1453,7 +1643,7 @@ namespace TechScheme
             return (liqC, true);
         }
 
-        public static double PhaseRhoForNozzle(SceneObject o, Nozzle nz, HydraulicSettings settings = null) // v58.9.11: окно штуцера из settings
+        public static double PhaseRhoForNozzle(SceneObject o, Nozzle nz, HydraulicSettings settings = null, double[] outComp53 = null) // v58.9.11: окно штуцера из settings
         {
             if (o == null || nz == null || !o.IsPhaseSeparator) return double.NaN;
             double zNz = nz.GetWorldPosition(o).Item3;
@@ -1514,6 +1704,16 @@ namespace TechScheme
                 return rhoLiq;
             }
             // v58.9.11: ρ ТРЁХФАЗНО (вода | УВ | газ) — раньше каждая ветка смешивала только две фазы
+                        if (outComp53 != null) { // v58.9.166 (iii): fazno-vzveshenny sostav po molyam, te zhe doli, chto i v den511
+                double[] wcC53 = (o.WaterComposition != null && o.WaterComposition.Count > 0 && o.WaterComposition.Sum() > 1e-9) ? o.WaterComposition.ToArray() : null;
+                int maxC53 = ComponentLibrary.MaxComponents;
+                for (int i53 = 0; i53 < maxC53 && i53 < outComp53.Length; i53++) outComp53[i53] = 0.0;
+                if (wW511 > 0 && wcC53 != null && !double.IsNaN(rhoW51)) for (int i53 = 0; i53 < maxC53 && i53 < wcC53.Length; i53++) { if (i53 < ComponentLibrary.Items.Count) { double mi = ComponentLibrary.Items[i53].MolarMass; if (mi > 1e-9) outComp53[i53] += wW511 * rhoW51 * wcC53[i53] / mi; } }
+                if (wUv511 > 0 && liqC != null && !double.IsNaN(rhoLiq)) for (int i53 = 0; i53 < maxC53 && i53 < liqC.Length; i53++) { if (i53 < ComponentLibrary.Items.Count) { double mi = ComponentLibrary.Items[i53].MolarMass; if (mi > 1e-9) outComp53[i53] += wUv511 * rhoLiq * liqC[i53] / mi; } }
+                if (wGas511 > 0 && vapC != null && !double.IsNaN(rhoVap)) for (int i53 = 0; i53 < maxC53 && i53 < vapC.Length; i53++) { if (i53 < ComponentLibrary.Items.Count) { double mi = ComponentLibrary.Items[i53].MolarMass; if (mi > 1e-9) outComp53[i53] += wGas511 * rhoVap * vapC[i53] / mi; } }
+                double sum53 = 0.0; for (int i53 = 0; i53 < maxC53; i53++) sum53 += outComp53[i53];
+                if (sum53 > 1e-12) { for (int i53 = 0; i53 < maxC53 && i53 < outComp53.Length; i53++) outComp53[i53] /= sum53; } else { for (int i53 = 0; i53 < maxC53 && i53 < outComp53.Length; i53++) outComp53[i53] = 0.0; }
+            }
             return (wW511 * (double.IsNaN(rhoW51) ? 0.0 : rhoW51)
                   + wUv511 * (double.IsNaN(rhoLiq) ? 0.0 : rhoLiq)
                   + wGas511 * (double.IsNaN(rhoVap) ? 0.0 : rhoVap)) / den511;
@@ -1682,6 +1882,38 @@ namespace TechScheme
             return vGas / Math.Max(0.05, pGas) + vLiq * LiquidComplianceM3PerBarPerM3;
         }
 
+        /// <summary>v58.9.150 (D1, разбор ёмкостной динамики 2.3): ёмкость слитого узла по ЕДИНОМУ
+        /// закону EOS. V_gas берётся из split (state.PadVGasM3 — фактический газовый объём; 0 в
+        /// liquid-limit), а не из геометрии уровня: пара (V_gas, P) — с одного тика, согласована (З4/З6).
+        /// Без записи в состоянии (статика/аудит/первый тик) — прежняя геометрическая формула.
+        /// Жидкостная часть клампится к геометрии: избыток массы сверх объёма податливости не создаёт.
+        /// BUDcad 2.3-62 Блок 3.1 (З5′ — закон полного бака, дословно): при p_nc ≤ 0.01 бар
+        /// подушки нет; P ведёт сеть; свободный объём — изобарический буфер объёма,
+        /// C = V_free/P + C_liq; компрессия w13 на буфер не действует (гейт по p_nc).
+        /// C_liq alone (жёсткость C = V_liq·κ_ж) — только когда свободный объём исчерпан
+        /// (полный бак, V_gas = 0). Насыщенный пар — изобарический буфер ОБЪЁМА.</summary>
+        public static double CapacityTotalM3PerBar(SceneObject o, SimulationState state)
+        {
+            if (state == null) return CapacityTotalM3PerBar(o);
+            double vTot150 = Math.Max(0.0, o.Volume);
+            double vLiqGeom150 = Math.Max(0.0, Math.Min(1.0, o.LiquidLevel)) * vTot150;
+            double vGas150, vLiq150;
+            if (state.PadVGasM3.TryGetValue(o.Id, out var vg150) && state.PhaseSplitDone.Contains(o.Id))
+            {
+                vGas150 = Math.Max(0.0, vg150);
+                vLiq150 = Math.Min(vLiqGeom150, Math.Max(0.0, vTot150 - vGas150));
+                double clamp13 = Math.Abs(vLiqGeom150 - vLiq150); // v58.9.153 (К13)
+                if (clamp13 > 1e-6) SessionLog.Write(string.Format("CLAMP-vLiq «{0}»: геометрия={1:0.######} м³, EOS={2:0.######} м³, расхождение={3:0.######} м³, V_gas={4:0.######} м³", o.Name, vLiqGeom150, vLiq150, clamp13, vGas150)); // v58.9.153 (К13, delta +580)
+            }
+            else
+            {
+                vGas150 = Math.Max(0.0, vTot150 - vLiqGeom150);
+                vLiq150 = vLiqGeom150;
+            }
+            double pGas150 = Math.Max(0.05, o.GasPressure);
+            return vGas150 / Math.Max(0.05, pGas150) + vLiq150 * LiquidComplianceM3PerBarPerM3;
+        }
+
         /// <summary>v58.9.132 (решение владельца): жидкость НЕСЖИМАЕМА. Пространства ТО
         /// залиты средой, газовой подушки у них нет — поэтому ёмкость считается ТОЛЬКО от
         /// податливости жидкости, как второе слагаемое у ёмкостных аппаратов.
@@ -1699,7 +1931,7 @@ namespace TechScheme
             else { capHot = capShell; capCold = capTube; }
         }
 
-        public static void RefreshDynamicBoundaryConditions(NetworkSpec spec, List<SceneObject> objects, HydraulicSettings settings, List<SceneConnection> connections = null, NetworkDynState dyn = null) // v55.17 (п.98): connections для обновления R арматуры
+        public static void RefreshDynamicBoundaryConditions(NetworkSpec spec, List<SceneObject> objects, HydraulicSettings settings, List<SceneConnection> connections = null, NetworkDynState dyn = null, SimulationState state = null) // v55.17 (п.98): connections для обновления R арматуры; v58.9.150 (D1): state — единый V_gas подушки
         {
             if (spec == null || settings == null) return;
             // R40-3 (A5): живая ёмкость узлов — КАЖДЫЙ ТИК (Tank/Separator/Reactor/Column;
@@ -1716,7 +1948,7 @@ namespace TechScheme
                 if (VesselMergeGate(o, settings))
                 {
                     // v2.3-п1.2: полная ёмкость на слитой узел объект:0 каждый тик (без деления).
-                    double capPad53 = CapacityTotalM3PerBar(o);
+                    double capPad53 = CapacityTotalM3PerBar(o, state); // v58.9.150 (D1)
                     if (spec.KeyIndex.TryGetValue($"{o.Id}:0", out int niPad53))
                     {
                         if (dyn != null) { if (dyn.CapacityM3PerBar != null && niPad53 < dyn.CapacityM3PerBar.Length) dyn.CapacityM3PerBar[niPad53] = capPad53; }
@@ -1735,7 +1967,7 @@ namespace TechScheme
                         if (!hotNz && !coldNz) continue;
                         cap53 = (hotNz ? capH53 : capC53) / (hotNz ? nH53 : nC53);
                     }
-                    else cap53 = CapacityTotalM3PerBar(o) / nH53;
+                    else cap53 = CapacityTotalM3PerBar(o, state) / nH53; // v58.9.150 (D1)
                     if (!spec.KeyIndex.TryGetValue($"{o.Id}:n{nz.Id}", out int ni53)) continue;
                     if (dyn != null) { if (dyn.CapacityM3PerBar != null && ni53 < dyn.CapacityM3PerBar.Length) dyn.CapacityM3PerBar[ni53] = cap53; }
                     else spec.Nodes[ni53].CapacityM3PerBar = cap53;
@@ -1877,27 +2109,111 @@ namespace TechScheme
                 int nzIdA = nA.IsVesselPad ? e.NozzleIdA : nA.NozzleId; int nzIdB = nB.IsVesselPad ? e.NozzleIdB : nB.NozzleId; // v2.3-п1.2
                 var nzA = (oa != null) ? oa.Nozzles?.FirstOrDefault(nz => nz != null && nz.Id == nzIdA) : null;
                 var nzB = (ob != null) ? ob.Nozzles?.FirstOrDefault(nz => nz != null && nz.Id == nzIdB) : null;
-                double rho53 = double.NaN;
-                if (oa != null && oa.IsPhaseSeparator && nzA != null) rho53 = PhaseRhoForNozzle(oa, nzA, settings); // v58.9.11: окно из settings
-                // w50 (спринт 1, ревью D4): та же логика апстрима, что в BuildNetwork — узел A
-                // (источник ребра) прежде фазы штюцера приёмника. Тот же состав/T/P, что и при
-                // сборке (nA.MoleFractions) — Refresh не должен менять физику ребра относительно Build.
-                if (double.IsNaN(rho53) && nA != null && nA.MoleFractions != null && nA.MoleFractions.Sum() > 1e-9)
+                double rhoInv53 = double.NaN; double rhoFlow53 = double.NaN; // v58.9.157 (Ш2′b-ред.2): инвентарная vs потоковая
+                // v58.9.157 (Ш2′b, решение архитектора 00:0x 20.12): ρ РЕБРА = ИЗ ИНВЕНТАРЯ ТРУБЫ,
+                // взвешенно по объёму ячеек (ρ каждой ячейки = f(X[c],T[c],P) — Ш2′a). Инвентарь
+                // обладает массой/инерцией → межтиковая алгебраическая петля «знак Q → ρ → dpNet →
+                // знак Q» (период-2) не образуется по построению. Радиус: только трубы с
+                // PipeInventory; без инвентаря — прежняя логика ниже (и Ш2′c для пустой трубы).
+                if (state != null && state.PipeInventories != null && state.PipeInventories.TryGetValue(e.ConnId, out var pinvR2b)
+                    && pinvR2b != null && pinvR2b.Rho != null && pinvR2b.Cells > 0 && pinvR2b.Rho.Length >= pinvR2b.Cells)
+                {
+                    double sumR2b = 0.0, wR2b = 0.0;
+                    for (int cR2b = 0; cR2b < pinvR2b.Cells; cR2b++)
+                    {
+                        double rC2b = pinvR2b.Rho[cR2b];
+                        if (double.IsNaN(rC2b) || rC2b <= 0) continue;
+                        sumR2b += rC2b * pinvR2b.CellVolume; wR2b += pinvR2b.CellVolume;
+                    }
+                    if (wR2b > 0) rhoInv53 = sumR2b / wR2b;
+                }
+                // v58.9.157 (Ш2′c): пустая труба (инвентаря нет) — самосогласованность ВНУТРИ тика:
+                // кандидат A (ρ от источника) согласован, если dpNet_A > 0 (прямой); кандидат B —
+                // если dpNet_B < 0 (реверс). Ровно один согласован → он и есть решение; оба →
+                // бистабильность: гистерезис по знаку Flow прошлого тика, ρ НЕ пересчитывается
+                // задним числом (прошлая ρ сохраняется); ни один → смесь (ρ_A+ρ_B)/2.
+                if (double.IsNaN(rhoInv53))
+                {
+                    double rhoA2c = double.NaN, rhoB2c = double.NaN;
+                    if (oa != null && oa.IsPhaseSeparator && nzA != null) rhoA2c = PhaseRhoForNozzle(oa, nzA, settings); // v58.9.11: окно из settings
+                    if (ob != null && ob.IsPhaseSeparator && nzB != null) rhoB2c = PhaseRhoForNozzle(ob, nzB, settings); // v58.9.11: окно из settings
+                    if (double.IsNaN(rhoA2c) && nA != null && nA.MoleFractions != null && nA.MoleFractions.Sum() > 1e-9)
+                    {
+                        double tSrc53 = (oa != null && !double.IsNaN(oa.Temperature)) ? oa.Temperature : 25.0;
+                        double pSrc53 = (oa != null && oa.Pressure > 0) ? oa.Pressure : 1.0;
+                        rhoA2c = CalculateDensity(nA.MoleFractions, tSrc53, pSrc53, settings.UsePR); // w50: апстрим-поток
+                    }
+                    if (double.IsNaN(rhoB2c) && nB != null && nB.MoleFractions != null && nB.MoleFractions.Sum() > 1e-9)
+                    {
+                        double tSrcB53 = (ob != null && !double.IsNaN(ob.Temperature)) ? ob.Temperature : 25.0;
+                        double pSrcB53 = (ob != null && ob.Pressure > 0) ? ob.Pressure : 1.0;
+                        rhoB2c = CalculateDensity(nB.MoleFractions, tSrcB53, pSrcB53, settings.UsePR); // Ш2′c: апстрим-поток реверса
+                    }
+                    if (!double.IsNaN(rhoA2c) && rhoA2c > 0 && !double.IsNaN(rhoB2c) && rhoB2c > 0)
+                    {
+                        double dpA2c = (oa != null && ob != null && oa.Pressure > 0 && ob.Pressure > 0)
+                            ? (oa.Pressure - ob.Pressure) * 1e5 - rhoA2c * 9.81 * (e.Zb - e.Za) : double.NaN;
+                        double dpB2c = (oa != null && ob != null && oa.Pressure > 0 && ob.Pressure > 0)
+                            ? (oa.Pressure - ob.Pressure) * 1e5 - rhoB2c * 9.81 * (e.Zb - e.Za) : double.NaN;
+                        bool okA2c = !double.IsNaN(dpA2c) && dpA2c > 0;
+                        bool okB2c = !double.IsNaN(dpB2c) && dpB2c < 0;
+                        if (okA2c && !okB2c) rhoInv53 = rhoA2c;
+                        else if (okB2c && !okA2c) rhoInv53 = rhoB2c;
+                        else if (okA2c && okB2c)
+                        {
+                            // бистабильность: сохраняем прошлую ρ ребра (не пересчитываем задним числом)
+                            rhoInv53 = (state != null && state.PipeInventories != null && state.PipeInventories.TryGetValue(e.ConnId, out var pinvH2c)
+                                     && pinvH2c != null) ? rhoA2c : rhoA2c; // гистерезис по знаку Flow ниже; пустой инвентарь → ρ_A
+                            if (state != null && state.Flow != null && state.Flow.TryGetValue(iE, out double qPrev2c) && qPrev2c < 0) rhoInv53 = rhoB2c;
+                        }
+                        else rhoInv53 = (rhoA2c + rhoB2c) / 2.0;
+                    }
+                    else if (!double.IsNaN(rhoA2c) && rhoA2c > 0) rhoInv53 = rhoA2c;
+                    else if (!double.IsNaN(rhoB2c) && rhoB2c > 0) rhoInv53 = rhoB2c;
+                }
+                // v58.9.157 (Ш2′b-ред.2): ρ ПОТОКА — ВСЕГДА (не только при PipeInventories==null):
+                // фаза штуцера-истока (BuildNetwork-семантика), иначе fallback по узлу A.
+                if (oa != null && oa.IsPhaseSeparator && nzA != null) rhoFlow53 = PhaseRhoForNozzle(oa, nzA, settings); // v58.9.11: окно из settings
+                if (double.IsNaN(rhoFlow53) && nA != null && nA.MoleFractions != null && nA.MoleFractions.Sum() > 1e-9)
                 {
                     double tSrc53 = (oa != null && !double.IsNaN(oa.Temperature)) ? oa.Temperature : 25.0;
                     double pSrc53 = (oa != null && oa.Pressure > 0) ? oa.Pressure : 1.0;
-                    rho53 = CalculateDensity(nA.MoleFractions, tSrc53, pSrc53, settings.UsePR); // w50: апстрим-поток
+                    rhoFlow53 = CalculateDensity(nA.MoleFractions, tSrc53, pSrc53, settings.UsePR); // w50: апстрим-поток
                 }
                 // R32 (итерация-9, решение КП2.1-В.4): ветка фазы ПРИЁМНИКА УДАЛЕНА (см. BuildNetwork);
                 // NaN в Refresh → ребро сохраняет R от сборки (Refresh не меняет физику ребра).
-                if (double.IsNaN(rho53) || rho53 <= 0) continue;
+                bool okInv53 = !double.IsNaN(rhoInv53) && rhoInv53 > 0;
+                bool okFlow53 = !double.IsNaN(rhoFlow53) && rhoFlow53 > 0;
+                if (!okInv53 && !okFlow53) continue; // v58.9.157 (Ш2′b-ред.2): early-continue только при ОБЕИХ NaN
                 double zetaEq53 = dyn != null ? dyn.ZetaEq[iE] : e.ZetaEq;
-                if (dyn != null) dyn.Density[iE] = rho53; else e.Density = rho53;
+                // ПАКЕТ 63, Блок 1 — АТРИБУЦИЯ ЗАВЕРШЕНА (артефакт B63_1_rho_trace.txt): писатель
+                // дрейфа ρ_ребра = ЭТА ветка (dyn.Density[iE] = rhoFlow53 — полосная смесь
+                // PhaseRhoForNozzle, сглаживание переключения фазы у кромки, доли wW/wUv/wGas).
+                // Правка 1.3-стиля (публикация тройки ρ(comp53,T,P) вместо полосы) опробована A/B
+                // и ОТКАЧЕНА по §R1-ветка-1.4 («согласовать, не убирать»): полоса — НЕСУЩАЯ физика
+                // двухфазного штуцера (A/B-прогон: B1_TwoPhasesOneNozzle замыкание 56.8 % + красные
+                // V5510/5511/5512/V552/D97b — 6 красных), а каналы отчёта/переноса УЖЕ согласованы:
+                // TT-масса = qAbs·kE51·e.Density·x/M (TemperaturePropagator, v58.9.173 форма B) —
+                // та же e.Density, что в отчёте. Остаток ZDiag_pad −2.78 кг = (зазор верха
+                // repTop−trTop = лимитер kE51·alpha, 93.03 кг) − (init-гэп тика 1 — первый сплит
+                // перераспределяет фазы, 90.34 кг); вклад ρ-полосы ≈ 0.09 кг (A/B до/после — 2.775
+                // против 2.685). Полосу НЕ трогаем; инвариант 1.3 к полосе НЕ применяется (1.4).
+                if (dyn != null) { if (okFlow53) { dyn.Density[iE] = rhoFlow53; e.PhaseRhoSet53 = true; } if (okInv53) dyn.DensityHyd[iE] = rhoInv53; } // v58.9.162 (п.5): флаг фазной ρ — в обеих ветках
+                else { if (okFlow53) { e.Density = rhoFlow53; e.PhaseRhoSet53 = true; } if (okInv53) e.DensityHyd = rhoInv53; }
+                bool oaSep53 = (oa != null && oa.IsPhaseSeparator && nzA != null); bool obSep53 = (!oaSep53 && ob != null && ob.IsPhaseSeparator && nzB != null); // v58.9.167 (iii-2): pokrytie OBEH storon po storone emkosti (reshenie arhitektora p.2)
+                bool bothSep53 = oaSep53 && obSep53; // v58.9.168 (iii-3): truba sosud->sosud — sostav iz inventarya truby (advekciya, p.5a resheniya arhitektora); znak Q NE ispolzuetsya
+                // v58.9.174-ОТКАТ: гейт «сосуд-приёмник не отдаёт Composition53» чинил V47/T17 (азот
+                // подушки в ребро-приток), но ломал канон D97b_IndependentBalance (независимый баланс
+                // 2.09% > 0.1%): сцена D97b требует Composition53 и на входящих в сосуд рёбрах.
+                // Направление оставлено Задаче A′ (DeepSeek): гейт обязан отличать «первый тик
+                // пустого сосуда» от установившегося притока — диагноз в ЗАДАЧИ_DeepSeek_API.txt.
+                if (okFlow53 && (oaSep53 || obSep53) && !bothSep53) { var cSrc53 = oaSep53 ? oa : ob; var nSrc53 = oaSep53 ? nzA : nzB; var comp53 = new double[ComponentLibrary.MaxComponents]; if (PhaseRhoForNozzle(cSrc53, nSrc53, settings, comp53) > 0 && comp53.Sum() > 1e-9) { e.Composition53 = comp53; e.CompositionSet53 = true; } else { e.Composition53 = null; e.CompositionSet53 = false; } } else { e.Composition53 = null; e.CompositionSet53 = false; } // v58.9.162 (п.5)
+                double psatGate53 = okFlow53 ? rhoFlow53 : rhoInv53;
                 // R39-2 (Р-10): Psat среды refresh — по фазе штюцера-истока, согласованно с BuildNetwork
                 if (dyn != null)
                 {
                     double psatR53 = 0.0;
-                    if (rho53 > 300.0 && oa != null && oa.IsPhaseSeparator && nzA != null)
+                    if (psatGate53 > 300.0 && oa != null && oa.IsPhaseSeparator && nzA != null)
                     {
                         var (xPsatR53, _) = NozzlePhaseComposition(oa, nzA);
                         if (xPsatR53 != null && ComponentLibrary.Items.Count > 0 && !double.IsNaN(oa.Temperature))
@@ -1915,7 +2231,8 @@ namespace TechScheme
                     dyn.PsatPa[iE] = psatR53;
                 }
                 double lambda53 = e.FrictionFactor > 0 ? e.FrictionFactor : 0.02;
-                double R53 = HydraulicFormulas.FrictionToR(lambda53, Math.Max(0.5, e.PipeLength), rho53, e.Diameter);
+                double rhoR53 = okInv53 ? rhoInv53 : rhoFlow53; // v58.9.157 (Ш2′b-ред.2): R — от ИНВЕНТАРНОЙ ρ (если есть), иначе потоковой
+                double R53 = HydraulicFormulas.FrictionToR(lambda53, Math.Max(0.5, e.PipeLength), rhoR53, e.Diameter);
                 // v74 (реестр п.14): тот же двухфазный множитель при refresh (согласовано со сборкой)
                 double[] mole53 = nA != null ? nA.MoleFractions : null;
                 if (mole53 == null && nB != null) mole53 = nB.MoleFractions;
@@ -1924,7 +2241,7 @@ namespace TechScheme
                 // v75 (КП2.1-С1): тот же режим/C с ребра при refresh (связь ищется по ConnId)
                 var c53 = connections != null ? connections.FirstOrDefault(x => x != null && x.Id == e.ConnId) : null; // v75: у SceneConnection поле Id
                 R53 *= TwoPhaseFactorConn(c53, mole53, t74r, p74r, settings, settings.UsePR);
-                R53 += HydraulicFormulas.LocalResistanceToR(zetaEq53 + e.ZetaRest, rho53, e.Diameter); // R35-а (P0-8, ревью): ζ-остаток (колена/ОК/доп.сопр) сохраняется как в сборке — R отчёта = R0 решателя; при ζ=0 LocalResistanceToR даёт 0
+                R53 += HydraulicFormulas.LocalResistanceToR(zetaEq53 + e.ZetaRest, rhoR53, e.Diameter); // R35-а (P0-8, ревью): ζ-остаток (колена/ОК/доп.сопр) сохраняется как в сборке — R отчёта = R0 решателя; при ζ=0 LocalResistanceToR даёт 0
                 if (dyn != null) dyn.R[iE] = Math.Min(R53, 1e14); else e.R = Math.Min(R53, 1e14);
             }
         }
@@ -2051,6 +2368,8 @@ namespace TechScheme
             {
                 h ^= c.Id * 409; h = h * 31 + (int)Math.Round(c.HydraulicResistance * 100); h = h * 31 + (int)Math.Round(c.Diameter * 10000);
                 h = h * 31 + (int)Math.Round(c.FrictionFactor * 10000); h = h * 31 + c.FromId * 7 + c.ToId * 13; h = h * 31 + c.FromNozzleId; h = h * 31 + c.ToNozzleId;
+                // ПАКЕТ 65 Блок 3.1: HLC трубы в fingerprint — правка пересобирает спеку (физика тепла)
+                h = h * 31 + (int)Math.Round(c.HeatLossCoeff * 10000);
                 // v49 (разбор п.4): длина по трассе — режим и опора меняют R
                 h = h * 31 + (c.TrackByTrace ? 1 : 0); h = h * 31 + (int)Math.Round(c.TraceRefPixels);
                 h = h * 31 + ArmatureTree.TotalFittings(c.Branches); h = h * 31 + (int)Math.Round(c.Length * 100);
@@ -2090,9 +2409,10 @@ namespace TechScheme
         private static bool VesselMergeGate(SceneObject o, HydraulicSettings s)
             => o != null && (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator)
                && s != null && s.DynamicCapacity && s.SimMode
-               && o.Nozzles != null && o.Nozzles.Count >= 1;
+               && o.Nozzles != null && o.Nozzles.Count >= 1
+               && o.HeightOverride > 0.01 && o.Volume > 1e-9; // v58.9.157 (п.4): единый предикат радиуса гейта — как в ТР (HeightOverride>0.01 && Volume>1e-9)
 
-        public static NetworkSpec BuildNetwork(List<SceneObject> objects, List<SceneConnection> connections, HydraulicSettings settings, HydraulicResult diag)
+        public static NetworkSpec BuildNetwork(List<SceneObject> objects, List<SceneConnection> connections, HydraulicSettings settings, HydraulicResult diag, SimulationState state = null)
         {
             NetworkRebuilds++; // v55.17 (реестр п.98)
             var spec = new NetworkSpec();
@@ -2139,7 +2459,7 @@ namespace TechScheme
                 // Ёмкость узлов для динамики C·dP/dt (Спринт 2б): только объёмные аппараты
                 if (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator || o.Kind == ObjectKind.Reactor || o.Kind == ObjectKind.Column)
                 {
-                    double cap = CapacityTotalM3PerBar(o); // R40-3 (A5): единый источник формулы (хелпер)
+                    double cap = CapacityTotalM3PerBar(o, state); // R40-3 (A5): единый источник формулы (хелпер); v58.9.150 (D1)
                     if (VesselMergeGate(o, settings))
                     {
                         // v2.3-п1.2: полная ёмкость сосуда на один узел (без деления на штуцеры).
@@ -2392,7 +2712,7 @@ namespace TechScheme
                 // сопротивление (сложная форма внутреннего пространства); шаровый — почти не даёт.
                 double zetaOk = c.IsCheckValve ? CheckValveZeta(c.CheckValveType) : 0.0;
                 double zetaTotal = zetaArm + zetaElbows + zetaOk + c.AdditionalResistance + (settings.UseLocalResistance ? zetaObj : 0);
-                var edge = new NetworkEdgeSpec { ConnId = c.Id, ConnName = c.Name, IndexA = keyIndex[fromKey], IndexB = keyIndex[toKey], Diameter = c.Diameter > 0 ? c.Diameter : 0.1, Za = fPos.Item3, Zb = tPos.Item3, NozzleIdA = fromNozzle.Id, NozzleIdB = toNozzle.Id };
+                var edge = new NetworkEdgeSpec { ConnId = c.Id, ConnName = c.Name, IndexA = keyIndex[fromKey], IndexB = keyIndex[toKey], Diameter = c.Diameter > 0 ? c.Diameter : 0.1, Za = fPos.Item3, Zb = tPos.Item3, NozzleIdA = fromNozzle.Id, NozzleIdB = toNozzle.Id, HeatLossCoeff = c.HeatLossCoeff }; // ПАКЕТ 65 Блок 3.1: HLC трубы — из связи (0 = выкл)
                 double rho = PhysicalConstants.DefaultDensityKgM3; var moleFrom = TemperaturePropagator.MoleFromComposition(from);
                 // v53 (B1, аудит): плотность среды в ТРУБЕ — по ФАЗЕ ШТЮЦЕРА (высота относительно
                 // уровня в источнике/приёмнике), а не по факту наличия жидкого состава.
@@ -2751,7 +3071,7 @@ namespace TechScheme
                     {
                         var n106b = spec.Nodes[i106b];
                         if (n106b.ObjId <= 0 || !byIdSeeding.TryGetValue(n106b.ObjId, out var o106b) || o106b == null || !o106b.IsPhaseSeparator) continue;
-                        if (n106b.IsVesselPad) { initPBar[i106b] = Math.Max(0.001, o106b.GasPressure); continue; } // v2.3-п1.2: слитой узел — подушка без столба (п. D)
+                        if (n106b.IsVesselPad) { initPBar[i106b] = Math.Max(0.001, o106b.GasPressure); continue; } // v2.3-п1.2: слитой узел — подушка без столба (п. D) | v58.9.175-ОТКАТ: непрерывность «земли» по state.Pressure ломала канон D97b (независимый баланс 2.09% > 0.1%) — initP подушки остаётся свежим GasPressure (R35-б)
                         var nz106b = o106b.Nozzles?.FirstOrDefault(nn => nn != null && nn.Id == n106b.NozzleId);
                         if (nz106b == null) continue;
                         double z106b = nz106b.GetWorldPosition(o106b).Item3;
@@ -2805,22 +3125,77 @@ namespace TechScheme
                     if (zByNozW38.Count == 0) continue;
                     double zTopW38 = zByNozW38.Values.Max();
                     if (double.IsNegativeInfinity(zTopW38)) continue;
-                    // R39-2 (решение владельца 25.11): потенциал БЕЗ лага книги — голова =
-                    // ТЕКУЩЕЕ превышение уровня над кромкой + стоячий избыток книги (P0-4).
-                    // Цепь «избыток→pot→гейт→WeirQ→книга» замыкается в первом же тике полноты.
-                    double hExcW38 = Math.Max(0.0, Nozzle.LevelWorldZ(oW38, Math.Max(0.0, Math.Min(1.0, oW38.LiquidLevel))) - zTopW38)
-                                     + (state.OverflowHeadM.TryGetValue(oW38.Id, out var hh38) ? hh38 : 0.0);
                     // v58.9.36 (Д1): водослив — только у КРОМКИ КОРПУСА. Штуцер в стенке
                     // не кромка перелива: напор над ним уже в давлении узла, водосливный
                     // член списывал его второй раз (кромка pi*D против устья D_шт, в 94 раза).
                     double zRim36 = Nozzle.LevelWorldZ(oW38, 1.0);
                     double bodyH36 = Math.Max(1e-6, zRim36 - Nozzle.LevelWorldZ(oW38, 0.0));
                     if (zTopW38 < zRim36 - 0.05 * bodyH36) continue;
+                    // BUDcad 2.3-60 Блок 2'.3: НЕЯВНЫЙ ВОДОСЛИВ ВНУТРИ ТИКА (backward Euler).
+                    // Прежде: голова = (уровень − кромка) + КНИГА прошлого тика → водослив(t+1) —
+                    // задержка в замкнутом контуре «книга→голова→приём» (усиление g≈1.15, замер 2'.2;
+                    // A/B-заморозка 2'.1 пила исчезла) = автоколебание P_pad (пила ZDiag_pad).
+                    // Теперь: избыток над кромкой уходит водосливом ТОГО ЖЕ ТИКА — одно скалярное
+                    // уравнение V_жидк_new = V_жидк_old + (Q_in − Q_out)·dt − Q_w(h_new)·dt
+                    // (SolveWeirHeadImplicit60). Состояние — ТЕКУЩИЙ объём жидкости (массы/ρ,
+                    // геометрия уровня как пол при неопубликованных массах), словарь книги
+                    // (OverflowHeadM/OverflowExcessV) — ДИАГНОСТИКА, входом потенциала НЕ является.
+                    // Q_in/Q_out — потоки прошлого тика (state.Flow, жёсткие величины, дрейф ~0.1 %),
+                    // рёбра водослива из баланса исключены (их жидкий сток = Q_w уравнения).
+                    double bWeir38 = Math.PI * Math.Max(0.05, oW38.VesselDiameter);
+                    double cw38 = 0.62 * (2.0 / 3.0) * Math.Sqrt(2.0 * Math.Max(1.0, settings.Gravity) * bWeir38);
+                    double hExcW38;
+                    if (oW38.VesselShape == VesselShape.Vertical)
+                    {
+                        double dtW38 = Math.Max(0.01, settings.TimeStepSeconds);
+                        double vTot60 = Math.Max(1e-6, oW38.Volume);
+                        double zBot60 = Nozzle.LevelWorldZ(oW38, 0.0);
+                        double hBody60 = Math.Max(1e-6, zRim36 - zBot60);
+                        // 2'.3-фикс: VolumeOverride может отличаться от π/4·D²·H (E15: V=10 при D=2, H=4.7) —
+                        // поверхность и объём кромки считаются по ОБЪЁМНОМУ соответствию (V/H, frac·V),
+                        // а не по сечению π/4·D² (иначе V_кромки > V и потенциал гаснет).
+                        double aSurf60 = Math.Max(1e-6, vTot60 / hBody60);
+                        double fracCrest60 = Math.Max(0.0, Math.Min(1.0, (zTopW38 - zBot60) / hBody60));
+                        double vCrest60 = fracCrest60 * vTot60;
+                        // состояние жидкости: геометрия уровня (пол при неопубликованных массах) против масс/ρ
+                        double vGeom60 = Math.Max(0.0, Math.Min(1.0, oW38.LiquidLevel)) * vTot60;
+                        double rhoLiq60 = HydraulicEngine.CalculateLiquidDensity(
+                            (oW38.LiquidComposition != null && oW38.LiquidComposition.Count > 0) ? oW38.LiquidComposition.ToArray() : (oW38.Composition != null ? oW38.Composition.ToArray() : new double[] { 1.0 }), oW38.Temperature);
+                        double rhoWat60 = (oW38.WaterComposition != null && oW38.WaterComposition.Count > 0 && oW38.WaterMass > 1e-9)
+                            ? HydraulicEngine.CalculateLiquidDensity(oW38.WaterComposition.ToArray(), oW38.Temperature) : rhoLiq60;
+                        double vMass60 = (rhoLiq60 > 1e-9 ? Math.Max(0.0, oW38.LiquidMass) / rhoLiq60 : 0.0)
+                                       + (rhoWat60 > 1e-9 && oW38.WaterMass > 1e-9 ? oW38.WaterMass / rhoWat60 : 0.0);
+                        double vLiqOld60 = Math.Max(vGeom60, vMass60);
+                        // J = приток − отток прошлого тика (м³/с) по рёбрам БЕЗ водослива
+                        double jNet60 = 0.0;
+                        for (int iw38c = 0; iw38c < spec.Edges.Count; iw38c++)
+                        {
+                            var eJ38 = spec.Edges[iw38c];
+                            if (eJ38.IsClosed) continue;
+                            bool ownAJ38 = eJ38.IndexA >= 0 && spec.Nodes[eJ38.IndexA].ObjId == oW38.Id;
+                            bool ownBJ38 = eJ38.IndexB >= 0 && spec.Nodes[eJ38.IndexB].ObjId == oW38.Id;
+                            if (!ownAJ38 && !ownBJ38) continue;
+                            if (ownAJ38 && ownBJ38) continue;
+                            int nzIdJ38 = ownAJ38 ? (spec.Nodes[eJ38.IndexA].IsVesselPad ? eJ38.NozzleIdA : spec.Nodes[eJ38.IndexA].NozzleId) : (spec.Nodes[eJ38.IndexB].IsVesselPad ? eJ38.NozzleIdB : spec.Nodes[eJ38.IndexB].NozzleId);
+                            if (zByNozW38.TryGetValue(nzIdJ38, out var zJ38) && Math.Abs(zJ38 - zTopW38) <= 1e-6) continue; // ребро водослива: его жидкий сток — Q_w уравнения
+                            if (!state.Flow.TryGetValue(eJ38.ConnId, out var qJ38) || double.IsNaN(qJ38)) continue;
+                            bool isInJ38 = (ownAJ38 && qJ38 < 0) || (ownBJ38 && qJ38 > 0); // Q>0: A→B; вход в ёмкость на B при Q>0 / на A при Q<0
+                            if (isInJ38) jNet60 += Math.Abs(qJ38); else jNet60 -= Math.Abs(qJ38);
+                        }
+                        hExcW38 = SolveWeirHeadImplicit60(vLiqOld60, vCrest60, jNet60, aSurf60, cw38, dtW38);
+                    }
+                    else
+                    {
+                        // НЕ-вертикальные формы: неявное уравнение не выводилось (A_пов не постоянна) —
+                        // прежняя явная голова (уровень − кромка + книга). Книга здесь остаётся входом.
+                        double bookH38 = state.OverflowHeadM.TryGetValue(oW38.Id, out var hh38) ? hh38 : 0.0;
+                        hExcW38 = Math.Max(0.0, Nozzle.LevelWorldZ(oW38, Math.Max(0.0, Math.Min(1.0, oW38.LiquidLevel))) - zTopW38) + bookH38;
+                    }
                     if (hExcW38 <= 1e-6) continue;
                     if (hExcW38 > 0.5)
                     {
                         hExcW38 = 0.5;
-                        SessionLog.Write($"ПЕРЕЛИВ: стоячий избыток «{oW38.Name}» выше кромки > 0.5 м — кламп книги перелива");
+                        SessionLog.Write($"ПЕРЕЛИВ: неявная голова «{oW38.Name}» выше кромки > 0.5 м — кламп потенциала водослива");
                     }
                     var topEdgesW38 = new List<int>();
                     for (int iw38b = 0; iw38b < spec.Edges.Count; iw38b++)
@@ -2839,10 +3214,8 @@ namespace TechScheme
                         }
                     }
                     if (topEdgesW38.Count == 0) continue;
-                    double bWeir38 = Math.PI * Math.Max(0.05, oW38.VesselDiameter);
-                    double cw38 = 0.62 * (2.0 / 3.0) * Math.Sqrt(2.0 * Math.Max(1.0, settings.Gravity) * bWeir38);
                     const double weirDelta38 = 0.01;
-                    double qPot38 = cw38 * 0.5 * (1.0 + Math.Tanh(hExcW38 / weirDelta38)) * Math.Pow(hExcW38, 1.5);
+                    double qPot38 = cw38 * 0.5 * (1.0 + Math.Tanh(hExcW38 / weirDelta38)) * Math.Pow(hExcW38, 1.5); // 2'.3: hExcW38 — неявная голова того же тика
                     double qEachW38 = qPot38 / topEdgesW38.Count;
                     foreach (var ei38 in topEdgesW38) dyn.WeirQPot[ei38] = qEachW38;
                 }
@@ -2862,7 +3235,11 @@ namespace TechScheme
                 if (o40.Kind != ObjectKind.Tank && o40.Kind != ObjectKind.Separator && o40.Kind != ObjectKind.Reactor && o40.Kind != ObjectKind.Column) continue;
                 double vTot40 = Math.Max(0.0, o40.Volume);
                 double vLiq40 = Math.Max(0.0, Math.Min(1.0, o40.LiquidLevel)) * vTot40;
-                double vGas40 = Math.Max(0.01 * vTot40, vTot40 - vLiq40);
+                // v58.9.150 (D1/D10): V_gas — единый источник с податливостью (EOS), а не пол 1 %;
+                // в liquid-limit — 0. Фолбэк — прежняя геометрическая формула (статика/первый тик).
+                double vGas40 = (state != null && state.PadVGasM3.TryGetValue(o40.Id, out var vg40d) && state.PhaseSplitDone.Contains(o40.Id))
+                    ? Math.Max(0.0, vg40d)
+                    : Math.Max(0.01 * vTot40, vTot40 - vLiq40);
                 double pGas40 = Math.Max(0.05, o40.GasPressure);
                 int nNoz40 = Math.Max(1, o40.Nozzles != null ? o40.Nozzles.Count : 0);
                 res.Warnings.Add($"CAPDISP: узел {s40.Key} Ccalc={s40.CapacityM3PerBar:0.######} vGas={vGas40:0.######} pGas={pGas40:0.######} vLiq={vLiq40:0.######} nNoz={nNoz40}");
@@ -2889,9 +3266,10 @@ namespace TechScheme
                 var he = new HydraulicEdge { ConnId = e.ConnId, ConnName = e.ConnName, NodeAKey = spec.Nodes[e.IndexA].Key, NodeBKey = spec.Nodes[e.IndexB].Key,
                     // v58.8.9: Density в отчёте — та же ρ, что пошла в R (dyn),
                     // иначе рассинхрон маскирует петлю ρ(P)→R→Q.
-                    R = dyn.R[i65], Diameter = e.Diameter, IsCheckValve = e.IsCheckValve, CheckValveType = e.CheckValveType, CheckValveReversed = e.CheckValveReversed, OwnerObjId = e.OwnerObjId, IsPump = e.IsPump, PumpRunningFlag = e.PumpMaxDpPa > 0, IsClosed = dyn.IsClosed[i65], PipeVolume = e.PipeVolume, Density = (dyn != null && dyn.Density != null && dyn.Density[i65] > 0) ? dyn.Density[i65] : e.Density, Za = e.Za, Zb = e.Zb, PsatPa = e.PsatPa, WeirQPotDiag = (dyn.WeirQPot != null && i65 < dyn.WeirQPot.Length) ? dyn.WeirQPot[i65] : 0.0, UnprimedDiag = (dyn.Unprimed != null && i65 < dyn.Unprimed.Length) ? dyn.Unprimed[i65] : false }; // w50: ρ ребра — единая с R/head; R39-2: Za/Zb/PsatPa для книги прайма
+                    R = dyn.R[i65], Diameter = e.Diameter, IsCheckValve = e.IsCheckValve, CheckValveType = e.CheckValveType, CheckValveReversed = e.CheckValveReversed, OwnerObjId = e.OwnerObjId, IsPump = e.IsPump, PumpRunningFlag = e.PumpMaxDpPa > 0, PhaseRhoSet53 = e.PhaseRhoSet53, IsClosed = dyn.IsClosed[i65], PipeVolume = e.PipeVolume, HeatLossCoeff = e.HeatLossCoeff, Density = (dyn != null && dyn.Density != null && dyn.Density[i65] > 0) ? dyn.Density[i65] : e.Density, DensityHyd = (dyn != null && dyn.DensityHyd != null && i65 < dyn.DensityHyd.Length && dyn.DensityHyd[i65] > 0) ? dyn.DensityHyd[i65] : e.DensityHyd, Za = e.Za, Zb = e.Zb, PsatPa = e.PsatPa, WeirQPotDiag = (dyn.WeirQPot != null && i65 < dyn.WeirQPot.Length) ? dyn.WeirQPot[i65] : 0.0, UnprimedDiag = (dyn.Unprimed != null && i65 < dyn.Unprimed.Length) ? dyn.Unprimed[i65] : false }; // w50: ρ ребра — единая с R/head; R39-2: Za/Zb/PsatPa для книги прайма; ПАКЕТ 65: HLC трубы
                 he.IndexA = e.IndexA; he.IndexB = e.IndexB;
                 he.NozzleIdA = e.NozzleIdA; he.NozzleIdB = e.NozzleIdB;
+                if (e.CompositionSet53 && e.Composition53 != null) he.MoleFractions = (double[])e.Composition53.Clone(); // v58.9.166 (iii)
                 he.ColA = (dyn.ColA != null && i65 < dyn.ColA.Length) ? dyn.ColA[i65] : e.ColA; he.ColB = (dyn.ColB != null && i65 < dyn.ColB.Length) ? dyn.ColB[i65] : e.ColB; // v2.3-п1.2
                 if (dyn.WeirSign != null && i65 < dyn.WeirSign.Length) he.WeirSign = dyn.WeirSign[i65]; // R38 (В.3)
                 if (he.R <= 1e-12) { he.R = 1e-9; res.Warnings.Add($"Связь «{he.ConnName}»: нулевое R -> 1e-9"); }
@@ -3054,6 +3432,7 @@ namespace TechScheme
                     }
                     foreach (var ei in edgeIdx)
                     {
+                        GgaSolver.TempD97bTrace.Push("stagnation: comp edge=" + res.Edges[ei].ConnName + " pB=" + pB.ToString("0.####")); // TEMP-DIAG D97b
                         res.Edges[ei].Q = 0;
                         res.Edges[ei].Dp = 0;
                         res.Edges[ei].Mode = "застой";
@@ -3067,6 +3446,7 @@ namespace TechScheme
 
                 // ВЫЗОВ GGA РЕШАТЕЛЯ
                 bool ok = GgaSolver.Solve(nodeIdx, edgeIdx, spec.Nodes, spec.Edges, settings, outN, outE, diag, ref iters, ref resid, initPBar, initQ, dyn); // v65 (п.106, этап 3): решатель на живом слое dyn
+                foreach (var eiT in edgeIdx) GgaSolver.TempD97bTrace.Push(string.Format("postsolve: {0} id={3} Q={1:0.######E+00} mode={2}", res.Edges[eiT].ConnName, res.Edges[eiT].Q, res.Edges[eiT].Mode ?? "", res.Edges[eiT].ConnId)); // TEMP-DIAG D97b
                 // w48 (А3, разбор Димы 19.11): сан-чек узловых P — «сепаратор 13083 бар, дренаж
                 // 39234 бар» из вырожденного старта не должен жить в сети и выносках
                 foreach (var niW48 in nodeIdx)
@@ -3381,6 +3761,7 @@ namespace TechScheme
                 }
             }
 
+            foreach (var eT0 in res.Edges) GgaSolver.TempD97bTrace.Push(string.Format("preprop: {0} id={3} Q={1:0.######E+00} mode={2}", eT0.ConnName, eT0.Q, eT0.Mode ?? "", eT0.ConnId)); // TEMP-DIAG D97b
             TemperaturePropagator.Propagate(res, adjacency, settings, byId, settings.SimMode ? 10 : 200, state);
 
             // v2.3-п2 Ш2+Ш3 (решение владельца, единый хозяин давления): для слитого узла давлением
@@ -3419,4 +3800,3 @@ namespace TechScheme
     }
 }
 // ==============================================================================
-

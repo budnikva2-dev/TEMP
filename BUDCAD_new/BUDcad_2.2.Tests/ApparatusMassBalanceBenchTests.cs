@@ -1,4 +1,4 @@
-
+﻿
 // ==============================================================================
 // ApparatusMassBalanceBenchTests.cs — BUDcad 2.3: стенд массового баланса аппарата.
 // Диагностика: сохраняется ли масса ПОКОМПОНЕНТНО (вода и метан отдельно) в
@@ -980,6 +980,7 @@ namespace TechScheme.Tests
             var sb = new System.Text.StringBuilder();
             sb.Append("МБ06 измельчение шага и замыкание массы (аппарат, вода/метан)\n");
             int[] ks = { 5, 10, 20 };
+            var m6pad = new System.Text.StringBuilder(); // TEMP-Замер (б) MB06 — откатить после замера
             var meds = new List<double>();
             var clos62 = new List<double>(); // v58.9.62: относительное замыкание по каждому K
             foreach (int K in ks)
@@ -999,7 +1000,7 @@ namespace TechScheme.Tests
                 {
                     MaxIterations = 500, Tolerance = 1e-10, RelaxationFactor = 1.0,
                     MinPressureBar = 0.001, AmbientTemperature = 20.0,
-                    SimMode = true, TimeStepSeconds = 1.0,
+                    SimMode = true, TimeStepSeconds = 1.0, DebugTraces = true, // TEMP-Замер (б) MB06: PADSUB — откатить после замера
                     DynamicCapacity = true, PipeInventory = true, PhaseSubsteps = K,
                     AddNoise = false // v58.9.84 (С-1): профиль ПРИЁМКА
                 };
@@ -1030,6 +1031,14 @@ namespace TechScheme.Tests
                         abs.Add(Math.Abs(bal));
                         sumSignedW += bal;
                         sumNetW += (GwIn - GwOut);
+                        if (Math.Abs(bal) > 0.01 || t >= 5990) m6pad.AppendLine($"t={t} HIT bal={bal:0.####} invW={invW:0.###} GwIn={GwIn:0.####} GwOut={GwOut:0.####}"); // TEMP-Замер — откатить после замера
+                    }
+                    if (t < 40 || t >= 5600) // TEMP-Замер: окно PADSUB расширенo до 6000
+                    {
+                        foreach (var mk6 in TechScheme.GgaSolver.TempD97bTrace.Lines)
+                            if (mk6.StartsWith("PADSUB") || mk6.StartsWith("tp_lim_") || mk6.StartsWith("tp_f51"))
+                                m6pad.AppendLine("t=" + t + " " + mk6);
+                        m6pad.AppendLine($"t={t} BAL invW={invW:0.####} GwIn={GwIn:0.####} GwOut={GwOut:0.####} prevW={prevW:0.####}");
                     }
                     prevW = invW;
                 }
@@ -1048,6 +1057,7 @@ namespace TechScheme.Tests
                   .Append("ЗАМЫКАНИЕ за прогон=").Append(closure.ToString("E3")).Append(" кг; ")
                   .Append("масса ").Append(firstW.ToString("0.###")).Append(" -> ").Append(lastW.ToString("0.###")).Append(" кг\n");
             }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "MB06_padsub.txt"), m6pad.ToString()); // TEMP-Замер — откатить после замера
             string path = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "MB06_refine.txt");
             try { System.IO.File.WriteAllText(path, sb.ToString()); } catch { }
             // v58.9.62 (решение владельца): критерий — НАКОПЛЕННОЕ замыкание, не мгновенная

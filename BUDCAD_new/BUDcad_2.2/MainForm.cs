@@ -45,6 +45,12 @@ namespace TechScheme
         private System.Windows.Forms.Timer _simTimer;
         private SimulationState _simState;
         private Button _simButton;
+
+        // v58.9.174 (ЗАДАЧА F): localhost-API — запрос из Program.Main (ключи --api-port/--api-token).
+        // По умолчанию ВЫКЛЮЧЕН (ТЗ 5A: включается ТОЛЬКО явным действием владельца).
+        public static bool ApiPortRequested;
+        public static string ApiTokenRequested;
+        private TechScheme.Api.BudcadApiServer _apiServer;
         // v2.3-w8: статусбар
         private StatusStrip _statusStrip;
         private ToolStripStatusLabel _statusChip;
@@ -110,6 +116,38 @@ namespace TechScheme
             BuildUi();
             ComponentLibrary.Load();
             Log("Добро пожаловать в " + AppTitle + ". Кликните по штуцеру-кубу для связи.");
+
+            // v58.9.174 (ЗАДАЧА F): localhost-API поднимается ТОЛЬКО по ключу запуска
+            // --api-port N [--api-token T] (Program.Main). Сервер работает над ТОЙ ЖЕ
+            // сценой, что и UI: BudcadApiScene-адаптер поверх _canvas.Objects/Connections.
+            // По умолчанию ВЫКЛЮЧЕН (ТЗ 5A). Выключение — закрытие приложения.
+            if (ApiPortRequested)
+            {
+                try
+                {
+                    // v58.9.174: сервер работает над ЖИВОЙ сценой канваса — «одна истина»
+                    // (TЗ 5A: UI и агенты вызывают одни команды над одними данными).
+                    // Settings — из UI-настроек проекта (HydraulicsData → HydraulicSettings).
+                    var apiSettings = new HydraulicSettings
+                    {
+                        MaxIterations = _hydraulicsData.MaxNewtonIterations,
+                        Tolerance = _hydraulicsData.ConvergenceTolerance,
+                        RelaxationFactor = _hydraulicsData.RelaxationFactor,
+                        DynamicCapacity = _hydraulicsData.DynamicCapacity,
+                        PipeInventory = _hydraulicsData.PipeInventory,
+                        UsePR = _hydraulicsData.UsePR,
+                    };
+                    var apiScene = TechScheme.Api.BudcadApiScene.Wrap(_canvas.Objects, _canvas.Connections, apiSettings, _simState ?? new SimulationState());
+                    _apiServer = new TechScheme.Api.BudcadApiServer(apiScene, new TechScheme.Api.BudcadApiOptions { Token = ApiTokenRequested });
+                    _apiServer.Start();
+                    Log("API: локальный сервер запущен — http://127.0.0.1:" + _apiServer.Port + (string.IsNullOrEmpty(ApiTokenRequested) ? " (без токена)" : " (токен задан)"));
+                }
+                catch (Exception exApi)
+                {
+                    Log("API: НЕ запущен — " + exApi.Message);
+                    _apiServer = null;
+                }
+            }
         }
 
         private void BuildUi()
@@ -2013,6 +2051,7 @@ private void Log(string message)
                     Roughness = c.Roughness,
                     FrictionFactor = c.FrictionFactor,
                     Length = c.Length,
+                    HeatLossCoeff = c.HeatLossCoeff, // ПАКЕТ 65 Блок 3.1: HLC трубы (0 = выкл)
                     IsCheckValve = c.IsCheckValve,
                     CheckValveReversed = c.CheckValveReversed,
                     CheckValveLeakageRatio = c.CheckValveLeakageRatio,
@@ -2246,6 +2285,7 @@ private void Log(string message)
                         Roughness = cd.Roughness,
                         FrictionFactor = cd.FrictionFactor > 0 ? cd.FrictionFactor : 0.02,
                         Length = cd.Length,
+                        HeatLossCoeff = cd.HeatLossCoeff, // ПАКЕТ 65 Блок 3.1: HLC трубы (0 = выкл; старые JSON без поля → 0)
                         IsCheckValve = cd.IsCheckValve,
                         CheckValveReversed = cd.CheckValveReversed,
                         CheckValveLeakageRatio = cd.CheckValveLeakageRatio > 0 ? cd.CheckValveLeakageRatio : 0.01,

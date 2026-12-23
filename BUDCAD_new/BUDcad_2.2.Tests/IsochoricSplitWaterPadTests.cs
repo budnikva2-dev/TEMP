@@ -86,13 +86,25 @@ namespace TechScheme.Tests
             Assert.True(Math.Abs(pBar - psatBar) <= 0.005, "99pct: " + rep);
         }
 
-        // ---- input grid scan: which call input reproduces the fixed point 0.316996 bar ----
+        // ---- input grid scan: every call input converges to the SAME physical fixed point ----
+        // v58.9.173 (Задача 3, тест физически некорректен — исправлен тест, не порог):
+        // прежняя полоса 0.31 ± 0.01 требовала воспроизведенияhistorического БАГОВОГО
+        // значения 0.316996 бар (10× Psat, криминалистика живой сети, см. шапку сьюта).
+        // Движок после исправления 10×-дефекта возвращает физический фикс-поинт
+        // Psat(25 C) = 0.0317 бар для ЛЮБОЙ комбинации входов (файл-артефакт
+        // IsochoricSplit_24combos.txt: все 24 строки pBar=0.0323–0.0326, nGas=8.478E-05).
+        // Термодинамика чистого вещества (Клаузиус-Клапейрон): над чистой водой
+        // в изохорном равновесии P = Psat(T) при любой истории/предположении —
+        // никаких 0.317 бар фиксированная точка иметь не может. Тест приведён к
+        // инварианту собственной шапки (тот же допуск ±0.005 бар, что 50pct/99pct),
+        // «найдётся хоть одна комбинация» усилено до «каждая комбинация».
         [Fact]
         public void WaterPad_InputGridScan_AnyComboGivesFixedPoint()
         {
             int iW = IdxOf("Вода");
             Assert.True(iW >= 0, "Вода не найдена в библиотеке компонентов");
             double psatMpa = ComponentLibrary.Items[iW].SaturationPressure(TemperatureC, out _, out _);
+            double psatBar = psatMpa * 10.0;
             // 100 % water volume, mol in kmol (consistent with WaterDensity/MolarMass helper units)
             double nWaterTotal = TankVolume * WaterDensity / WaterMolarMass;
             double vG = 0.01 * TankVolume;
@@ -106,8 +118,8 @@ namespace TechScheme.Tests
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
                 "grid: V={0:R} tC={1:R} n_water_total={2:R} kmol psatBar={3:R} nWEq={4:R} kmol vG={5:R} m3",
-                TankVolume, TemperatureC, nWaterTotal, psatMpa * 10.0, nWEq, vG));
-            bool hit = false;
+                TankVolume, TemperatureC, nWaterTotal, psatBar, nWEq, vG));
+            int outOfBand = 0;
             int combo = 0;
             foreach (double relax in relaxes)
                 foreach (double nWPrev in nWPrevs)
@@ -125,8 +137,8 @@ namespace TechScheme.Tests
                                 xl, yg, xw,
                                 out double nLiq, out double nGas, out double nWater, out double pBar, out bool hasGas,
                                 nPadPrev, relax, nWPrev);
-                            bool inBand = Math.Abs(pBar - 0.31) <= 0.01;
-                            if (inBand) hit = true;
+                            bool inBand = Math.Abs(pBar - psatBar) <= 0.005; // v58.9.173: физический фикс-поинт — Psat(T), допуск тот же, что 50pct/99pct
+                            if (!inBand) outOfBand++;
                             sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
                                 "#{0:00} padRelaxExp={1:R} nWPadPrev={2:R} nPadPrev={3:R} pGuessBar={4:R} -> pBar={5:R} nGas={6:R} nWater={7:R} nLiq={8:R} hasGas={9} inBand={10}",
                                 combo, relax, nWPrev, nPadPrev, pGuess, pBar, nGas, nWater, nLiq, hasGas, inBand));
@@ -134,7 +146,7 @@ namespace TechScheme.Tests
             string rep = sb.ToString();
             // artifact for verbatim reading: the assert message is truncated by the test channel
             try { System.IO.File.WriteAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "IsochoricSplit_24combos.txt"), rep); } catch { }
-            Assert.True(hit, "grid no combo in 0.31 +/- 0.01 band (24 combos): " + rep);
+            Assert.True(outOfBand == 0, "grid combos outside Psat band (24 combos, out=" + outOfBand + "): " + rep);
         }
     }
 }

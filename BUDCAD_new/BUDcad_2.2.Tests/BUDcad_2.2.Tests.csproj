@@ -128,7 +128,13 @@
     <Compile Include="TankStationInvariantTests.cs" /><!-- v58.8.3 -->
     <Compile Include="NozzleWindowBenchTests.cs" /> <!-- v58.9.1: стенд окна штуцера (Category=Bench) -->
     <Compile Include="ApparatusMassBalanceBenchTests.cs" /> <!-- BUDcad 2.3: стенд массового баланса аппарата (Category=Bench) -->
-    <Compile Include="MassBalanceInvariantTests.cs" /> <!-- v58.9.46: инварианты материального баланса (П1ж, П5е) -->
+    <Compile Include="MassBalanceInvariantTests.cs" />
+    <Compile Include="NextStageProbes62.cs" /> <!-- v58.9.46: инварианты материального баланса (П1ж, П5е) -->
+    <Compile Include="EjectorEntrainmentTests63.cs" /> <!-- ПАКЕТ 63, Блок 2.4: ПОСТОЯННЫЙ эталон эжекции (Дима 4.1) — u при нулевой обязанности, монотонность по P_out, закрытый ACT, массовый баланс -->
+    <Compile Include="CalloutUnits63Tests.cs" /> <!-- ПАКЕТ 63, Блок 4.5: контрольная точка нм³/ч (ГОСТ 2939-63) и базис узлового P (изб) -->
+    <Compile Include="ArmatureDefault64Tests.cs" /> <!-- ПАКЕТ 64, Блок 3.1 (санкция doc1): новая арматура по умолчанию ЗАКРЫТА; сцены с явным Open не тронуты -->
+    <Compile Include="Paket64Probes.cs" /> <!-- ПАКЕТ 64, замер-пробы: 3.5 улитка насоса ВЫКЛ, 3.6 персист round-trip, 4.1 политропа компрессора, 5.1 реактор X-за-проход, 6.1 UA трубы -->
+    <Compile Include="Paket65Tests.cs" /> <!-- ПАКЕТ 65, эталоны по ЗАКОНУ (Ж10): 1.3 политропа компрессора (абс-ratio + k по составу), 2.3 Xmax реактора кумулятив, 3.2 UA трубы профиль -->
     <Compile Include="TrappedHxPressureP6aTests.cs" /> <!-- ПРАВКА 90 (П6а): защемлённое давление сторон ТО -->
     <Compile Include="EjectorP8Tests.cs" /> <!-- ПРАВКА 90 (П8б/в): пускатель/знак/K=0.2/противодавление -->
     <Compile Include="P9ePortNameResolveTests.cs" /> <!-- ПРАВКА 91 (v58.9.129): резолв линии всаса по id ИЛИ имени порта -->
@@ -143,7 +149,10 @@
     <Compile Include="P9eLiquidBlockCompressorTests.cs" /> <!-- З144 (шаг 5): якорь П9е — жидкость через компрессор, гейт живой -->
     <Compile Include="BuildHygieneTests.cs" /> <!-- v58.9.2 (Н-1): гигиена — все *.cs обязаны быть в csproj -->
     <Compile Include="IsochoricSplitWaterPadTests.cs" /> <!-- ЗАДАЧА: прямой вызов IsochoricSplit — давление подушки над чистой водой равно Psat -->
-    <Compile Include="R57KlicheImportTests.cs" /> <!-- R57 (ТЗ сверка 1): импорт клешё на реконструированном xlsx заказчика --> <!-- R57 (ТЗ Блок 2): ядро V1 (идентичность) + Undo/Redo + буфер обмена --> <!-- R57 (ТЗ Блок 2): эталоны ТО CP≠, метрика дисбаланса, перелив, инерция ТО --> <!-- r55 (TASK_17): вода через ТО — водяной слой с первого тика -->
+    <Compile Include="IsochoricSplitPure60Tests.cs" /> <!-- BUDcad 2.3-60 Блок 3.3: юнит-тесты чистой функции split + инвариант вместимости (спилл) -->
+    <Compile Include="D97bProbeTests.cs" /> <!-- ПРОБНИК D97б (ТЗ п.2) -->
+    <Compile Include="R57KlicheImportTests.cs" />
+    <Compile Include="BudcadApiTests.cs" /> <!-- v58.9.174 (ЗАДАЧА F/G): тесты API-слоя + сверка руководства -->
   </ItemGroup>
 
   <ItemGroup>

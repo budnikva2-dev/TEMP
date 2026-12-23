@@ -151,11 +151,25 @@ namespace TechScheme.Tests
                     if (qOut > 1e-12) { sumG += g; sumT += gT; sumDev += Math.Abs(g - gT); maxG = Math.Max(maxG, g); }
                     double mKg = CellMassKg(tank);
                     masses.Add(mKg);
-                    Assert.True(mKg <= 1.05 * 997.0 * tank.Volume,
+                    // BUDcad 2.3-61 Блок D (санкция пакета 56 D5, восстановлено): 5 % запас исторически
+                    // скрывал нарушение до 628 кг; при гарантии вместимости excess=0 (спилл, Блок C),
+                    // порог 0.1 % ловит регресс сразу.
+                    Assert.True(mKg <= 1.001 * 997.0 * tank.Volume,
                         "S1 " + m.Name + ": масса сверх вместимости m=" + mKg.ToString("0.#", Inv)
                         + " t=" + t + " L=" + tank.LiquidLevel.ToString("0.#####", Inv)
                         + " WL=" + tank.WaterLevel.ToString("0.#####", Inv)
                         + " P=" + tank.GasPressure.ToString("0.#####", Inv));
+                    // v58.9.150 (D6, В4): погружённый штуцер — газа в потоке НЕТ. Мольный состав
+                    // воды-пара от воды-жидкости не различает, наблюдаемая — плотность сечения
+                    // ребра оттока (w50: e.Density — та же ρ, что в R/head). Допуск из геометрии
+                    // окна: ассерт только когда глубина погружения больше полу-полосы окна
+                    // (иначе окно переходное — следы газа легальны по самой геометрии окна).
+                    double dSub51 = hWater - zOut;
+                    if (dSub51 > Math.Max(1e-9, m.Band))
+                    {
+                        double rho6 = (eOut != null) ? eOut.Density : 0.0;
+                        Assert.True(rho6 > 900.0, "S1 " + m.Name + ": погружённый штуцер несёт газ в потоке (rho=" + rho6.ToString("0.###", Inv) + " t=" + t + ")");
+                    }
                 }
                 double gasAvg = (nTicks > 0) ? sumG / nTicks : 0.0;
                 // v58.9.2: печать факта, цели и staleness (средняя |факт − цель|)

@@ -73,6 +73,17 @@ namespace TechScheme
             return (R, dR);
         }
 
+        // TEMP-DIAG D97b (сносится при чистке D5): трассировка гейтов EdgeEval — кто зануляет Q
+        public static class TempD97bTrace
+        {
+            public static List<string> Lines = new List<string>();
+            public static void Begin(int owner, int m, double dpNet, double R0) { Lines.Clear(); Lines.Add(string.Format("begin m={0} owner={1} dpNet={2:0.######E+00} R0={3:0.######E+00}", m, owner, dpNet, R0)); }
+            public static List<string> PadLines = new List<string>(); // v58.9.153 (К5): кросс-тик — Begin НЕ очищает PadLines
+            public static bool PadLinesEnabled = false; // v58.9.154 (корректировка п.2): PadLines собирается ТОЛЬКО под флагом — иначе OOM/крэш тест-хоста на длинных прогонах (~70000 тиков × ~20 строк)
+            public static void Push(string tag) { Lines.Add(tag); if (PadLinesEnabled) PadLines.Add(tag); } // v58.9.153 (К5) + флаг v58.9.154
+            public static void End(double q, double g, double weirQ, double beta) { Lines.Add(string.Format("final Q={0:0.######E+00} G={1:0.######E+00} weirQ={2:0.######E+00} beta={3:0.####}", q, g, weirQ, beta)); }
+        }
+
         public struct EdgeEvalRes { public double Q; public double G; public double DQdPin; public double WeirQ; public double BetaDiag; public double PHiDiag; public double PsatDiag; public bool BetaAppliedDiag; } // R38 (В.3) + TEMP-DIAG R39-2
 
         // R37 (ревью QWEN P0-1/P0-2, Э13): ЕДИНАЯ оценка звена — расход q, проводимость g и
@@ -86,7 +97,7 @@ namespace TechScheme
             double pOut = double.NaN, double headFull = double.NaN) // R39-2 (Р-10): pOut/headFull — для β-размыкания сифона
         {
             var res37 = new EdgeEvalRes();
-            if (!activeEdge) return res37;
+            if (!activeEdge) { TempD97bTrace.Push("gate:inactive"); return res37; }
             // v58.4.5: известный НУЛЕВОЙ расход активной струи (кран ACT закрыт / только обратный
             // переток — см. QActOf) ⇒ подсоса нет: suc-ребро не даёт ни расхода, ни проводимости.
             // qActEjector = −1 — ссылка вне подграфа: suc-блок не рассматривается (прежнее поведение).
@@ -94,6 +105,7 @@ namespace TechScheme
             // Порог 1e-12; qActEjector = -1 — служебный признак «вне подграфа», НЕ ловим.
             if (e.EjectorActiveEdgeIdx >= 0 && qActEjector >= 0.0 && qActEjector <= 1e-12)
             {
+                TempD97bTrace.Push("gate:ejector_zero qAct=" + qActEjector.ToString("0.######E+00"));
                 res37.Q = 0.0;
                 res37.G = 0.0;
                 res37.DQdPin = 0.0;
@@ -170,7 +182,12 @@ namespace TechScheme
                     res37.Q = (1.0 - betaCav43) * qFull43;
                     res37.WeirQ = (1.0 - betaCav43) * res37.WeirQ;
                 }
-                if (!wantG && double.IsNaN(qOverrideG)) return res37;
+                if (!wantG && double.IsNaN(qOverrideG))
+                {
+                    TempD97bTrace.Push(string.Format("end-q R={0:0.######E+00} dpNet={1:0.######E+00} qGen={2:0.######E+00} weirQ={3:0.######E+00} beta={4:0.####} gasLim={5:0.###E+00} unprimed={6} dens={7:0.#} pump={8} dpMax={9:0.###E+00} ejIdx={10} okRev={11} cv={12} closed={13}",
+                        R, dpNet, qGen87, res37.WeirQ, betaCav43, e.GasInvLimitQ, e.Unprimed, e.Density, e.IsPump, e.PumpMaxDpPa, e.EjectorActiveEdgeIdx, okReverse, e.IsCheckValve, e.IsClosed));
+                    return res37;
+                }
                 double qG87 = double.IsNaN(qOverrideG) ? qGen87 : qOverrideG;
                 double qMin87 = 1e-7 * Math.Sqrt(pScalePa / Math.Max(1e-12, R0));
                 // R37 (P0-1): честная производная квадратичного закона с R_eff(dp):
@@ -212,12 +229,34 @@ namespace TechScheme
             // --- насос/эжектор: расход (Q-часть) ---
             double dpMax = Math.Max(0.0, e.PumpMaxDpPa);
             double qMax = Math.Max(1e-9, e.PumpMaxQ);
+            // ПАКЕТ 63, Блок 2.3а (Дима 4.1, закон из пакета): эжектор подсасывает МОМЕНТОМ
+            // рабочей струи, а не перепадом suc→out. Номинал характеристики всаса = K·q_act
+            // (K — паспортный коэффициент эжекции q_пас/q_акт; UI: «реальные эжекторы 0.2–1.5»),
+            // а НЕ PumpMaxFlow (насосный номинал, к эжектору отношения не имеющий). Номинал
+            // ЗАМОРОЖЕН на тик полем EjectorEntrNomQ = K·q_act(прошлый тик, initQ) — вычисляется
+            // в Solve на eff-копии (явный лаг, как посев initP; живая связь номинала с итерируемым
+            // q_act рвёт сходимость Ньютона — замер 63: P8b/K1 «не сошлась»). Парабола
+            // q=√((dpNet+dpMax_eff)/A) остаётся ДЕГРАДАЦИЕЙ по обязанности сжатия: при
+            // P_out≈P_suc (нулевая обязанность) q_suc→K·q_act (максимум эжекции), при
+            // обязанности = EjectorSuctionDpBar (ёмкость подъёма) q_suc→0. Форма A=R+dpMax/qNom²
+            // сохранена — тождество функции/якобиана (R37) автоматом (A37q и A37 от одного qMax).
+            // Первый тик (нет initQ/номинала) — прежний номинал PumpMaxQ; со 2-го тика — паспортная
+            // эжекция (установление режима — с тика 2, как в замере 62). Скейлинг ёмкости подъёма
+            // по струе (qNom24=PumpMaxQ — проектный расход струи) и все гейты не тронуты: струя выкл
+            // (qActEjector≤1e-12→Q=0, v58.4.5), абсолютное противодавление (EjectorMaxBackpressurePa,
+            // ПРАВКА 90 П8в), реверс (dpNet<−dpMax), фазовый запрет (П9е). РАНЕЕ (ΔP-driven): номинал
+            // PumpMaxQ=100 м³/ч давал A=1e3+5e4/(0.0278²)=6.5e7 — при обязанности 0.4986 бар из 0.5
+            // (сопротивление выхлопной линии) остаток 140 Па → q_suc=5.34 м³/ч = 0.8 % от паспортного
+            // K·q_act=671 м³/ч (замер 62: u_масс=2.9e-4 против нормы 0.2–1.0 — в ~1000 раз; Дима 4.1).
+            if (e.EjectorActiveEdgeIdx >= 0 && e.EjectorEntrNomQ > 0)
+                qMax = Math.Max(1e-9, e.EjectorEntrNomQ); // 2.3а: номинал = замороженная характеристика K·q_act
             // v58.9.74 (Дима П9е, решение владельца): газовая машина не качает жидкость.
             // Порог штатный: Beta > 0.5 = газ. При неизвестной фазе (NaN) НЕ запрещаем —
             // иначе сцены без состава потеряли бы расход. Конвенция Q=0/G=0 как у
             // существующей блокировки обратного перепада выше напора.
             if (e.GasMachine && e.EjectorPhaseForbid && !double.IsNaN(e.SuctionBeta) && e.SuctionBeta >= 0.0 && e.SuctionBeta < 0.5) // ПРАВКА 90 (П8в п.12): флаг фазового запрета — только эжектору снимаемый, компрессор всегда true
             {
+                TempD97bTrace.Push("gate:gas_machine");
                 res37.Q = 0.0;
                 res37.G = 0.0;
                 res37.DQdPin = 0.0;
@@ -247,6 +286,7 @@ namespace TechScheme
             // Блокировка обратного перепада выше напора оставлена ТОЛЬКО для работающего насоса.
             if (dpMax > 0.0 && dpNet < -dpMax)
             {
+                TempD97bTrace.Push("gate:pump_reverse dpNet=" + dpNet.ToString("0.###E+00") + " dpMax=" + dpMax.ToString("0.###E+00"));
                 res37.Q = 0.0;
                 res37.G = 0.0;
                 res37.DQdPin = 0.0;
@@ -257,6 +297,7 @@ namespace TechScheme
             // выше (Q=G=DQdPin=0), порог — из поля; 0 = не задано (сорыв только по ΔP всаса, п.24).
             if (dpMax > 0.0 && e.EjectorMaxBackpressurePa > 0.0 && !double.IsNaN(pOut) && pOut > e.EjectorMaxBackpressurePa)
             {
+                TempD97bTrace.Push("gate:ejector_backp");
                 res37.Q = 0.0;
                 res37.G = 0.0;
                 res37.DQdPin = 0.0;
@@ -506,7 +547,7 @@ namespace TechScheme
                     var c65 = specEdges[i65].ShallowCopy();
                     if (i65 < dyn.R.Length)
                     {
-                        c65.R = dyn.R[i65]; c65.Density = dyn.Density[i65]; c65.IsClosed = dyn.IsClosed[i65];
+                        c65.R = dyn.R[i65]; c65.Density = dyn.Density[i65]; c65.DensityHyd = (dyn.DensityHyd != null && i65 < dyn.DensityHyd.Length) ? dyn.DensityHyd[i65] : double.NaN; c65.IsClosed = dyn.IsClosed[i65];
                         c65.GasInvLimitQ = dyn.GasInvLimitQ[i65]; c65.GasInvAtA = dyn.GasInvAtA[i65];
                         c65.ZetaArm = dyn.ZetaArm[i65]; c65.ZetaEq = dyn.ZetaEq[i65];
                         if (i65 < dyn.WeirQPot.Length) { c65.WeirQPot = dyn.WeirQPot[i65]; c65.WeirSign = dyn.WeirSign[i65]; } // R38 (В.3)
@@ -516,6 +557,19 @@ namespace TechScheme
                     effE65.Add(c65);
                 }
                 specEdges = effE65;
+                // ПАКЕТ 63, Блок 2.3а: номинал характеристики эжекции K·q_act — ЗАМОРОЖЕН на тик
+                // (initQ = потоки прошлого тика, глобальный индекс ребра; явный лаг). eff-копия —
+                // спек не трогаем. Первый тик (нет initQ/NaN) — номинал не задан (EdgeEval — прежний
+                // PumpMaxQ); закрытая ACT-ветка (q_act=0) — номинал 0 — ветка остаётся пассивной.
+                for (int i63 = 0; i63 < effE65.Count; i63++)
+                {
+                    var c63 = effE65[i63];
+                    if (c63.EjectorActiveEdgeIdx >= 0 && c63.EjectorEntrainmentRatio > 0)
+                    {
+                        double qAct063 = (initQ != null && c63.EjectorActiveEdgeIdx < initQ.Length && !double.IsNaN(initQ[c63.EjectorActiveEdgeIdx])) ? Math.Max(0.0, initQ[c63.EjectorActiveEdgeIdx]) : -1.0;
+                        c63.EjectorEntrNomQ = (qAct063 > 1e-12) ? c63.EjectorEntrainmentRatio * qAct063 : -1.0;
+                    }
+                }
             }
 
             var local = new Dictionary<int, int>();
@@ -609,7 +663,7 @@ namespace TechScheme
                 ea[m] = local.ContainsKey(e.IndexA) ? local[e.IndexA] : -1;
                 eb[m] = local.ContainsKey(e.IndexB) ? local[e.IndexB] : -1;
                 R0[m] = Math.Max(1e-12, e.R);
-                head[m] = e.Density * settings.Gravity * (e.Zb - e.Za);
+                head[m] = (e.DensityHyd > 0 ? e.DensityHyd : e.Density) * settings.Gravity * (e.Zb - e.Za); // v58.9.157 (Ш2′b-ред.2): head — от ИНВЕНТАРНОЙ ρ (fallback потоковой)
                 colA[m] = e.ColA; colB[m] = e.ColB; // v2.3-п1.2: столб концов (0 — не ёмкостный)
                 // Исключаем ФАКТИЧЕСКИ закрытую арматуру (v21-B4): признак — IsClosed из BuildNetwork
                 // (ActualOpen ≤ 0.001). Порог «R > 1e8» зависел от диаметра и рвал приоткрытые клапаны.
@@ -1136,7 +1190,9 @@ namespace TechScheme
             for (int m = 0; m < M; m++)
             {
                 double dpNet = activeEdge[m] ? pa(m, P) - pb(m, P) - head[m] : 0.0;
+                TempD97bTrace.Begin(edges[m].OwnerObjId, m, dpNet, R0[m]);
                 var evFin38 = EdgeEval(edges[m], R0[m], dpNet, pa(m, P), settings.ReffMax, pScalePa, QActOf(m), activeEdge[m], false, double.NaN, pb(m, P), head[m]); // R39-2 (Р-10)
+                TempD97bTrace.End(evFin38.Q, evFin38.G, evFin38.WeirQ, evFin38.BetaDiag);
                 Q[m] = evFin38.Q;
                 betaArr39[m] = evFin38.BetaDiag; pHiArr39[m] = evFin38.PHiDiag; psatArr39[m] = evFin38.PsatDiag; appliedArr39[m] = evFin38.BetaAppliedDiag;
                 weirShare38[m] = evFin38.WeirQ;
@@ -1158,6 +1214,7 @@ namespace TechScheme
                 if (outEdges.TryGetValue(e.ConnId, out var he))
                 {
                     he.Q = Math.Abs(Q[m]) < minFlow ? 0.0 : Q[m];
+                    TempD97bTrace.Push(string.Format("write m={0} conn={1} qm={2:0.######E+00} heQ={3:0.######E+00}", m, e.ConnId, Q[m], he.Q)); // TEMP-DIAG D97b
                     if (e.WeirSign != 0) { he.WeirQ = (Math.Abs(Q[m]) < minFlow) ? 0.0 : weirShare38[m]; he.WeirGate = gateArr38[m]; } // R38 (В.3)
                     he.WeirQPotDiag = e.WeirQPot; he.UnprimedDiag = e.Unprimed; he.BetaDiag = betaArr39[m]; he.PHiDiag = pHiArr39[m]; he.PsatDiag = psatArr39[m]; he.BetaAppliedDiag = appliedArr39[m]; // TEMP-DIAG R39-2
                 }
@@ -1211,6 +1268,7 @@ namespace TechScheme
                     diagnostics.Add($"Узел {specNodes[nodeIdx[k]].Key}: P = {P[k] / 1e5:0.####} бар < MinPressureBar."); // R40-2 (A7): k локальный → nodeIdx[k]
                 }
 
+            foreach (var kvT in outEdges) TempD97bTrace.Push(string.Format("endsolve conn={0} {1} Q={2:0.######E+00} Dp={3:0.####} mode={4}", kvT.Key, kvT.Value.ConnName, kvT.Value.Q, kvT.Value.Dp, kvT.Value.Mode ?? "")); // TEMP-DIAG D97b
             if (!converged && diagnostics.Count == 0)
                 diagnostics.Add($"GGA: не сошлось за {settings.MaxIterations} итераций, невязка {scaledResidual:0.###e0}.");
 

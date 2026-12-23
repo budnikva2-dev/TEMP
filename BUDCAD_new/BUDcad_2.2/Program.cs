@@ -8,8 +8,16 @@ namespace TechScheme
 {
     internal static class Program
     {
+        /// <summary>v58.9.174 (ЗАДАЧА F): --api-token T — токен localhost-API (с --api-port).</summary>
+        internal static string ApiTokenFromArgs(string[] args)
+        {
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "--api-token") return args[i + 1];
+            return null;
+        }
+
         [STAThread]
-        static void Main()
+        static int Main()
         {
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
@@ -38,7 +46,22 @@ namespace TechScheme
 
             Logger.Write("=== Запуск BUDcad 2.2 ===");
             PhysicalConstants.Load();
+
+            // v58.9.174 (ЗАДАЧА F, headless): --script / конвейер stdin — пакетный режим без UI
+            // (тот же dispatch, что и API-сервер; ТЗ 5A: явное действие владельца — сам факт
+            // запуска с ключом). Здесь же: --api-port N [--api-token T] — MainForm поднимет
+            // localhost-сервер после старта UI.
+            var cmdline = Environment.GetCommandLineArgs();
+            bool hasScript = Array.Exists(cmdline, a => a == "--script");
+            bool hasApiPort = Array.Exists(cmdline, a => a == "--api-port");
+            if (hasScript)
+            {
+                try { return TechScheme.Api.BudcadHeadless.Run(cmdline); }
+                catch (Exception exHeadless) { Logger.WriteException("headless", exHeadless); return 2; }
+            }
             SessionLog.BeginSession(MainForm.AppVersion); // v42: журнал сеанса тестирования
+            MainForm.ApiPortRequested = hasApiPort; // v58.9.174: MainForm поднимет localhost-API после старта
+            MainForm.ApiTokenRequested = ApiTokenFromArgs(cmdline);
 
             // === БЛОК АКТИВАЦИИ =================================================
             using (var activationForm = new ActivationForm())
@@ -46,13 +69,14 @@ namespace TechScheme
                 // Если пользователь закрыл форму крестиком, программа завершит работу
                 if (activationForm.ShowDialog() != DialogResult.OK)
                 {
-                    return;
+                    return 0;
                 }
             }
             // ====================================================================
 
             // Запускаем основную программу только после успешной активации
             Application.Run(new MainForm());
+            return 0;
         }
     }
 }

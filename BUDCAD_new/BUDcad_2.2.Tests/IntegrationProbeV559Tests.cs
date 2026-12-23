@@ -119,10 +119,22 @@ namespace TechScheme.Tests
                 // состав ПЕРВОЙ ЯЧЕЙКИ ТРУБЫ наблюдаемого дренажа при ON отстаёт от OFF
                 // (штюцер держит старое содержание дольше → в трубу дольше идёт вода)
 
-                var nOn = rOn.Nodes.First(n => n.ObjId == tankOn.Id && n.NozzleId == nzSlowOn.Id);
-                var nOff = rOff.Nodes.First(n => n.ObjId == tankOff.Id && n.NozzleId == nzSlowOff.Id);
-                double xOn = (nOn.MoleFractions != null && nOn.MoleFractions.Sum() > 1e-12) ? nOn.MoleFractions[iW] : 0.0;
-                double xOff = (nOff.MoleFractions != null && nOff.MoleFractions.Sum() > 1e-12) ? nOff.MoleFractions[iW] : 0.0;
+                // v58.9.150 (D7): после слияния узлов-штуцеров (v2.3-п1.2, VesselMergeGate: Tank/Separator
+                // в SimMode+DynamicCapacity) у слитого узла NozzleId=0, IsVesselPad — узла с
+                // NozzleId==nz.Id больше нет, прежний First кидал InvalidOperationException.
+                // Слоя узлов-штуцеров нет в ОБОИХ мирах (слияние не зависит от флага
+                // NozzleMiniInventory), поэтому наблюдаемые величины:
+                //  ON  — сглаженный инвентарь штуцера из СОСТОЯНИЯ (v2.3-п1.2 Р-1: ключ объект:штуцер);
+                //  OFF — фаза на конце штуцера по геометрии окна PhaseCompositionForNozzle (публичный
+                //        overload v2.3-п1.2), т.е. тот же несглаженный поток, что раньше лежал на узле.
+                // Молчаливый пропуск запрещён: TryGetValue с явным Assert (лёгкий First не разрешён).
+                var invOnKey = tankOn.Id + ":" + nzSlowOn.Id;
+                bool invOnOk = stateOn.NozzleInventories.TryGetValue(invOnKey, out var invOn);
+                Assert.True(invOnOk && invOn != null, $"ON: инвентарь медленного штуцера не записан в состояние (ключ {invOnKey})");
+                var phaseOff = TemperaturePropagator.PhaseCompositionForNozzle(tankOff, nzSlowOff.Id, SimSettings(false));
+                Assert.True(phaseOff != null, "OFF: фазный состав медленного штуцера не вычислен (PhaseCompositionForNozzle вернул null)");
+                double xOn = (invOn != null && invOn.Sum() > 1e-12) ? invOn[iW] : 0.0;
+                double xOff = phaseOff[iW];
                 if (t >= 1 && t <= 6)
                     firstDivergenceOnMinusOff = Math.Max(firstDivergenceOnMinusOff, xOn - xOff);
             }

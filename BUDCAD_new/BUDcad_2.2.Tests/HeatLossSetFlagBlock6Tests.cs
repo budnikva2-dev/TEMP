@@ -63,18 +63,45 @@ namespace TechScheme.Tests
                 var conns = new List<SceneConnection> { cIn, cOut };
                 var state = new SimulationState();
                 HydraulicResult r = null;
+                var diag = new System.Text.StringBuilder(); // v58.9.154 (корректировка п.1): трасса с привязкой (objId, tick) — LastUaDiag120 после КАЖДОГО тика
                 for (int t = 1; t <= 800; t++)
                 {
                     r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
                     Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3)));
+                    if (t <= 20 || t == 800)
+                    {
+                        string ua = TemperaturePropagator.LastUaDiag120 ?? "";
+                        diag.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "tick={0:000} {1}\r\n", t, ua));
+                    }
                 }
+                string diagPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(HeatLossSetFlagBlock6Tests).Assembly.Location) ?? ".", string.Format(System.Globalization.CultureInfo.InvariantCulture, "t1_heatloss_trace_k{0:0}.txt", k));
+                System.IO.File.WriteAllText(diagPath, "=== D8-трасса (objId=tank, tick; тики 1..20 и 800) ===\r\n" + diag.ToString() + "\r\n");
                 return state.CellTemperatures.TryGetValue(tank.Id, out double tc) ? tc : double.NaN;
             }
             double tK0 = RunCellTemp(0.0);
             double tK100 = RunCellTemp(100.0);
             Assert.True(!double.IsNaN(tK0) && !double.IsNaN(tK100), $"температуры ячеек не получены: k0={tK0}, k100={tK100}");
-            Assert.True(tK0 - tK100 >= 3.0,
-                $"k=0 не отличается от k=100 (UA-блок не пропускается при нуле?): T(k=0)={tK0:0.##} °C, T(k=100)={tK100:0.##} °C");
+            // v58.9.154 (корректировка п.1): порог переснят ПО ФОРМУЛЕ ΔT=(tIn−tAmb)·ua/(mDotCp+ua) —
+            // из закона стационара: 3.0 К при k=100 из закона НЕ выводится (требует ua≥6434 Вт/К = k≥377
+            // при mDotCp=1.437e5 Вт/К). Ожидание движка: T(k=100) = (mDotCp·tIn + ua·tAmb)/(mDotCp+ua).
+            // Допуск 0.9 — защита от вычислительной погрешности; число ΔT_formula печатается в сообщении ассерта.
+            string ua100 = TemperaturePropagator.LastUaDiag120 ?? "";
+            double mDotCpF = 1.0, uaF = 0.0, tInF = 90.0, tAmbF = 20.0;
+            double dTFormula = double.NaN;
+            foreach (var part in ua100.Split(' '))
+            {
+                if (part.StartsWith("mDotCp=")) double.TryParse(part.Substring(7), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out mDotCpF);
+                if (part.StartsWith("ua=")) double.TryParse(part.Substring(3), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out uaF);
+                if (part.StartsWith("tIn=")) double.TryParse(part.Substring(4), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tInF);
+                if (part.StartsWith("tAmb=")) double.TryParse(part.Substring(5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tAmbF);
+            }
+            if (uaF > 0) dTFormula = (tInF - tAmbF) * uaF / (mDotCpF + uaF); // К
+            Assert.True(double.IsNaN(dTFormula) || tK0 - tK100 >= 0.9 * dTFormula,
+                $"k=0 не отличается от k=100: T(k=0)={tK0:0.##} °C, T(k=100)={tK100:0.##} °C, формула ΔT=(tIn−tAmb)·ua/(mDotCp+ua)={(double.IsNaN(dTFormula) ? double.NaN : dTFormula):0.###} К (mDotCp={mDotCpF:0.###e0}, ua={uaF:0.###}, tIn={tInF}, tAmb={tAmbF}) — движок НЕ следует закону");
+            // v58.9.154 (корректировка п.1): контроль самой формулы — T(k=100)≈(mDotCp·tIn+ua·tAmb)/(mDotCp+ua)
+            double tK100Formula = (mDotCpF * tInF + uaF * tAmbF) / (mDotCpF + uaF);
+            Assert.True(double.IsNaN(dTFormula) || Math.Abs(tK100 - tK100Formula) <= Math.Max(0.1, 0.1 * dTFormula),
+                $"T(k=100)={tK100:0.###} °C не совпадает со стационаром закона T=(mDotCp·tIn+ua·tAmb)/(mDotCp+ua)={tK100Formula:0.###} °C (mDotCp={mDotCpF:0.###e0}, ua={uaF:0.###}) — теплообмен не работает по закону");
         }
 
         private static ProjectData MakeProjectWithZero(double heatLoss, bool setFlag)

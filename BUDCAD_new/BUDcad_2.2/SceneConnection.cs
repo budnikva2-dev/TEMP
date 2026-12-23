@@ -80,6 +80,14 @@ namespace TechScheme
         public double FrictionFactor { get; set; } = 0.02;
         public double Length { get; set; } = 0.0;
 
+        /// <summary>ПАКЕТ 65, Блок 3.1 (САНКЦИЯ ДАНА): коэффициент теплопотерь ТРУБЫ,
+        /// Вт/(м²·К). Дефолт 0 — ВЫКЛЮЧЕНО: существующие сцены не меняются (поведение
+        /// бит-в-бит прежнее). ЗАКОН: труба остывает по профилю
+        ///   T(L) = T_amb + (T_in − T_amb)·exp(−UA/(ṁ·cp)),
+        ///   UA = HeatLossCoeff·A_трубы, A_трубы = π·d·L (НЕ 4.84·V^(2/3) — то аппарат).
+        /// Реализуется по ячейкам R35 (TemperaturePropagator.AdvectPipe): A_ячейки = π·d·ΔL.</summary>
+        public double HeatLossCoeff { get; set; } = 0.0;
+
         public List<ArmatureBranch> Branches { get; set; } = new List<ArmatureBranch> { new ArmatureBranch { Id = 1, FromNode = 0, ToNode = 1 } };
 
         public List<PipeBendPoint> BendPoints { get; set; } = new List<PipeBendPoint>();

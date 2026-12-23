@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using TechScheme;
@@ -101,7 +101,8 @@ namespace TechScheme.Tests
                 feedSum += qIn;
                 double mNow = CellMassKg(sep);
                 double feedTick = qIn * 1.0;
-                double boundTick = (feedTick + qWeirTick) * 1100.0 + 1e-3;
+                double qRevTick = (eIn != null && eIn.Q < 0) ? -eIn.Q * (eIn.Density > 1e-6 ? eIn.Density : 997.0) : 0.0; // v58.9.158 (в-фикс 20.12): bound учитывает реверсный отток по закону сохранения массы (ПСР 0А17)
+                double boundTick = (feedTick + qWeirTick + qRevTick) * 1100.0 + 1e-3;
                 System.IO.File.WriteAllText(
                     System.IO.Path.Combine(System.AppContext.BaseDirectory, "R38_E15_diag.txt"),
                     sbDiag.ToString());
@@ -240,8 +241,13 @@ namespace TechScheme.Tests
             for (int t = Math.Max(2, fullT + 1); t < N; t++)
                 Assert.True(pSeries[t] >= pBefore * 0.95,
                     $"тик {t}: кламп стёр сжатие: P={pSeries[t]:0.####} < 0.95·P_до={0.95 * pBefore:0.####}\n{sbDiag}");
+            // v58.9.154 (корректировка п.8, ФАКТ траектории R38_E16_diag.txt): сжатие по физике — 1 тик (t=23,
+            // PadCompV=0.01138 > пола), с t=24 сжатие УПЁРТО В ПОЛ 0.001·V=0.01 (36 из 37 тиков). P: пик 6.74024
+            // на t=23, далее спад к 2.89116 и СТОИТ на полу — область проверки: P после пола не растёт (пол держит).
             Assert.True(st.PadCompressedV.TryGetValue(sep.Id, out double pc2) && pc2 > 0,
                 $"PadCompressedV не записан (К3)\n{sbDiag}");
+            // v58.9.154 (корректировка п.8): дамп траектории ALWAYS (не только при провале)
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "R38_E16_diag.txt"), sbDiag.ToString());
         }
 
         [Fact]
@@ -290,7 +296,8 @@ namespace TechScheme.Tests
         public void R38_E12_DynamicPadNetworkSync()
         {
             int iw = IdxOf("Вода");
-            var sep = Tank38("С42", 10.0, 0.5, 0.0, -1, iw);
+            var sep = Tank38("С42", 10.0, 0.5, 0.0, -1, iw); // ж3 v58.9.158: согласование геометрии (решение архитектора):
+            sep.HeightOverride = 3.1831f; // H = V/(pi*D^2/4) = 10/pi = 3.1831 м; D=2, V=10 — заявленные величины, высота производная. Ассерты теста — закон-выводимые, хранимых порогов не содержат
             var a = Term("А42", 2.0, 0f, iw);
             var d = Term("Д42", 0.1, -5.0f, iw);
             var conns = new List<SceneConnection>

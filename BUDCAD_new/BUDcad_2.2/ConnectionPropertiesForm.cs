@@ -37,6 +37,7 @@ namespace TechScheme
         // то есть просто открытые свойства стирали расчёт (и по «Отмене» тоже).
         private string _pendName;
         private double _pendDia = double.NaN, _pendLen = double.NaN, _pendAddRes = double.NaN;
+        private double _pendHlc65 = double.NaN; // ПАКЕТ 65 Блок 3.1: теплопотери трубы (0 = выкл)
         private bool? _pendCheck, _pendDir;  // v38 (ревью 3): поля обратного клапана — тоже буферизуются
         private double? _pendLeak;           // v38
         private string _pendCvType;          // v45: тип обратного клапана
@@ -55,6 +56,7 @@ namespace TechScheme
             if (_pendName != null && _pendName != _conn.Name) { _conn.Name = _pendName; changed = true; }
             if (!double.IsNaN(_pendDia) && _pendDia != _conn.Diameter) { _conn.Diameter = _pendDia; changed = true; }
             if (!double.IsNaN(_pendLen) && _pendLen != _conn.Length) { _conn.Length = _pendLen; changed = true; }
+            if (!double.IsNaN(_pendHlc65) && _pendHlc65 != _conn.HeatLossCoeff) { _conn.HeatLossCoeff = _pendHlc65; changed = true; } // ПАКЕТ 65 Блок 3.1: теплопотери трубы
             if (!double.IsNaN(_pendAddRes) && _pendAddRes != _conn.AdditionalResistance) { _conn.AdditionalResistance = _pendAddRes; changed = true; }
             // v47: длина по трассе (опора запоминается на текущую трассу)
             if (_pendTrace.HasValue && _pendTrace.Value != _conn.TrackByTrace)
@@ -127,6 +129,13 @@ namespace TechScheme
             _tooltip.SetToolTip(numLen, "Длина трубы, м.\n0 = автоматически по геометрии схемы (сопротивление считается по фактической длине трассы, минимум 0.5 м).\nНулевая «физическая» длина не используется — вместо неё берётся геометрическая.");
             numLen.ValueChanged += (s, e) => { _pendLen = (double)numLen.Value; }; // v37
             _mainPanel.Controls.Add(lblLen); _mainPanel.Controls.Add(numLen);
+
+            // ПАКЕТ 65, Блок 3.1: коэффициент теплопотерь ТРУБЫ (UA-модель связи)
+            var lblHlc65 = new Label { Text = "Теплопотери, Вт/(м²·К):", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 10, 0, 0) };
+            var numHlc65 = new NumericUpDown { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Value = (decimal)conn.HeatLossCoeff, Width = 100, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            _tooltip.SetToolTip(numHlc65, "Коэффициент теплопотерь трубы (UA-модель).\n0 — остывание ВЫКЛЮЧЕНО (по умолчанию; существующие сцены не меняются).\nЗАКОН: T(L) = T_окр + (T_вх − T_окр)·exp(−HLC·π·d·L/(ṁ·cp)) — профиль остывания по длине трубы.");
+            numHlc65.ValueChanged += (s, e) => { _pendHlc65 = (double)numHlc65.Value; };
+            _mainPanel.Controls.Add(lblHlc65); _mainPanel.Controls.Add(numHlc65);
 
             // v47 (замечание «оформление» п.1): длина по трассе с опорным масштабом
             var chkTrace = new CheckBox { Text = "Длина по трассе (при растяжении — пропорционально)", AutoSize = true, Checked = conn.TrackByTrace, ForeColor = Color.White, Margin = new Padding(0, 4, 0, 0) };

@@ -104,7 +104,11 @@ namespace TechScheme.Tests
                 gasSink.Composition[iN2] = 1.0; gasSink.EnsureDefaultNozzles();
                 var cTop = new SceneConnection { FromId = sep.Id, ToId = gasSink.Id, FromPort = "top", ToPort = "main", Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
                 var cIn = new SceneConnection { FromId = feed.Id, ToId = sep.Id, FromPort = "main", ToPort = "bot", Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
-                sep.Nozzles.Add(new Nozzle("top", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.97 });
+                // v62-1 (сцена V53, санкция ПАКЕТА 62): штуцер выведен из зоны кромки и фазового окна,
+                // чтобы оба прогона мерили ОДНУ фазу без водослива; прежний HF 0.97 давал
+                // погружение ≤0.045 м при полу-полосе 0.05 — чистая жидкость недостижима,
+                // а водослив добавлял механизм, отсутствующий в газовом прогоне.
+                sep.Nozzles.Add(new Nozzle("top", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.93 });
                 sep.Nozzles.Add(new Nozzle("bot", NozzleRole.Generic, 0, 0, 0) { PositionMode = NozzlePositionMode.UserOnVessel, AngleDeg = 0, HeightFrac = 0.05 });
                 var state = new SimulationState();
                 HydraulicResult rFirst = null;
@@ -119,58 +123,45 @@ namespace TechScheme.Tests
                 // газ/жидкость на тике 1 неустойчиво (9.3 при пороге 15). На тике 2 оба прогона
                 // решаются до сходимости (7+ итераций), подушка ещё полна — отношение физически
                 // осмысленно (прогон r56: 24.7 против 9.3 на тике 1).
+                var sbProbe = new System.Text.StringBuilder();
                 for (int t = 1; t <= 3; t++)
                 {
-                    double lvlBeforeD = sep.LiquidLevel; // v58.9.6 TEMP-DIAG: уровень ДО тика
                     var rT = HydraulicEngine.SimulateTick(objs, conns, SimSettings(true), state, 1.0);
                     Assert.True(rT.Errors.Count == 0, "ошибки: " + string.Join("; ", rT.Errors.Take(3)));
                     if (t == 2) rFirst = rT;
-                    if (t == 2)
-                    {
-                        // v58.9.6 TEMP-DIAG: печать тика 2 в ОБОИХ прогонах (level=0.5 и 0.99) —
-                        // проверка гипотезы «уровень просел → ρ упала → q вырос». Снести после разбора.
-                        var eTopD = rT.Edges.First(e => e.ConnId == cTop.Id);
-                        double pAD = rT.FindNode(eTopD.NodeAKey) != null ? rT.FindNode(eTopD.NodeAKey).Pressure : double.NaN;
-                        double pBD = rT.FindNode(eTopD.NodeBKey) != null ? rT.FindNode(eTopD.NodeBKey).Pressure : double.NaN;
-                        double zEqD = double.NaN;
-                        var specD = HydraulicEngine.BuildNetwork(objs, conns, SimSettings(true), new HydraulicResult());
-                        var eSpecD = specD.Edges.FirstOrDefault(x => x.ConnId == cTop.Id);
-                        if (eSpecD != null) zEqD = eSpecD.ZetaEq;
-                        Console.WriteLine($"v58.9.6 tick2 (level={level:0.###}): lvlBefore={lvlBeforeD:0.#####} lvlAfter={sep.LiquidLevel:0.#####} Pa={pAD:0.####} Pb={pBD:0.####} dP_bar={pAD - pBD:0.####} zetaEq={zEqD:0.####} weirSign={eTopD.WeirSign} rhoTop={eTopD.Density:0.###} Rtop={eTopD.R:0.###e0} Qtop={eTopD.Q * 3600.0:0.###}");
-                        // v58.9.7 TEMP-DIAG: профиль dyn.Density/pinv + вход писателя 3026 (nodeA)
-                        int iWd = IdxOf("Вода"); int iNd = IdxOf("Азот");
-                        var nAD = rT.FindNode(eTopD.NodeAKey);
-                        double sDens = (eSpecD != null) ? eSpecD.Density : double.NaN;
-                        double dDens = double.NaN;
-                        var dynD = state.CachedDyn;
-                        int idxD = (specD != null) ? specD.Edges.FindIndex(x => x.ConnId == cTop.Id) : -1;
-                        if (dynD != null && dynD.Density != null && idxD >= 0 && idxD < dynD.Density.Length) dDens = dynD.Density[idxD];
-                        string pinvTxt = "pinv=НЕТ";
-                        if (state.PipeInventories.TryGetValue(eTopD.ConnId, out var pinvD) && pinvD != null && pinvD.Rho != null && pinvD.Cells > 0)
-                        {
-                            int outCellD = (eTopD.Q > 0) ? pinvD.Cells - 1 : 0;
-                            pinvTxt = $"pinv.Cells={pinvD.Cells} outCell={outCellD} Rho0={pinvD.Rho[0]:0.###} RhoOut={pinvD.Rho[outCellD]:0.###} RhoLast={pinvD.Rho[pinvD.Cells - 1]:0.###} min={pinvD.Rho.Min():0.###} max={pinvD.Rho.Max():0.###}";
-                        }
-                        string top3D = "nodeA=null";
-                        if (nAD != null && nAD.MoleFractions != null)
-                        {
-                            double xwD = (iWd >= 0 && iWd < nAD.MoleFractions.Length) ? nAD.MoleFractions[iWd] : 0;
-                            double xnD = (iNd >= 0 && iNd < nAD.MoleFractions.Length) ? nAD.MoleFractions[iNd] : 0;
-                            var t3D = nAD.MoleFractions.Select((v, i) => new { v, i }).OrderByDescending(z => z.v).Take(3).Select(z => $"{z.v:0.####}:{(z.i < ComponentLibrary.Items.Count ? ComponentLibrary.Items[z.i].Name : z.i.ToString())}");
-                            top3D = $"nodeA.P={nAD.Pressure:0.####} Xw={xwD:0.####} Xn2={xnD:0.####} top3={string.Join(",", t3D)}";
-                        }
-                        Console.WriteLine($"v58.9.7 tick2 (level={level:0.###}): spec.Density={sDens:0.###} dyn.Density={dDens:0.###} edge.Density={eTopD.Density:0.###} | {pinvTxt} | {top3D}");
-                        double nVirtD = state.PadInertMoles.TryGetValue(sep.Id, out var nvD) ? nvD : -1.0;
-                        double nN2D = -1.0;
-                        if (state.ObjectMoles.TryGetValue(sep.Id, out var nObjD) && nObjD != null && iNd >= 0 && iNd < nObjD.Length) nN2D = nObjD[iNd];
-                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "ZDiagGas.txt"),
-                            $"level={level:0.###} Q={eTopD.Q * 3600.0:0.###} rho={eTopD.Density:0.###} R={eTopD.R:0.###e0} Pa={pAD:0.####} Pb={pBD:0.####} ColA={eTopD.ColA:0.###} Za={eTopD.Za:0.###} Zb={eTopD.Zb:0.###} dynRho={dDens:0.###} specRho={sDens:0.###} lvlAfter={sep.LiquidLevel:0.####} GasP={sep.GasPressure:0.####} nVirt={nVirtD:0.######} nN2={nN2D:0.######}\n");
-                    }
+                    // v62-1 (замер сцены, обязателен по ПАКЕТУ 62 БЛОК 1): тики 1/2/3 обоих прогонов —
+                    // Qnet, WeirQ, ρ_ребра, wHc, subm, R, dpNet, Pa, Pb верхнего ребра → V53_scene62.txt.
+                    // Qnet = e.Q − e.WeirQ («сырое sqrt»: в GgaSolver сетевой Q уже включает WeirQ).
+                    // wHc/subm — геометрия ядра (GetWorldPosition/LevelLocalZ): legH=0.49, bodyH=1.51,
+                    // полу-полоса = 0.5·D_шт = 0.05. Снесён TEMP-DIAG v58.9.6/58.9.7 (только печать).
+                    var eTopP = rT.Edges.First(e => e.ConnId == cTop.Id);
+                    var nAP = rT.FindNode(eTopP.NodeAKey);
+                    var nBP = rT.FindNode(eTopP.NodeBKey);
+                    double paP = nAP != null ? nAP.Pressure : double.NaN;
+                    double pbP = nBP != null ? nBP.Pressure : double.NaN;
+                    var nzTopP = sep.Nozzles.First(n => n.Name == "top");
+                    double zTopP = nzTopP.GetWorldPosition(sep).Item3;
+                    double hLiqP = Nozzle.LevelWorldZ(sep, Math.Max(0.0, Math.Min(1.0, sep.LiquidLevel)));
+                    double submP = hLiqP - zTopP;
+                    var sharesP = TemperaturePropagator.NozzlePhaseShares(hLiqP, hLiqP, zTopP, -1.0, false, 0.1);
+                    double qNetP = eTopP.Q - eTopP.WeirQ;
+                    string lineP = $"v62-1 run L={level:0.###} tick {t}: Qnet={qNetP * 3600.0:0.###} м³/ч WeirQ={eTopP.WeirQ * 3600.0:0.###} м³/ч rho={eTopP.Density:0.###} wHc={sharesP.wHc:0.####} subm={submP:0.####} м R={eTopP.R:0.###E+00} dpNet={paP - pbP:0.####} бар Pa={paP:0.####} Pb={pbP:0.####} lvlAfter={sep.LiquidLevel:0.####}";
+                    Console.WriteLine(lineP);
+                    sbProbe.AppendLine(lineP);
                 }
+                System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "V53_scene62.txt"), sbProbe.ToString());
+                // v62-1: итог прогона — «четыре числа теста + разложение» в артефакт.
+                double qTop2 = Math.Abs(rFirst.Edges.First(e => e.ConnId == cTop.Id).Q) * 3600.0;
+                double wq2 = Math.Abs(rFirst.Edges.First(e => e.ConnId == cTop.Id).WeirQ) * 3600.0;
+                System.IO.File.AppendAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "V53_scene62.txt"),
+                    $"v62-1 run L={level:0.###} ИТОГ: |Q|_тик2={qTop2:0.###} м³/ч (из них WeirQ {wq2:0.###} м³/ч)\n");
                 return Math.Abs(rFirst.Edges.First(e => e.ConnId == cTop.Id).Q) * 3600.0;
             }
             double qGas = Run(0.5);    // верхний штюцер ВЫШЕ уровня — газ
-            double qLiq = Run(1.0);    // v58.4.2: 0.99 → 1.0 — зазор (1.0−0.97)·4.075 = 0.122 м >> hb=0.05, штюцер погружён все тики
+            double qLiq = Run(0.99);   // v62-1: 1.0 → 0.99 — зазор (0.99−0.93)·1.51 = 0.0906 ≥ 0.05 (полу-полоса) —
+                                        // чистая жидкость у штуцера HF 0.93 ДОСТИЖИМА. Порог 15 и тик сравнения (2) НЕ МЕНЯТЬ.
+            // v62-1 (замер сцены, обязателен): по тикам 1/2/3 обоих прогонов — Qnet, WeirQ, ρ_ребра, wHc,
+            // subm, R, dpNet, Pa, Pb верхнего ребра — артефакт V53_scene62.txt (см. Run).
             Assert.True(qGas >= 15.0 * qLiq, $"газ из верхнего штюцера должен течь заметно легче жидкости: q_газ={qGas:0.###}, q_жидк={qLiq:0.###} (отношение {qGas / Math.Max(1e-9, qLiq):0.#})");
         }
 

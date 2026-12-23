@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using TechScheme;
@@ -785,13 +785,28 @@ namespace TechScheme.Tests
                 var state = new SimulationState();
                 double mApp0 = 0, mPipe0 = 0, sumFlux = 0, clipMol = 0;
                 double prevApp = double.NaN, prevPipe = double.NaN;
-                double resid3000 = double.NaN;
+                double resid3000 = double.NaN; double resid100 = double.NaN, resid300 = double.NaN, resid1000 = double.NaN; // v58.9.163: накопленный resid на 100/300/1000 (требование владельца)
                 double flux1 = 0; // v58.9.101: точный поток первого тика
                 double maxJumpPipe = 0; int tickJump = -1;
                 double maxRes = 0; int tickMaxRes = -1;
                 var absRes = new List<double>();
                 int N = (int)(10000 / dt);
-                int mark3000 = (int)(3000 / dt);
+                int mark3000 = (int)(3000 / dt); int mark100 = (int)(100 / dt), mark300 = (int)(300 / dt), mark1000 = (int)(1000 / dt); // v58.9.163
+                // BUDcad 2.3-62 Блок 4.1: замер ВХОДНОГО канала по КОМПОНЕНТАМ (не только вода):
+                // e.Q·ρ_ребра·x_i·dt (объёмный отчёт) против TickTransferMass[i] (факт моль-канала)
+                // на тиках 1/2/10/100/1000/3000/10000; ρ_ребра против ρ-TT-канала (инвентаря).
+                // Атрибуция 61: ρ_рёбер вход 992.956 / выход 991.386 против ρ инвентаря 993.012 —
+                // остаток −2.78 кг/300 тиков (ZDiag_pad) — класс входного канала D97b.
+                int maxC62 = ComponentLibrary.MaxComponents;
+                var volIn62 = new double[maxC62];   // объёмный отчёт: Σ e.Q·ρ_ребра·x_i·dt
+                var ttIn62 = new double[maxC62];    // TT-канал: Σ TickTransferMass[i] (если ребро имеет TT)
+                var molIn62 = new double[maxC62];   // моль-инвентарь сеп: Σ Δ(mol_i)·M_i (факт прихода минус весь расход)
+                var marks62 = new HashSet<int> { 1, 2, 10, 100, 1000, 3000, 10000 };
+                var sb62 = new System.Text.StringBuilder();
+                bool ttOnInlet62 = false; bool ttFirstTick62 = false;
+                sb62.Append("v62-4.1 dt=").Append(dt.ToString("0.##")).Append(": входной канал по компонентам\n");
+                sb62.Append("тик | Q | rho_ребра | TT_есть | vol_i(вода;метан) | tt_i | Δmol_i·M | ρ_inv(вода,T_яч)\n");
+                double[] molPrev62 = null;
                 sb.Append("dt=").Append(dt.ToString("0.##")).Append(" c, тиков ").Append(N).Append("\n");
                 for (int t = 1; t <= N; t++)
                 {
@@ -820,6 +835,49 @@ namespace TechScheme.Tests
                     if (eIn != null) flux += eIn.Q * eIn.Density * wW(eIn.MoleFractions);
                     var eOut = r.FindEdge(cOut.Id);
                     if (eOut != null) flux -= eOut.Q * eOut.Density * wW(eOut.MoleFractions);
+                    // v62-4.1: входной канал по компонентам — объёмный отчёт против TT-канала.
+                    if (eIn != null)
+                    {
+                        int idxIn62 = r.Edges.FindIndex(x => x.ConnId == cIn.Id);
+                        double[] ttArr62 = null;
+                        if (idxIn62 >= 0 && r.TickTransferMass.TryGetValue(idxIn62, out ttArr62) && ttArr62 != null)
+                        {
+                            if (t == 1) ttFirstTick62 = true;
+                            ttOnInlet62 = true;
+                            for (int i62 = 0; i62 < ttArr62.Length && i62 < maxC62; i62++) ttIn62[i62] += ttArr62[i62];
+                        }
+                        if (eIn.MoleFractions != null)
+                            for (int i62 = 0; i62 < eIn.MoleFractions.Length && i62 < maxC62; i62++)
+                                volIn62[i62] += eIn.Q * eIn.Density * eIn.MoleFractions[i62] * dt;
+                    }
+                    if (marks62.Contains(t))
+                    {
+                        double[] molNow62 = null;
+                        if (state.ObjectMoles.TryGetValue(sep.Id, out molNow62) && molNow62 != null)
+                        {
+                            for (int i62 = 0; i62 < molNow62.Length && i62 < maxC62; i62++)
+                            {
+                                double mi62 = (i62 < ComponentLibrary.Items.Count) ? ComponentLibrary.Items[i62].MolarMass : 0.0;
+                                double dNow62 = molNow62[i62] * mi62;
+                                if (molPrev62 != null) molIn62[i62] += dNow62 - molPrev62[i62];
+                            }
+                            molPrev62 = (double[])molNow62.Clone();
+                            for (int i62 = 0; i62 < molNow62.Length && i62 < maxC62; i62++) molPrev62[i62] *= (i62 < ComponentLibrary.Items.Count) ? ComponentLibrary.Items[i62].MolarMass : 0.0;
+                        }
+                        double tCell62 = state.CellTemperatures.TryGetValue(sep.Id, out var tC62) ? tC62 : sep.Temperature;
+                        double[] xW62 = new double[maxC62]; xW62[iw] = 1.0;
+                        double rhoInv62 = HydraulicEngine.CalculateLiquidDensity(xW62, tCell62);
+                        double qIn62 = (eIn != null) ? eIn.Q : double.NaN;
+                        double rhoEdge62 = (eIn != null) ? eIn.Density : double.NaN;
+                        sb62.Append(t).Append(" | ").Append(qIn62.ToString("0.######")).Append(" | ").Append(rhoEdge62.ToString("0.###"))
+                           .Append(" | ").Append(ttOnInlet62 ? (ttFirstTick62 ? "TT с тика 1" : "TT НЕ с тика 1") : "TT НЕТ")
+                           .Append(" | vol_i: w=").Append(volIn62[iw].ToString("0.###")).Append(" m=").Append(volIn62[im].ToString("0.###"))
+                           .Append(" | tt_i: w=").Append(ttIn62[iw].ToString("0.###")).Append(" m=").Append(ttIn62[im].ToString("0.###"))
+                           .Append(" | Δmol_i·M: w=").Append(molIn62[iw].ToString("0.###")).Append(" m=").Append(molIn62[im].ToString("0.###"))
+                           .Append(" | ρ_inv=").Append(rhoInv62.ToString("0.###"))
+                           .Append(" | Δ(w: vol−mol)=").Append((volIn62[iw] - molIn62[iw]).ToString("0.###"))
+                           .Append(" | T_яч=").Append(tCell62.ToString("0.###")).Append("\n");
+                    }
                     // v58.9.100: база берётся ПОСЛЕ тика 1, поэтому поток тика 1
                     // не входит в интеграл — иначе односторонняя невязка ~flux_1*dt.
                     if (t == 1) { mApp0 = mApp; mPipe0 = mPipe; flux1 = flux; }
@@ -833,6 +891,7 @@ namespace TechScheme.Tests
                         if (jp > maxJumpPipe) { maxJumpPipe = jp; tickJump = t; }
                     }
                     prevApp = mApp; prevPipe = mPipe;
+                    if (t == mark100) resid100 = (mApp - mApp0) + (mPipe - mPipe0) - sumFlux; if (t == mark300) resid300 = (mApp - mApp0) + (mPipe - mPipe0) - sumFlux; if (t == mark1000) resid1000 = (mApp - mApp0) + (mPipe - mPipe0) - sumFlux; // v58.9.163
                     if (t == mark3000) resid3000 = (mApp - mApp0) + (mPipe - mPipe0) - sumFlux;
                 }
                 absRes.Sort();
@@ -841,7 +900,7 @@ namespace TechScheme.Tests
                 double resid = (prevApp - mApp0) + (prevPipe - mPipe0) - sumFlux;
                 sb.Append("  ИТОГ dt=").Append(dt.ToString("0.##"))
                   .Append(": resid_3000s=").Append(resid3000.ToString("0.######"))
-                  .Append(" resid_10000s=").Append(resid.ToString("0.######"))
+                  .Append(" resid_10000s=").Append(resid.ToString("0.######")).Append(" resid_100s=").Append(resid100.ToString("0.######")).Append(" resid_300s=").Append(resid300.ToString("0.######")).Append(" resid_1000s=").Append(resid1000.ToString("0.######")) // v58.9.163
                   .Append(" ratio_10000_3000=").Append((resid / (Math.Abs(resid3000) > 1e-12 ? resid3000 : 1e-12)).ToString("0.###"))
                   .Append(" median=").Append(med.ToString("E6"))
                   .Append(" p90=").Append(p90.ToString("E6"))
@@ -855,6 +914,8 @@ namespace TechScheme.Tests
                   .Append(" shift_error_kg=").Append((flux1 * dt).ToString("0.######")).Append("\n");
                 r3k.Add(resid3000); r10k.Add(resid); f1s.Add(flux1);
                 rels.Add(Math.Abs(resid) / Math.Max(1e-9, Math.Abs(sumFlux))); // v58.9.103
+                // v62-4.1: артефакт входного канала (до ассертов — замер доступен при падении)
+                try { System.IO.File.WriteAllText(System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "D97b_inlet62_dt" + dt.ToString("0.##").Replace(',', '_') + ".txt"), sb62.ToString()); } catch { }
                 brief.Append("dt").Append(dt.ToString("0.##"))
                      .Append(" r3=").Append(resid3000.ToString("0.####"))
                      .Append(" r10=").Append(resid.ToString("0.####"))

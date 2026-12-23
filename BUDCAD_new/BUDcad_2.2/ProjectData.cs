@@ -207,6 +207,9 @@ namespace TechScheme
         public double Roughness { get; set; } = 2e-4;
         public double FrictionFactor { get; set; } = 0.02;
         public double Length { get; set; } = 0.0;
+        /// <summary>ПАКЕТ 65, Блок 3.1: коэффициент теплопотерь ТРУБЫ, Вт/(м²·К);
+        /// 0 (дефолт) — остывание выключено (существующие сцены не меняются).</summary>
+        public double HeatLossCoeff { get; set; } = 0.0;
         public bool IsCheckValve { get; set; } = false;
         public bool CheckValveReversed { get; set; } = false;
         public double CheckValveLeakageRatio { get; set; } = 0.01;
