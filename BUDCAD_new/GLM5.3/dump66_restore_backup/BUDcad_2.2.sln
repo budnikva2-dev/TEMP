@@ -1,0 +1,30 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BUDcad_2.2", "BUDcad_2.2\BUDcad_2.2.csproj", "{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BUDcad_2.2.Tests", "BUDcad_2.2.Tests\BUDcad_2.2.Tests.csproj", "{2B9D4F6E-8A71-4C35-B0D9-6E4F2A8C1B63}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C7E21A0-5B4C-4E3D-9F2A-1D6E8B4C7A52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B9D4F6E-8A71-4C35-B0D9-6E4F2A8C1B63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B9D4F6E-8A71-4C35-B0D9-6E4F2A8C1B63}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B9D4F6E-8A71-4C35-B0D9-6E4F2A8C1B63}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B9D4F6E-8A71-4C35-B0D9-6E4F2A8C1B63}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
+
+

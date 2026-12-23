@@ -1,0 +1,28 @@
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>TechScheme.MethodEditor</RootNamespace>
+    <AssemblyName>BUDcadMethodEditor</AssemblyName>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- v58 (п.120, Т6): общая модель .bmethod — единый источник с BUDcad (править только здесь) -->
+    <Compile Include="..\BUDcad_2.2\BMethodModel.cs" />
+    <!-- v82 (Р.19): partial-файлы BMethodLoader — единый источник с BUDcad -->
+    <Compile Include="..\BUDcad_2.2\BMethodLoader.Validator.cs" />
+    <Compile Include="..\BUDcad_2.2\BMethodLoader.Compiler.cs" />
+    <Compile Include="..\BUDcad_2.2\BMethodLoader.Io.cs" />
+  </ItemGroup>
+
+</Project>
+
+
