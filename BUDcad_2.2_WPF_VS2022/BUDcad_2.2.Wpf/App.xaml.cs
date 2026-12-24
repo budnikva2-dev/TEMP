@@ -33,9 +33,10 @@ namespace TechScheme.Wpf
                 }
             }
             // ==============================================================================
-
+            // Доставка 25.12: РАНЬШЕ здесь создавался ВТОРОЙ WpfShell поверх уже созданного
+            // в конструкторе MainWindow (двойные подписки событий канвы/двойной журнал).
+            // Единственный владелец — конструктор MainWindow (Ж12).
             var main = new MainWindow();
-            var shell = new WpfShell(main);
             MainWindow = main;
             MainWindow.Show();
         }

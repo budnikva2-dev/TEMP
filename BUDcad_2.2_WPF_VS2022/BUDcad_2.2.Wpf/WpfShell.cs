@@ -20,6 +20,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -58,12 +59,26 @@ namespace TechScheme.Wpf
         private SimulationState _simState = new SimulationState();
         private readonly HydraulicsData _hydData = new HydraulicsData();
         private readonly DispatcherTimer _simTimer;
-        private bool _simRunning, _hydRunning;
+        private bool _simRunning, _hydRunning, _simPaused;
         private readonly Random _random = new Random();
         private readonly ObservableCollection<JournalEntry> _journal = new ObservableCollection<JournalEntry>();
         private bool _dark = true;
         private bool _journalFloated;
         private Window _journalFloatWindow;
+        // Доставка 25.12: замена WinForms-Idle-хука — в WPF-цикле Application.Idle НЕ
+        // срабатывает, и только что открытые WinForms-диалоги оставались СВЕТЛЫМИ в
+        // тёмной теме («Настройка отображения» — светлое окно, замечание владельца).
+        // Watchdog периодически применяет тему ко ВСЕМ открытым WinForms-формам.
+        private readonly DispatcherTimer _themeWatchdog;
+        // Доставка 26.12: ПЕРЕНОС ПЛИТКИ ПАЛИТРЫ НА КАНВУ — управляемый (WPF) драг:
+        // захват мыши плиткой + «призрак» (DragGhost) поверх окна + бросок переводится
+        // в КЛИЕНТСКИЕ координаты канвы и идёт в ТЕ ЖЕ Canvas.DiagAddObject, что и дроп
+        // WinForms-сайдбара (OnDragDrop). OLE-перемещение из WPF-разметки поверх
+        // WindowsFormsHost не срабатывает на ряде машин — этот путь от OLE не зависит.
+        private ObjectKind _tileDragKind;
+        private bool _tileDragArmed;
+        private bool _tileDragging;
+        private System.Windows.Point _tileDragStart; // старт перетаскивания плитки палитры (drag&drop на канву)
 
         public WpfShell(MainWindow window)
         {
@@ -99,10 +114,26 @@ namespace TechScheme.Wpf
             _simTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
             _simTimer.Tick += (s, e) => OnSimTick();
 
+            // Доставка 25.12: сайдбар (палитра объектов с превью + запуск) — паритет
+            // WinForms-сайдбара; превью — ТЕ ЖЕ рендеры Canvas.GetObjectPreview.
+            Window.SidebarVersion.Text = MainForm.AppVersionStamp;
+            ApplySidebarIcons(); // доставка 26.12: кнопки-СИМВОЛЫ (пуск/рецикл и т.п.)
+
             SessionLog.BeginSession(MainForm.AppVersion);
             Log("INFO", "Добро пожаловать в BUDcad 2.2 (WPF-оболочка W-1). Кликните по штуцеру-кубу для связи.");
             ApplyTheme(_dark);
             UpdateStatusCounts();
+
+            // W-3 6.3 («нет светлых окон»): watchdog тем WinForms-форм — см. поле выше.
+            _themeWatchdog = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            _themeWatchdog.Tick += (s, e) => ThemeManager.ApplyToOpenForms();
+            _themeWatchdog.Start();
+
+            // Доставка 26.12: Esc отменяет перенос плитки палитры (как Esc в режиме связи)
+            Window.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape && _tileDragging) { EndTileDrag(); e.Handled = true; }
+            };
         }
 
         private SceneObject _selected;
@@ -173,13 +204,15 @@ namespace TechScheme.Wpf
         private ResourceDictionary _themeDict;
 
         /// <summary>Смена темы: словарь WPF (цвет шрифта И фон) + палитра канвы/форм через
-        /// ThemeManager — оба читают ОДИН palette.json. Переключение без перезапуска.</summary>
+        /// ThemeManager + превью плиток сайдбара — оба читают ОДИН palette.json.
+        /// Переключение без перезапуска.</summary>
         public void ApplyTheme(bool dark)
         {
             _dark = dark;
             ApplyWpfChrome(dark);
             Canvas.DisplaySettings.ThemeDark = dark;
             ThemeManager.SetDark(dark);
+            RebuildPaletteTiles(); // превью плиток — в теме (как RefreshPalettePreviews WinForms)
             Canvas.Invalidate();
             Log("MARK", "Тема: " + (dark ? "тёмная" : "светлая") + " (цвет шрифта и фон меняются вместе)");
         }
@@ -193,6 +226,205 @@ namespace TechScheme.Wpf
             if (_themeDict != null) res.MergedDictionaries.Remove(_themeDict);
             _themeDict = dict;
             res.MergedDictionaries.Add(dict);
+        }
+
+        // === САЙДБАР (доставка 25.12): палитра объектов + запуск — паритет WinForms =======
+
+        /// <summary>Те же 16 видов, что в AddPaletteItem WinForms-сайдбара (MainForm.BuildUi).</summary>
+        private static readonly (ObjectKind kind, string title)[] PaletteKinds =
+        {
+            (ObjectKind.Tank, "Емкость"), (ObjectKind.Separator, "Сепаратор"), (ObjectKind.Reactor, "Реактор"),
+            (ObjectKind.Pump, "Насос"), (ObjectKind.Compressor, "Компрессор"), (ObjectKind.Ejector, "Эжектор"),
+            (ObjectKind.Column, "Колонна"), (ObjectKind.CalcTerminal, "Расч. терминал"),
+            (ObjectKind.HeatExchanger, "Теплообменник"), (ObjectKind.Cooler, "Охладитель"), (ObjectKind.Heater, "Нагреватель"),
+            (ObjectKind.Node, "Узел"), (ObjectKind.TerminalPoint, "Крайняя точка"), (ObjectKind.Furnace, "Печь"),
+            (ObjectKind.Sensor, "Датчик"), (ObjectKind.Controller, "Регулятор"),
+        };
+
+        /// <summary>Плитки палитры: превью — ТЕ ЖЕ рендеры Canvas.GetObjectPreview (render-to-
+        /// texture по kind × тема), что и плитки WinForms-сайдбара. Двойной клик — добавить
+        /// объект; drag — перетащить на канву (доставка 26.12: УПРАВЛЯЕМЫЙ драг WPF —
+        /// захват мыши + «призрак», бросок в те же Canvas.DiagAddObject/Unproject, что и
+        /// OLE-дроп WinForms-плиток; от OLE-интеропа WPF→WindowsFormsHost не зависит).
+        /// Перестраивается при смене темы.</summary>
+        private void RebuildPaletteTiles()
+        {
+            var host = Window.SidebarPalette;
+            host.Children.Clear();
+            foreach (var (kind, title) in PaletteKinds)
+            {
+                System.Windows.Media.ImageSource preview = null;
+                try { preview = ToImageSource(Canvas.GetObjectPreview(kind, ThemeManager.CurrentDark)); }
+                catch (Exception exPrev) { Log("WARN", "ПАЛИТРА: превью объекта не отрендерено — " + exPrev.Message); }
+                var tile = new Button { ToolTip = title + " — двойной клик: добавить, drag: перетащить на канву" };
+                tile.Style = (Style)Window.FindResource("SidebarTile");
+                var sp = new StackPanel();
+                if (preview != null)
+                    sp.Children.Add(new System.Windows.Controls.Image
+                    { Source = preview, Width = 52, Height = 52, Stretch = Stretch.Uniform });
+                sp.Children.Add(new TextBlock
+                {
+                    Text = title, FontSize = 10.5, TextAlignment = TextAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 2, 2, 0)
+                });
+                tile.Content = sp;
+                string kindName = kind.ToString();
+                // Доставка 26.12 (первопричина «из панели не ставятся аппараты»): WPF Button
+                // гасит MouseLeftButtonDown своим класс-обработчиком (ButtonBase помечает
+                // событие Handled — подписчики tile.MouseLeftButtonDown НЕ вызывались,
+                // драг/двойной клик плитки были мертвы). Туннельные PREVIEW-события
+                // приходят ДО класс-обработчика кнопки — перенос работает всегда.
+                tile.PreviewMouseLeftButtonDown += (s, e) =>
+                {
+                    _tileDragStart = e.GetPosition(tile);
+                    _tileDragKind = kind;      // доставка 26.12: вооружён перенос плитки
+                    _tileDragArmed = true;
+                    if (e.ClickCount == 2) { ExecuteCommand("object.add." + kindName); e.Handled = true; _tileDragArmed = false; }
+                };
+                tile.PreviewMouseMove += (s, e) =>
+                {
+                    if (_tileDragging)
+                    {
+                        MoveGhost(e.GetPosition(Window.DragGhostLayer)); // призрак следует за курсором
+                        return;
+                    }
+                    if (!_tileDragArmed || e.LeftButton != MouseButtonState.Pressed) return;
+                    var pos = e.GetPosition(tile);
+                    if (Math.Abs(pos.X - _tileDragStart.X) > SystemParameters.MinimumHorizontalDragDistance ||
+                        Math.Abs(pos.Y - _tileDragStart.Y) > SystemParameters.MinimumVerticalDragDistance)
+                        StartTileDrag(tile, kind, title, preview);
+                };
+                tile.PreviewMouseLeftButtonUp += (s, e) =>
+                {
+                    if (_tileDragging) DropTileDrag(e);
+                    _tileDragArmed = false;
+                };
+                tile.LostMouseCapture += (s, e) => { if (_tileDragging) EndTileDrag(); };
+                host.Children.Add(tile);
+            }
+        }
+
+        // === Доставка 26.12: УПРАВЛЯЕМЫЙ ДРАГ ПЛИТКИ (без OLE) ===========================
+        // Плитка захватывает мышь (Mouse.Capture) — события продолжают поступать ей на
+        // ВСЁМ окне; «призрак» (DragGhost поверх рабочей области) следует за курсором;
+        // отпускание над хостом канвы → КЛИЕНТСКИЕ координаты канвы → Canvas.DiagAddObject
+        // (тот же единый путь создания объекта, что у дропа WinForms и DIAG-кнопки).
+        // Esc — отмена. Блокировка как у OnDragDrop канвы: EditingLocked → отказ.
+        private void StartTileDrag(Button tile, ObjectKind kind, string title,
+            System.Windows.Media.ImageSource preview)
+        {
+            try { tile.CaptureMouse(); } catch { /* захвата нет — события всё равно приходят плитке */ }
+            _tileDragging = true;
+            try
+            {
+                Window.DragGhostIcon.Source = preview;
+                Window.DragGhostLabel.Text = title;
+                Window.DragGhost.Visibility = Visibility.Visible;
+                MoveGhost(Mouse.GetPosition(Window.DragGhostLayer));
+                Window.Cursor = Cursors.Hand;
+            }
+            catch (Exception exGhost) { Log("WARN", "ПАЛИТРА: призрак перетаскивания не показан — " + exGhost.Message); }
+        }
+
+        private void MoveGhost(System.Windows.Point p)
+        {
+            System.Windows.Controls.Canvas.SetLeft(Window.DragGhost, p.X + 16); // WPF-Canvas (не CanvasControl канвы)
+            System.Windows.Controls.Canvas.SetTop(Window.DragGhost, p.Y + 16);
+        }
+
+        private void DropTileDrag(System.Windows.Input.MouseButtonEventArgs e)
+        {
+            var kind = _tileDragKind;
+            EndTileDrag();
+            var hp = e.GetPosition(Window.Host); // координаты внутри хоста канвы
+            if (hp.X < 0 || hp.Y < 0 || hp.X > Window.Host.ActualWidth || hp.Y > Window.Host.ActualHeight) return;
+            if (Canvas.EditingLocked)
+            {
+                Log("WARN", "Симуляция/расчёт запущены — добавление объектов заблокировано");
+                return;
+            }
+            try
+            {
+                // экранная точка хоста → клиентская точка канвы (WinForms): те же
+                // преобразования, что OnDragDrop канвы делает с drgevent.X/Y
+                var screen = Window.Host.PointToScreen(hp);
+                var client = Canvas.PointToClient(new System.Drawing.Point((int)screen.X, (int)screen.Y));
+                Canvas.DiagAddObject(kind, client, "wpf-sidebar");
+                Log("EVT", "Палитра → канва: добавлен объект " + kind);
+                SessionLog.Action("Добавлен объект drag&drop-ом из сайдбара: " + kind + " (WPF)");
+                UpdateStatusCounts();
+            }
+            catch (Exception exDrop) { Log("ERR", "ПАЛИТРА: перенос на канву не выполнен — " + exDrop.Message); }
+        }
+
+        private void EndTileDrag()
+        {
+            _tileDragging = false;
+            _tileDragArmed = false;
+            try
+            {
+                Window.DragGhost.Visibility = Visibility.Collapsed;
+                Window.Cursor = null;
+            }
+            catch { /* окно уже закрыто */ }
+        }
+
+        /// <summary>Иконки-СИМВОЛЫ кнопок сайдбара (доставка 26.12: «раньше были символы —
+        /// пуск, рецикл и т.п.»): ТЕ ЖЕ рендеры SidebarIcons.Get(key, 40), что у
+        /// IconSideButton WinForms-сайдбара; Tag кнопки в XAML = ключ иконки, смысл — в тултипе.</summary>
+        private void ApplySidebarIcons()
+        {
+            ApplySidebarIcons(Window.SidebarHost);
+        }
+
+        private void ApplySidebarIcons(System.Windows.DependencyObject root)
+        {
+            int children = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < children; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is System.Windows.Controls.Button b && b.Tag is string iconKey && b.Style == (Style)Window.FindResource("SidebarIconBtn"))
+                    SetSidebarIcon(b, iconKey);
+                else
+                    ApplySidebarIcons(child);
+            }
+        }
+
+        /// <summary>Поставить кнопке сайдбара иконку-символ (SidebarIcons, 40×40).</summary>
+        private void SetSidebarIcon(System.Windows.Controls.Button b, string iconKey)
+        {
+            try
+            {
+                b.Content = new System.Windows.Controls.Image
+                { Source = ToImageSource(SidebarIcons.Get(iconKey, 40)), Width = 40, Height = 40, Stretch = Stretch.Uniform };
+            }
+            catch (Exception exIcon) { Log("WARN", "САЙДБАР: иконка «" + iconKey + "» не отрендерена — " + exIcon.Message); }
+        }
+
+        /// <summary>Bitmap (GDI+) → ImageSource (WPF): копия пикселей, HBITMAP освобождается.</summary>
+        private static System.Windows.Media.ImageSource ToImageSource(System.Drawing.Bitmap bmp)
+        {
+            IntPtr h = bmp.GetHbitmap();
+            try
+            {
+                return System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(
+                    h, IntPtr.Zero, Int32Rect.Empty,
+                    System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+            }
+            finally { DeleteObject(h); }
+        }
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(IntPtr hObject);
+
+        /// <summary>Скрыть/показать панель объектов («‹» в шапке сайдбара).</summary>
+        private void ToggleSidebar()
+        {
+            bool show = Window.SidebarHost.Visibility != Visibility.Visible;
+            Window.SidebarHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            Window.SidebarSplitter.Visibility = Window.SidebarHost.Visibility;
+            Window.SidebarCol.Width = show ? new GridLength(280) : new GridLength(0);
+            Log("INFO", "Панель объектов: " + (show ? "показана" : "скрыта"));
         }
 
         // === ЕДИНАЯ ТОЧКА КОМАНД (Ж12) ==================================================
@@ -358,23 +590,27 @@ namespace TechScheme.Wpf
                 case "view.reset": Canvas.ResetView(); break;
                 case "view.fit": Canvas.FitAllObjects(); break;
                 case "view.inspector": ToggleInspector(); break;
+                case "view.sidebar": ToggleSidebar(); break;
                 case "view.displaySettings":
                 {
-                    // тот же путь, что MainForm.ShowDisplaySettings: тема канвы/форм — через ОК диалога
+                    // тот же путь, что MainForm.ShowDisplaySettings: тема канвы/форм — через ОК диалога.
+                    // Диалог перекрашивается ДО показа (idle-хука в WPF-цикле нет — см. _themeWatchdog).
                     using (var f = new DisplaySettingsForm(Canvas.DisplaySettings))
+                    {
+                        ThemeManager.ApplyFormTheme(f);
                         if (ShowWinFormsDialog(f) == System.Windows.Forms.DialogResult.OK)
                         {
                             Canvas.DisplaySettings = f.Settings;
-                            ThemeManager.SetDark(f.Settings.ThemeDark); // v2.3-w1
-                            ApplyWpfChrome(f.Settings.ThemeDark);     // W-3 6.4: словарь WPF — без перезапуска
-                            Canvas.Invalidate();
+                            ApplyTheme(f.Settings.ThemeDark); // словарь WPF + канва + плитки (W-3 6.4, без перезапуска)
                             Logger.Write($"НАСТРОЙКИ ОК (WPF): тёмная={f.Settings.ThemeDark}");
                         }
+                    }
                     break;
                 }
                 case "view.charts":
                 {
                     var charts = new SensorChartDockForm(Canvas);
+                    ThemeManager.ApplyFormTheme(charts); // тёмная тема WinForms-окна — до показа (Р-7)
                     charts.Show(new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
                     break;
                 }
@@ -419,6 +655,7 @@ namespace TechScheme.Wpf
                 // ---- Расчёт -----------------------------------------------------------------
                 case "calc.hydraulics": RunHydraulics(); break;
                 case "sim.toggle": ToggleSimulation(); break;
+                case "sim.pause": ToggleSimPause(); break;
                 case "calc.settings":
                 {
                     using (var f = new HydraulicsSettingsForm(_hydData))
@@ -491,6 +728,7 @@ namespace TechScheme.Wpf
                     else if (_selected != null)
                     {
                         var f = new ObjectPropertiesForm(_selected, Canvas);
+                        ThemeManager.ApplyFormTheme(f); // тёмная тема WinForms-окна — до показа (Р-7)
                         f.Show(new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
                     }
                     break;
@@ -629,21 +867,49 @@ namespace TechScheme.Wpf
             var errors = ValidateProjectForCalc();
             if (errors.Count > 0) { foreach (var e in errors) Log("ERR", "СИМУЛЯЦИЯ валидация: " + e); return; }
             _simRunning = true;
+            _simPaused = false; // w20: каждая запуск сбрасывает паузу (как MainForm.StartSimulation)
             Canvas.EditingLocked = true;
             Dispatch("sim.start", "{}");
             _simTimer.Start();
             Log("EVT", "Симуляция запущена (тик " + _hydSettings.TimeStepSeconds.ToString("0.###") + " с)");
             Window.SimMenuItemHeader = "Остановить симуляцию";
+            Window.SimSidebarHeader = "Остановить симуляцию";
+            SetSidebarIcon(Window.SimSidebarBtn, "calc_stop"); // доставка 26.12: иконка-символ, как MainForm
+            Window.PauseEnabled = true;
+            Window.PauseSidebarHeader = "Пауза";
+            SetSidebarIcon(Window.PauseSidebarBtn, "calc_pause");
         }
 
         private void StopSimulation(string reason)
         {
             _simRunning = false;
+            _simPaused = false;
             _simTimer.Stop();
             Canvas.EditingLocked = _hydRunning;
             Dispatch("sim.stop", "{}");
             Log("MARK", "Симуляция остановлена: " + reason);
             Window.SimMenuItemHeader = "Запустить симуляцию";
+            Window.SimSidebarHeader = "Запустить симуляцию";
+            SetSidebarIcon(Window.SimSidebarBtn, "calc_play"); // доставка 26.12: иконка-символ
+            Window.PauseEnabled = false;
+            SetSidebarIcon(Window.PauseSidebarBtn, "calc_pause");
+        }
+
+        // === w20 (паритет MainForm.ToggleSimPause): пауза — СТОП-КАДР ==================
+        // Тик-таймер останавливается, состояние/время НЕ идут — повторный клик продолжает.
+        private void ToggleSimPause()
+        {
+            if (!_simRunning) { Log("WARN", "Пауза: симуляция не запущена"); return; }
+            _simPaused = !_simPaused;
+            if (_simPaused) _simTimer.Stop(); else _simTimer.Start();
+            double tP = _simState.SimulationTime; int tickP = _simState.TickCount;
+            Window.PauseSidebarHeader = _simPaused ? "Продолжить" : "Пауза";
+            SetSidebarIcon(Window.PauseSidebarBtn, _simPaused ? "calc_play" : "calc_pause"); // как MainForm (w20/764)
+            if (_simPaused)
+                Log("MARK", "Симуляция на паузе (стоп-кадр): t = " + tP.ToString("0") + " с, тик " + tickP + ". Повторный клик — продолжение.");
+            else
+                Log("MARK", "Симуляция продолжена (t = " + tP.ToString("0") + " с, тик " + tickP + ")");
+            UpdateStatusCounts();
         }
 
         private void OnSimTick()
@@ -799,7 +1065,14 @@ namespace TechScheme.Wpf
         private void UpdateStatusCounts()
         {
             Window.StatusCounts.Text = "Объекты: " + Canvas.Objects.Count + " • Связи: " + Canvas.Connections.Count;
-            Window.StatusSim.Text = _simRunning ? "СИМУЛЯЦИЯ t = " + _simState.SimulationTime.ToString("0") + " с • тик " + _simState.TickCount : (_simState.TickCount > 0 ? "пауза/стоп (тиков " + _simState.TickCount + ")" : "ГОТОВ");
+            string sim;
+            if (_simRunning && _simPaused)
+                sim = "ПАУЗА • стоп-кадр • t = " + _simState.SimulationTime.ToString("0") + " с • тик " + _simState.TickCount; // как _simLabel WinForms
+            else if (_simRunning)
+                sim = "СИМУЛЯЦИЯ t = " + _simState.SimulationTime.ToString("0") + " с • тик " + _simState.TickCount;
+            else
+                sim = _simState.TickCount > 0 ? "пауза/стоп (тиков " + _simState.TickCount + ")" : "ГОТОВ";
+            Window.StatusSim.Text = sim;
             UpdateInspector();
         }
 
@@ -820,8 +1093,11 @@ namespace TechScheme.Wpf
         }
 
         // === WinForms-диалоги переходного периода (W-2 П2–П6 перенесёт в XAML) ===========
+        // Тема применяется ДО показа: в WPF-цикле WinForms Application.Idle не срабатывает,
+        // и диалог открывался бы светлым в тёмной теме (замечание владельца 24.12).
         private System.Windows.Forms.DialogResult ShowWinFormsDialog(System.Windows.Forms.Form f)
         {
+            ThemeManager.ApplyFormTheme(f);
             return ThemeManager.ShowDialogFade(f, new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
         }
 

@@ -49,7 +49,7 @@ namespace TechScheme
                 ColumnCount = 4,
                 RowCount = 1,
                 Padding = new Padding(8, 10, 8, 10),
-                BackColor = Color.FromArgb(248, 250, 252)
+                BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).PanelBg
             };
             bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
             bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));

@@ -18,9 +18,16 @@ namespace TechScheme
         private readonly CanvasControl _canvas;
         private readonly HydraulicsData _hyd;
         private readonly Action _stopSimulation;
-        private readonly TabControl _tabs;
+        // Доставка 26.12: TabControl УБРАН (системная полоса вкладок на тёмном фоне —
+        // «недоработанная бетта-версия WinForm», замечание владельца): вместо него
+        // сегментный переключатель ModernUi.Segmented; логика вкладок 1:1.
+        private Panel _connHost, _calcHost;
+        private bool _showCalc;
+        private Action<int> _segSelect;
         private readonly Panel _drawPanel;
         private readonly Panel _editPanel;
+        private Panel _propsHost; // доставка 27.12: контейнер правой колонки (панель + ActionsBar)
+        private Button _applyBtn;  // доставка 27.12: кнопка «Применить изменения» (ActionsBar)
         private readonly FlowLayoutPanel _calcPanel;
         private readonly Dictionary<Control, Action> _applyActions = new Dictionary<Control, Action>();
         // v24: сим-режим — в крайней точке разрешены только давление/температура/состав
@@ -119,9 +126,37 @@ namespace TechScheme
         private ComboBox _cmbFit;
         private List<(int globalIdx, string label)> _fitItems = new List<(int globalIdx, string label)>();
 
-        private static readonly Color BgColor = Color.FromArgb(30, 33, 40);
-        private static readonly Color PanelColor = Color.FromArgb(40, 44, 52);
-        private static readonly Color TextColor = Color.FromArgb(230, 235, 240);
+        // Доставка 26.12: цвета окна — из ЕДИНОЙ палитры (Ж14: palette.json → ThemePalette),
+        // как у всех форм ThemeManager.ApplyFormTheme; фолбэк — прежние литералы.
+        // Экземплярные — читаются при каждом построении окна (тема актуальна).
+        private readonly Color BgColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).FormBg;
+        private readonly Color PanelColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).PanelBg;
+        private readonly Color TextColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).FormFg;
+
+        /// <summary>Русское имя типа для пилюли в шапке (та же номенклатура, что в меню «Объекты»/палитре).</summary>
+        private static string KindRu(ObjectKind k)
+        {
+            switch (k)
+            {
+                case ObjectKind.Tank: return "Емкость";
+                case ObjectKind.Separator: return "Сепаратор";
+                case ObjectKind.Reactor: return "Реактор";
+                case ObjectKind.Pump: return "Насос";
+                case ObjectKind.Compressor: return "Компрессор";
+                case ObjectKind.Ejector: return "Эжектор";
+                case ObjectKind.Column: return "Колонна";
+                case ObjectKind.CalcTerminal: return "Расч. терминал";
+                case ObjectKind.HeatExchanger: return "Теплообменник";
+                case ObjectKind.Cooler: return "Охладитель";
+                case ObjectKind.Heater: return "Нагреватель";
+                case ObjectKind.Node: return "Узел";
+                case ObjectKind.TerminalPoint: return "Крайняя точка";
+                case ObjectKind.Furnace: return "Печь";
+                case ObjectKind.Sensor: return "Датчик";
+                case ObjectKind.Controller: return "Регулятор";
+                default: return k.ToString();
+            }
+        }
 
         public ObjectPropertiesForm(SceneObject obj, CanvasControl canvas, Action stopSimulation = null, HydraulicsData hyd = null)
         {
@@ -130,42 +165,87 @@ namespace TechScheme
             _stopSimulation = stopSimulation;
             _hyd = hyd;
 
+            // Доставка 26.12 (замечание владельца к скриншоту меню насоса): КАРДИНАЛЬНЫЙ
+            // редизайн окна — ModernUi (INDUSTRIAL-DARK): шапка с превью объекта и пилюлей
+            // типа, сегментный переключатель вместо TabControl, панель свойств шире и с
+            // АВТО-шириной подписей. Логика (поля/_applyActions/снапшоты/sim-ограничения)
+            // — 1:1, не менялась.
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
             Text = $"BUDcad 2.2 — Свойства: {obj.Name}";
             StartPosition = FormStartPosition.Manual;
-            Size = new Size(850, 650);
+            Size = new Size(880, 660);
             Font = new Font("Segoe UI", 9.75f);
-            FormBorderStyle = FormBorderStyle.SizableToolWindow;
-            MinimumSize = new Size(700, 500);
-            BackColor = BgColor;
-            ForeColor = TextColor;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MinimumSize = new Size(740, 520);
+            BackColor = pal.FormBg;
+            ForeColor = pal.FormFg;
 
             this.DoubleBuffered = true;
             this.SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
 
-            _tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10f) };
-
-            var tabConn = new TabPage("Соединения");
-            tabConn.BackColor = BgColor;
-            _drawPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(35, 38, 45), BorderStyle = BorderStyle.FixedSingle };
+            // --- вкладка «Соединения»: чертёж слева + панель свойств справа.
+            // Доставка 27.12 (замечание владельца): РАМКА ВОКРУГ ЭСКИЗА УБРАНА — эскиз
+            // «в поле» рисуется сам (градиент-сцена + сетка-пол + тень), рамка-системный
+            // BorderStyle не нужна. Правая панель — в контейнере с нижней панелью действий
+            // (DeepSeek-паттерн: «Применить/Закрыть» — всегда внизу справа, не уезжают прокруткой).
+            _connHost = new Panel { Dock = DockStyle.Fill, BackColor = pal.FormBg };
+            _drawPanel = new Panel { Dock = DockStyle.Fill, BackColor = pal.CanvasBgSolid };
             _drawPanel.Paint += OnDrawPanelPaint;
             typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _drawPanel, new object[] { true });
 
-            _editPanel = new Panel { Dock = DockStyle.Right, Width = 340, BackColor = PanelColor, AutoScroll = true, Padding = new Padding(12) };
+            _editPanel = new Panel { Dock = DockStyle.Fill, BackColor = pal.PanelBg, AutoScroll = true, Padding = new Padding(14, 12, 12, 12) };
 
-            tabConn.Controls.Add(_drawPanel);
-            tabConn.Controls.Add(_editPanel);
-
-            var tabCalc = new TabPage("Расчёт");
-            tabCalc.BackColor = BgColor;
-            _calcPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(15), BackColor = BgColor };
+            // --- вкладка «Расчёт»: поток значений (FlowLayoutPanel, как раньше)
+            _calcHost = new Panel { Dock = DockStyle.Fill, BackColor = pal.FormBg, Visible = false };
+            _calcPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(18, 14, 14, 14), BackColor = pal.FormBg };
             typeof(FlowLayoutPanel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _calcPanel, new object[] { true });
+            _calcHost.Controls.Add(_calcPanel);
 
-            tabCalc.Controls.Add(_calcPanel);
+            // --- сегментный переключатель «Соединения | Расчёт» (вместо TabControl)
+            var seg = ModernUi.Segmented(new[] { "Соединения", "Расчёт" }, i =>
+            {
+                _showCalc = i == 1;
+                _connHost.Visible = !_showCalc;
+                _calcHost.Visible = _showCalc;
+                if (_showCalc) { _calcPanel.SuspendLayout(); BuildCalcTab(); _calcPanel.ResumeLayout(); }
+            }, out _segSelect);
 
-            _tabs.TabPages.Add(tabConn);
-            _tabs.TabPages.Add(tabCalc);
+            // --- шапка: превью объекта (тот же рендер, что в плитках сайдбара), имя, тип
+            Image headPreview = null;
+            try { headPreview = _canvas != null ? _canvas.GetObjectPreview(obj.Kind, ThemeManager.CurrentDark) : null; }
+            catch { /* превью недоступно — шапка рисует глиф-квадрат */ }
+            var header = ModernUi.Header(this, headPreview, obj.Name, KindRu(obj.Kind),
+                "Id " + obj.Id + "  •  " + MainForm.AppVersionStamp);
 
-            Controls.Add(_tabs);
+            // порядок добавления: Fill первым, затем полосы Top (док применяется с конца)
+            Controls.Add(_connHost);
+            Controls.Add(_calcHost);
+            Controls.Add(seg);
+            Controls.Add(header);
+
+            // Доставка 27.12: правая колонка — панель свойств в контейнере с ActionsBar
+            // (кнопки прижаты к низу, не прокручиваются вместе с секциями — как у DeepSeek).
+            // v42 (замечание п.1): закрытие ПРИМЕНЯЕТ поля; плюс явные кнопки внизу справа.
+            var propsHost = new Panel { Dock = DockStyle.Right, Width = 384, BackColor = pal.PanelBg };
+            propsHost.Controls.Add(_editPanel);
+            _applyBtn = ModernUi.Button("Применить изменения", 0, 0, 170, 36, null, primary: true);
+            _applyBtn.Click += (s, e) =>
+            {
+                if (_canvas.EditingLocked && !SimRestricted)
+                {
+                    Toast.Show(this, "Симуляция или расчёт запущены — изменение параметров заблокировано. Остановите симуляцию.");
+                    return;
+                }
+                SessionLog.ApplyChanges(_obj, _canvas.EditingLocked); // v42: журнал сеанса
+                Toast.Show(this, "Изменения применены"); // v2.3-w6
+                ApplyPending();
+            };
+            var acceptCloseBtn = ModernUi.Button("Принять и закрыть", 0, 0, 164, 36);
+            acceptCloseBtn.Click += (s, e) => { ApplyPending(); Close(); };
+            propsHost.Controls.Add(ModernUi.ActionsBar(_applyBtn, acceptCloseBtn));
+            _connHost.Controls.Add(_drawPanel);
+            _connHost.Controls.Add(propsHost);
+            _propsHost = propsHost;
 
             BuildEditProps();
             RefreshData();
@@ -175,7 +255,7 @@ namespace TechScheme
         {
             _drawPanel.Invalidate();
 
-            if (_tabs.SelectedTab == _tabs.TabPages[1])
+            if (_showCalc)
             {
                 BuildCalcTab();
             }
@@ -241,52 +321,40 @@ namespace TechScheme
             _lblPidCurrent = null;
             _lblPidTarget = null;
 
-            int y = 0;
-            // P0 UI-ревизии (PSR XLIX): заголовок объекта — ширина контента панели с обрезкой «…»
-            // и фиксированной высотой: длинное имя больше НЕ наезжает на строку «Подпись:»
-            var titleLbl = new Label
-            {
-                Text = _obj.Name,
-                Font = new Font("Segoe UI Semibold", 12f),
-                ForeColor = TextColor,
-                Location = new Point(0, y),
-                AutoSize = false,
-                AutoEllipsis = true,
-                Width = Math.Max(120, _editPanel.ClientSize.Width - _editPanel.Padding.Horizontal),
-                Height = 26,
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            _editPanel.Controls.Add(titleLbl);
-            y += 32;
+            // Доставка 26.12: заголовок объекта перенесён В ШАПКУ окна (ModernUi.Header,
+            // превью+имя+тип). В панели больше нет заголовка, прижатого к верхней
+            // границе — именно он «съедал буквы сверху» (замечание владельца к скриншоту).
+            // y начинается с отступа 6 — контент больше не липнет к рамке.
+            int y = 6;
             // P1 UI-ревизии (PSR XLIX): секции-группы по смыслу (паттерн PropertyManager);
             // свёртывание — в следующем спринте (перенос панели на TableLayoutPanel)
             void Section(string title, bool collapsible = true)
             {
                 int w = _editPanel.ClientSize.Width - _editPanel.Padding.Horizontal;
                 _editPanel.Controls.Add(collapsible
-                    ? FormKit.SectionHeader(title, w, SectionOpen(title), () => ToggleSection(title))
-                    : FormKit.SectionHeader(title, w, true, null));
-                y += 34;
+                    ? ModernUi.SectionBar(title, w, SectionOpen(title), () => ToggleSection(title))
+                    : ModernUi.SectionBar(title, w, true, null));
+                y += 44;
             }
 
             Section("Общие", collapsible: false);
-            _editPanel.Controls.Add(FormKit.Label("Подпись:", y));
-            var tb = new TextBox { Text = _obj.Label, Location = new Point(140, y), Width = 160, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+            _editPanel.Controls.Add(ModernUi.PropLabel("Подпись:", y));
+            var tb = new TextBox { Text = _obj.Label, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
             _applyActions[tb] = () => _obj.Label = tb.Text;
             _editPanel.Controls.Add(tb);
-            y += 32;
+            y += ModernUi.RowStep;
 
             if (_obj.Kind != ObjectKind.Sensor)
             {
-                _editPanel.Controls.Add(FormKit.Label("Отметка, м:", y));
-                var numElev = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Отметка, м:", y));
+                var numElev = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numElev] = () => _obj.Elevation = (float)numElev.Value;
                 _editPanel.Controls.Add(numElev);
-                y += 32;
+                y += ModernUi.RowStep;
             }
 
-            _editPanel.Controls.Add(FormKit.Label("Заливка:", y));
-            var fillBtn = new Button { BackColor = _obj.FillColor, Size = new Size(30, 24), Location = new Point(140, y), FlatStyle = FlatStyle.Flat };
+            _editPanel.Controls.Add(ModernUi.PropLabel("Заливка:", y));
+            var fillBtn = new Button { BackColor = _obj.FillColor, Size = new Size(30, 24), Location = new Point(184, y), FlatStyle = FlatStyle.Flat };
             fillBtn.FlatAppearance.BorderSize = 0;
             // v2.3-w6: палитра-свотчей (13 технологичных цветов) + «Другой…» (ColorDialog)
             fillBtn.Click += (s, e) =>
@@ -309,20 +377,21 @@ namespace TechScheme
                 menu.Show(fillBtn, new Point(0, fillBtn.Height));
             };
             _applyActions[fillBtn] = () => _obj.FillColor = fillBtn.BackColor;
+            ModernUi.RoundButton(fillBtn, 6); // скруглённый свотч цвета заливки
             _editPanel.Controls.Add(fillBtn);
-            y += 36;
+            y += 46;
 
             if (_obj.Kind == ObjectKind.Sensor)
             {
                 // v48 (оформление п.4): «Отметка, м» — датчику, как и остальным объектам
-                _editPanel.Controls.Add(FormKit.Label("Отметка, м:", y));
-                var numElev48 = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Отметка, м:", y));
+                var numElev48 = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numElev48] = () => _obj.Elevation = (float)numElev48.Value;
                 _editPanel.Controls.Add(numElev48);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Тип датчика:", y));
-                var cmbType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 160, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Тип датчика:", y));
+                var cmbType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbType.Items.AddRange(new[] { "Расход", "Давление", "Температура", "Плотность", "Теплоемкость", "Доля отгона" });
                 cmbType.SelectedIndex = (int)_obj.SensorType;
                 _applyActions[cmbType] = () =>
@@ -331,16 +400,16 @@ namespace TechScheme
                     _obj.SensorHistory.Clear();
                 };
                 _editPanel.Controls.Add(cmbType);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v58.9.131 (ПРАВКА 93, З154 B2): поле постоянной времени датчика —
                 // параметр сериализуется, но ввода не было; технолог не мог выставить τ.
-                _editPanel.Controls.Add(FormKit.Label("Постоянная времени датчика τ, с:", y));
-                var numTau131 = new NumericUpDown { Minimum = 0m, Maximum = 3600m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.SensorTauSeconds, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Постоянная времени датчика τ, с:", y));
+                var numTau131 = new NumericUpDown { Minimum = 0m, Maximum = 3600m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.SensorTauSeconds, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTau131] = () => _obj.SensorTauSeconds = (double)numTau131.Value;
                 new ToolTip().SetToolTip(numTau131, "Инерция показания прибора. 0 — показание мгновенное. 5.5 с — стандартное демпфирование преобразователя. Время задаётся в секундах и не зависит от шага расчёта.");
                 _editPanel.Controls.Add(numTau131);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 Section("Алармы");
                 if (SectionOpen("Алармы"))
@@ -348,19 +417,19 @@ namespace TechScheme
                 // === v25: алармы датчика (НН/ВН) =================================
                 // v47 (замечание «оформление» п.4): НН и ВН — ДВУМЯ строками (раньше обе границы
                 // в одном FlowLayoutPanel — поле ВН уезжало за пределы окна меню).
-                _editPanel.Controls.Add(FormKit.Label("Алармы НН:", y));
-                var rowLow47 = new FlowLayoutPanel { Location = new Point(140, y), Width = 200, Height = 26, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0) };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Алармы НН:", y));
+                var rowLow47 = new FlowLayoutPanel { Location = new Point(184, y), Width = 172, Height = 26, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0) };
                 var chkLow = new CheckBox { Text = "НН", AutoSize = true, Checked = !double.IsNaN(_obj.AlarmLow), ForeColor = TextColor, Margin = new Padding(0, 4, 2, 0) };
-                var numLow = new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 2, Width = 62, Value = double.IsNaN(_obj.AlarmLow) ? 0m : (decimal)Math.Max(-1000.0, Math.Min(100000.0, _obj.AlarmLow)), BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 1, 4, 0) };
+                var numLow = new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 2, Width = 62, Value = double.IsNaN(_obj.AlarmLow) ? 0m : (decimal)Math.Max(-1000.0, Math.Min(100000.0, _obj.AlarmLow)), BackColor = BgColor, ForeColor = TextColor, Margin = new Padding(0, 1, 4, 0) };
                 rowLow47.Controls.Add(chkLow); rowLow47.Controls.Add(numLow);
                 _editPanel.Controls.Add(rowLow47);
                 _applyActions[chkLow] = () => _obj.AlarmLow = chkLow.Checked ? (double)numLow.Value : double.NaN;
                 _applyActions[numLow] = () => { if (chkLow.Checked) _obj.AlarmLow = (double)numLow.Value; }; // v49 (разбор п.7): порог — тоже контрол снимка (правка числа без галочки применяется при закрытии)
-                y += 28;
-                _editPanel.Controls.Add(FormKit.Label("Алармы ВН:", y));
-                var rowHigh47 = new FlowLayoutPanel { Location = new Point(140, y), Width = 200, Height = 26, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0) };
+                y += 38;
+                _editPanel.Controls.Add(ModernUi.PropLabel("Алармы ВН:", y));
+                var rowHigh47 = new FlowLayoutPanel { Location = new Point(184, y), Width = 172, Height = 26, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0) };
                 var chkHigh = new CheckBox { Text = "ВН", AutoSize = true, Checked = !double.IsNaN(_obj.AlarmHigh), ForeColor = TextColor, Margin = new Padding(0, 4, 2, 0) };
-                var numHigh = new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 2, Width = 62, Value = double.IsNaN(_obj.AlarmHigh) ? 100m : (decimal)Math.Max(-1000.0, Math.Min(100000.0, _obj.AlarmHigh)), BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 1, 0, 0) };
+                var numHigh = new NumericUpDown { Minimum = -1000, Maximum = 100000, DecimalPlaces = 2, Width = 62, Value = double.IsNaN(_obj.AlarmHigh) ? 100m : (decimal)Math.Max(-1000.0, Math.Min(100000.0, _obj.AlarmHigh)), BackColor = BgColor, ForeColor = TextColor, Margin = new Padding(0, 1, 0, 0) };
                 rowHigh47.Controls.Add(chkHigh); rowHigh47.Controls.Add(numHigh);
                 _editPanel.Controls.Add(rowHigh47);
                 _applyActions[chkHigh] = () => _obj.AlarmHigh = chkHigh.Checked ? (double)numHigh.Value : double.NaN;
@@ -403,8 +472,8 @@ namespace TechScheme
                 }
                 UpdateTetherInfo48();
                 y += 40;
-                btnDetachPipe48 = new Button { Text = "Отвязать от трубы", Location = new Point(140, y), Width = 160, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(90, 60, 40), ForeColor = Color.FromArgb(255, 220, 200) };
-                btnDetachPipe48.FlatAppearance.BorderSize = 0;
+                btnDetachPipe48 = ModernUi.Button("Отвязать от трубы", 0, y, 200, 32, Color.FromArgb(90, 60, 40));
+                btnDetachPipe48.ForeColor = Color.FromArgb(255, 220, 200);
                 btnDetachPipe48.Visible = _obj.SensorOnPipe;
                 btnDetachPipe48.Click += (s, e) =>
                 {
@@ -416,7 +485,7 @@ namespace TechScheme
                     UpdateTetherInfo48();
                 };
                 _editPanel.Controls.Add(btnDetachPipe48);
-                y += 34;
+                y += 44;
                 }
             }
             else if (_obj.Kind == ObjectKind.TerminalPoint)
@@ -424,28 +493,27 @@ namespace TechScheme
                 Section("Условия");
                 if (SectionOpen("Условия"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Давление, бар:", y));
+                _editPanel.Controls.Add(ModernUi.PropLabel("Давление, бар:", y));
                 decimal pVal = double.IsNaN(_obj.Pressure) ? 1.0m : (decimal)Math.Max(0.0, Math.Min(1000.0, _obj.Pressure));
-                var numP = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Increment = 0.1m, Value = pVal, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                var numP = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Increment = 0.1m, Value = pVal, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numP] = () => _obj.Pressure = (double)numP.Value;
                 _simEditable.Add(numP); // v24: разрешено при симуляции
                 _editPanel.Controls.Add(numP);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Температура, °C:", y));
+                _editPanel.Controls.Add(ModernUi.PropLabel("Температура, °C:", y));
                 decimal tVal = double.IsNaN(_obj.Temperature) ? 20.0m : (decimal)Math.Max(-200.0, Math.Min(600.0, _obj.Temperature));
-                var numT = new NumericUpDown { Minimum = -200, Maximum = 600, DecimalPlaces = 1, Increment = 1m, Value = tVal, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                var numT = new NumericUpDown { Minimum = -200, Maximum = 600, DecimalPlaces = 1, Increment = 1m, Value = tVal, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numT] = () => _obj.Temperature = (double)numT.Value;
                 _simEditable.Add(numT); // v24: разрешено при симуляции
                 _editPanel.Controls.Add(numT);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 }
                 Section("Состав потока");
                 if (SectionOpen("Состав потока"))
                 {
-                var compBtn = new Button { Text = "Состав потока…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
-                compBtn.FlatAppearance.BorderSize = 0;
+                var compBtn = ModernUi.Button("Состав потока…", 0, y, 356, 34);
                 _simEditable.Add(compBtn); // v27: кнопка состава гасилась при SimRestricted — исправлено
                 compBtn.Click += (s, e) =>
                 {
@@ -457,7 +525,7 @@ namespace TechScheme
                     using (var f = new CompositionForm(_obj.Name, _obj.Composition, _obj.CompBasis)) { if (ThemeManager.ShowDialogFade(f, this) == DialogResult.OK) { _obj.Composition = f.GetValues().ToList(); _obj.CompBasis = f.GetBasis(); _canvas.NotifySceneChanged(); RefreshData(); } }
                 };
                 _editPanel.Controls.Add(compBtn);
-                y += 36;
+                y += 46;
                 }
             }
             else if (_obj.IsPhaseSeparator)
@@ -465,32 +533,32 @@ namespace TechScheme
                 Section("Геометрия");
                 if (SectionOpen("Геометрия"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Форма:", y));
-                var cbShape = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 130, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Форма:", y));
+                var cbShape = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cbShape.Items.AddRange(new[] { "Вертикальная", "Горизонтальная", "Шаровая" });
                 cbShape.SelectedIndex = (int)_obj.VesselShape;
                 _applyActions[cbShape] = () => _obj.VesselShape = (VesselShape)cbShape.SelectedIndex;
                 _editPanel.Controls.Add(cbShape);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Диаметр, м:", y));
-                var numDia = new NumericUpDown { Minimum = 0.1m, Maximum = 10, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselDiameter, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр, м:", y));
+                var numDia = new NumericUpDown { Minimum = 0.1m, Maximum = 10, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselDiameter, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDia] = () => { var vol108 = _editPanel.Controls.Find("numVolOv108", true).FirstOrDefault() as NumericUpDown; if (vol108 != null) try { vol108.Value = Math.Max(0m, Math.Min(vol108.Maximum, (decimal)_obj.Volume)); } catch { /* страховка v55.19: некритичное обновление отображения объёма */ } _obj.VesselDiameter = (double)numDia.Value; };
                 _editPanel.Controls.Add(numDia);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 if (_obj.VesselShape == VesselShape.Horizontal)
                 {
-                    _editPanel.Controls.Add(FormKit.Label("Длина, м:", y));
-                    var numLen = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselLength, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    _editPanel.Controls.Add(ModernUi.PropLabel("Длина, м:", y));
+                    var numLen = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselLength, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numLen] = () => { var vol108 = _editPanel.Controls.Find("numVolOv108", true).FirstOrDefault() as NumericUpDown; if (vol108 != null) try { vol108.Value = Math.Max(0m, Math.Min(vol108.Maximum, (decimal)_obj.Volume)); } catch { /* страховка v55.19: некритичное обновление отображения объёма */ } _obj.VesselLength = (double)numLen.Value; };
                     _editPanel.Controls.Add(numLen);
-                    y += 32;
+                    y += ModernUi.RowStep;
                 }
                 else if (_obj.VesselShape == VesselShape.Vertical)
                 {
-                    _editPanel.Controls.Add(FormKit.Label("Высота, м:", y));
-                    var numHgt = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Height, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    _editPanel.Controls.Add(ModernUi.PropLabel("Высота, м:", y));
+                    var numHgt = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Height, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                     // v47 (замечание «оформление» п.6): блокировка соотношения диаметр/высота —
                     // при H < 0.4·D аппарат «бесформенный». Значение тихо поджимается до минимума.
                     _applyActions[numHgt] = () =>
@@ -505,11 +573,11 @@ namespace TechScheme
                         _obj.HeightOverride = (float)hNew; var vol108 = _editPanel.Controls.Find("numVolOv108", true).FirstOrDefault() as NumericUpDown; if (vol108 != null) try { vol108.Value = Math.Max(0m, Math.Min(vol108.Maximum, (decimal)_obj.Volume)); } catch { /* страховка v55.19: некритичное обновление отображения объёма */ } 
                     };
                     _editPanel.Controls.Add(numHgt);
-                    y += 32;
+                    y += ModernUi.RowStep;
                 }
 
-                _editPanel.Controls.Add(FormKit.Label("Уровень, %:", y));
-                var numLvl = new NumericUpDown { Minimum = 0, Maximum = 100, Value = (decimal)(_obj.LiquidLevel * 100), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Уровень, %:", y));
+                var numLvl = new NumericUpDown { Minimum = 0, Maximum = 100, Value = (decimal)(_obj.LiquidLevel * 100), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numLvl] = () => _obj.LiquidLevel = (double)numLvl.Value / 100.0;
                 if (_obj.Kind == ObjectKind.Separator)
                 {
@@ -528,18 +596,18 @@ namespace TechScheme
                         }
                     };
                     _editPanel.Controls.Add(chk3ph51);
-                    y += 24;
+                    y += 30;
                 }
                 _editPanel.Controls.Add(numLvl);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v55.0: ручной объём аппарата (0 = по геометрии) — решение владельца
-                _editPanel.Controls.Add(FormKit.Label("Объём (расч.), м³:", y));
-                var numVolOv = new NumericUpDown { Minimum = 0, Maximum = 10000, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.0, _obj.Volume), ReadOnly = true, Name = "numVolOv108", Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Объём (расч.), м³:", y));
+                var numVolOv = new NumericUpDown { Minimum = 0, Maximum = 10000, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.0, _obj.Volume), ReadOnly = true, Name = "numVolOv108", Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 new ToolTip().SetToolTip(numVolOv, "Рассчитывается из диаметра/высоты/длины (v55.19, реестр п.108 — решение владельца: объём не вводится вручную).");
                 // v55.19 (реестр п.108): поле «Объём» — расчётное (только чтение); ручной ввод объёма убран.
                 _editPanel.Controls.Add(numVolOv);
-                y += 32;
+                y += ModernUi.RowStep;
                 // v55.15 (реестр п.107): подсказка обнаружимости — Дима не нашёл, где включать динамику
                 _editPanel.Controls.Add(new Label { Text = "Ёмкостная динамика (набор/слив уровня) — галочка «Ёмкостная динамика» в настройках расчёта (дефолт ВКЛ с v55.16 — решение владельца; выключить: настройки расчёта → галочка «Ёмкостная динамика», реестр п.107).", AutoSize = true, MaximumSize = new Size(250, 0), Font = new Font("Segoe UI", 7.25f), ForeColor = Color.FromArgb(125, 135, 150) });
                 y += 46;
@@ -547,8 +615,7 @@ namespace TechScheme
                 // v58.9.136 (замечание технолога): состав среды ёмкости был достижим
                 // только через «Задать составы фаз вручную...» — технолог его не находил
                 // и ставил уровень 0, чтобы обойти требование. Явная кнопка на месте.
-                var compBtnTank136 = new Button { Text = "Состав среды в ёмкости…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
-                compBtnTank136.FlatAppearance.BorderSize = 0;
+                var compBtnTank136 = ModernUi.Button("Состав среды в ёмкости…", 0, y, 356, 34);
                 _simEditable.Add(compBtnTank136);
                 compBtnTank136.Click += (s, e) =>
                 {
@@ -564,7 +631,7 @@ namespace TechScheme
                     }
                 };
                 _editPanel.Controls.Add(compBtnTank136);
-                y += 32;
+                y += ModernUi.RowStep;
                 }
             }
             else if (_obj.Kind == ObjectKind.Pump || _obj.Kind == ObjectKind.Compressor)
@@ -575,26 +642,26 @@ namespace TechScheme
                 Section("Рабочая точка");
                 if (SectionOpen("Рабочая точка"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Расход Q0, м³/ч:", y));
-                var numQ = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Расход Q0, м³/ч:", y));
+                var numQ = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQ] = () => _obj.PumpMaxFlow = (double)numQ.Value;
                 new ToolTip().SetToolTip(numQ, "Расход при нулевом напоре (максимальная подача насоса).");
                 _editPanel.Controls.Add(numQ);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Напор H0, бар:", y));
-                var numDp = new NumericUpDown { Minimum = 0.1m, Maximum = 100, Value = (decimal)_obj.PumpMaxDp, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Напор H0, бар:", y));
+                var numDp = new NumericUpDown { Minimum = 0.1m, Maximum = 100, Value = (decimal)_obj.PumpMaxDp, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp] = () => _obj.PumpMaxDp = (double)numDp.Value;
                 new ToolTip().SetToolTip(numDp, "Напор при нулевом расходе. При поджатии задвижкой расход падает, P нагнетания растёт к P всаса + H0.");
                 _editPanel.Controls.Add(numDp);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v26 (запрос технолога, ТС-35): температура потока и задание давления на выходе
-                _editPanel.Controls.Add(FormKit.Label("Т потока (нач. усл.), °C:", y));
-                var numPT = new NumericUpDown { Minimum = -20m, Maximum = 400m, DecimalPlaces = 1, Value = (decimal)_obj.Temperature, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Т потока (нач. усл.), °C:", y));
+                var numPT = new NumericUpDown { Minimum = -20m, Maximum = 400m, DecimalPlaces = 1, Value = (decimal)_obj.Temperature, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numPT] = () => _obj.Temperature = (double)numPT.Value;
                 _editPanel.Controls.Add(numPT);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v45 (замечание технолога п.1): «P вых» — РАСЧЁТНАЯ величина (P всаса + H(Q)):
                 // вводить её отдельно нельзя, давление на выхлопе достигает потенциала при
@@ -611,11 +678,14 @@ namespace TechScheme
                     BackColor = _obj.PumpRunning ? Color.FromArgb(70, 190, 90) : Color.FromArgb(215, 70, 60),
                     ForeColor = Color.White,
                     FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Segoe UI Semibold", 9.75f),
+                    Cursor = Cursors.Hand,
                     Location = new Point(0, y),
-                    Width = 240,
-                    Height = 30
+                    Width = 356,
+                    Height = 34
                 };
                 runBtn.FlatAppearance.BorderSize = 0;
+                ModernUi.RoundButton(runBtn, 8); // доставка 27.12: скруглённая кнопка-пускатель
                 bool runningPending = _obj.PumpRunning;
                 _applyActions[runBtn] = () => _obj.PumpRunning = runningPending;
                 runBtn.Click += (s, e) =>
@@ -638,18 +708,26 @@ namespace TechScheme
                 Section("Привод (ЧРП)");
                 if (SectionOpen("Привод (ЧРП)"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("ЧРП, %:", y));
-                var numDuty51 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Increment = 5m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PumpDutyPercent)), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
-                // v55.1 (Дима З6): слайдер ЧРП 0–100% рядом с числовым полем
-                var dutyBar = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, SmallChange = 5, LargeChange = 10, Value = Math.Max(0, Math.Min(100, (int)_obj.PumpDutyPercent)), Location = new Point(244, y), Width = 130, Height = 24, BackColor = BgColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("ЧРП, %:", y));
+                var numDuty51 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Increment = 5m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PumpDutyPercent)), Location = new Point(184, y), Width = 96, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(numDuty51);
+                y += ModernUi.RowStep;
+                // v55.1 (Дима З6): слайдер ЧРП 0–100%. Доставка 26.12: слайдер раньше
+                // уезжал за край панели (244+130 при ширине 340), а поля «ЧРП» и
+                // «Кривая ЧРП» лежали в ОДНОЙ строке и перекрывали друг друга
+                // («ЧРГ %: Линейная» на скриншоте владельца) — теперь СВОЯ строка
+                // на всю ширину под числовым полем.
+                var dutyBar = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, SmallChange = 5, LargeChange = 10, Value = Math.Max(0, Math.Min(100, (int)_obj.PumpDutyPercent)), Location = new Point(184, y - 2), Width = 168, Height = 26, BackColor = BgColor };
                 // v55.15 (реестр п.109): ЧРП применяется НА ХОДУ (ApplySimLive — как пускатель):
                 // Дима — «нельзя воспользоваться в режиме симуляции».
                 dutyBar.ValueChanged += (s, e) => { if ((double)dutyBar.Value != _obj.PumpDutyPercent) { numDuty51.Value = dutyBar.Value; ApplySimLive(() => _obj.PumpDutyPercent = (double)dutyBar.Value); } };
                 _applyActions[numDuty51] = () => { double v109 = (double)numDuty51.Value; _obj.PumpDutyPercent = v109; dutyBar.Value = (int)Math.Max(0, Math.Min(100, numDuty51.Value)); ApplySimLive(() => _obj.PumpDutyPercent = v109); };
+                _editPanel.Controls.Add(dutyBar);
+                y += 44;
 
                 // v55.17 (реестр п.110): выбор кривой ЧРП (замечание Димы про нелинейность)
-                _editPanel.Controls.Add(FormKit.Label("Кривая ЧРП:", y));
-                var cboDutyCurve110 = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Location = new Point(140, y), Width = 140, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Кривая ЧРП:", y));
+                var cboDutyCurve110 = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Location = new Point(184, y), Width = 150, BackColor = BgColor, ForeColor = TextColor };
                 cboDutyCurve110.Items.Add("Линейная"); cboDutyCurve110.Items.Add("Реалистичная");
                 cboDutyCurve110.SelectedIndex = string.Equals((_obj.PumpDutyCurve ?? "").Trim(), "Реалистичная", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
                 cboDutyCurve110.SelectedIndexChanged += (s110, e110) =>
@@ -660,28 +738,25 @@ namespace TechScheme
                 };
                 new ToolTip().SetToolTip(cboDutyCurve110, "Линейная: производительность пропорциональна уставке. Реалистичная: 0–20 % почти мёртвая зона, 20–40 % мягкий старт, 40–100 % рабочий диапазон.");
                 _editPanel.Controls.Add(cboDutyCurve110);
-                y += 32;
-                _editPanel.Controls.Add(numDuty51);
-                _editPanel.Controls.Add(dutyBar);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v34: минимально допустимое давление на всасе (разрыв струи / кавитационный кламп)
                 }
                 Section("Ограничения");
                 if (SectionOpen("Ограничения"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Мин. P всаса, бар:", y));
-                var numCav = new NumericUpDown { Minimum = 0m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.PumpCavPressureBar, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Мин. P всаса, бар:", y));
+                var numCav = new NumericUpDown { Minimum = 0m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.PumpCavPressureBar, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numCav] = () => _obj.PumpCavPressureBar = (double)numCav.Value;
                 _editPanel.Controls.Add(numCav);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 // v35: нижний предел напора при перегрузке (правится вручную)
-                _editPanel.Controls.Add(FormKit.Label("Мин. напор при перегрузке, % (не используется):", y));
-                var numMH = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Value = (decimal)_obj.PumpMinHeadPct, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Мин. напор при перегрузке, % (не используется):", y));
+                var numMH = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Value = (decimal)_obj.PumpMinHeadPct, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numMH] = () => _obj.PumpMinHeadPct = (double)numMH.Value;
                 _editPanel.Controls.Add(numMH);
-                y += 32;
+                y += ModernUi.RowStep;
                 var mhHint = new Label
                 {
                     Text = "С v58.9.134 поле НЕ участвует в расчёте: ограничение проротации снято, насос следует своей характеристике, а за её пределами поглощает перепад — это показывает индикатор в выноске. Поле сохранено для совместимости с ранее сохранёнными схемами.",
@@ -696,16 +771,16 @@ namespace TechScheme
                 _applyActions[chkNp23] = () => _obj.PumpNpshtEnabled = chkNp23.Checked;
                 _editPanel.Controls.Add(chkNp23);
                 y += 26;
-                _editPanel.Controls.Add(FormKit.Label("NPSHr базовый, м:", y));
-                var numNpB23 = new NumericUpDown { Minimum = 0m, Maximum = 50m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.PumpNpshtBaseM, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("NPSHr базовый, м:", y));
+                var numNpB23 = new NumericUpDown { Minimum = 0m, Maximum = 50m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.PumpNpshtBaseM, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNpB23] = () => _obj.PumpNpshtBaseM = (double)numNpB23.Value;
                 _editPanel.Controls.Add(numNpB23);
-                y += 32;
-                _editPanel.Controls.Add(FormKit.Label("NPSHr крутизна, м/(м³/ч)²:", y));
-                var numNpK23 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)_obj.PumpNpshtCurveK, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                y += ModernUi.RowStep;
+                _editPanel.Controls.Add(ModernUi.PropLabel("NPSHr крутизна, м/(м³/ч)²:", y));
+                var numNpK23 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)_obj.PumpNpshtCurveK, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNpK23] = () => _obj.PumpNpshtCurveK = (double)numNpK23.Value;
                 _editPanel.Controls.Add(numNpK23);
-                y += 32;
+                y += ModernUi.RowStep;
                 var npHint23 = new Label
                 {
                     Text = "Кривая требуемого подпора: NPSHr(Q) = базовый + крутизна·Q² (Q — подача, м³/ч). Доступный подпор — от давления всаса и Psat жидкости. Если подпора меньше требуемого — подача ограничивается корнем кривой; ниже базового — срыв подачи (кавитация; событие в журнале, одноразово за сеанс).",
@@ -723,49 +798,49 @@ namespace TechScheme
                 Section("Колонна");
                 if (SectionOpen("Колонна"))
                 {
-                _editPanel.Controls.Add(FormKit.LabelRight("Тип колонны:", y));
-                var cmbType = new ComboBox { Text = _obj.ColumnType, Location = new Point(140, y), Width = 150, FlatStyle = FlatStyle.Flat, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Тип колонны:", y));
+                var cmbType = new ComboBox { Text = _obj.ColumnType, Location = new Point(184, y), Width = 150, FlatStyle = FlatStyle.Flat, BackColor = BgColor, ForeColor = TextColor };
                 cmbType.Items.AddRange(new object[] { "Distillation", "Absorber", "Refluxed Absorber", "Reboiled Absorber", "Three Phase Distillation", "Vacuum Resid Tower" });
                 _applyActions[cmbType] = () => _obj.ColumnType = cmbType.Text;
-                _editPanel.Controls.Add(cmbType); y += 32;
+                _editPanel.Controls.Add(cmbType); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("Число тарелок:", y));
-                var numTrays = new NumericUpDown { Minimum = 1, Maximum = 200, Value = Math.Max(1, _obj.ColumnTrays), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Число тарелок:", y));
+                var numTrays = new NumericUpDown { Minimum = 1, Maximum = 200, Value = Math.Max(1, _obj.ColumnTrays), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTrays] = () => { _obj.ColumnTrays = (int)numTrays.Value; ColumnEngine.EnsureStates(_obj); ColumnEngine.ResetWave(_obj); }; // v56: изменение тарелок — перезапуск волны
                 new ToolTip().SetToolTip(numTrays, "Число теоретических тарелок (= числу сепараторов-ячеек).");
-                _editPanel.Controls.Add(numTrays); y += 32;
+                _editPanel.Controls.Add(numTrays); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("Высота, м:", y));
-                var numH = new NumericUpDown { Minimum = 0.5m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.5, _obj.ColumnHeightM), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Высота, м:", y));
+                var numH = new NumericUpDown { Minimum = 0.5m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.5, _obj.ColumnHeightM), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numH] = () => _obj.ColumnHeightM = (double)numH.Value;
                 new ToolTip().SetToolTip(numH, "Высота колонны; шаг тарелок выводится из H и N.");
-                _editPanel.Controls.Add(numH); y += 32;
+                _editPanel.Controls.Add(numH); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("Диаметр, м:", y));
-                var numD = new NumericUpDown { Minimum = 0.05m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Max(0.05, _obj.ColumnDiameterM), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр, м:", y));
+                var numD = new NumericUpDown { Minimum = 0.05m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Max(0.05, _obj.ColumnDiameterM), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numD] = () => _obj.ColumnDiameterM = (double)numD.Value;
-                _editPanel.Controls.Add(numD); y += 32;
+                _editPanel.Controls.Add(numD); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("Релаксация, 0–1:", y));
-                var numR = new NumericUpDown { Minimum = 0.05m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.05m, Value = (decimal)Math.Max(0.05, _obj.ColumnRelaxFactor), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Релаксация, 0–1:", y));
+                var numR = new NumericUpDown { Minimum = 0.05m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.05m, Value = (decimal)Math.Max(0.05, _obj.ColumnRelaxFactor), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numR] = () => _obj.ColumnRelaxFactor = (double)numR.Value;
                 new ToolTip().SetToolTip(numR, "Чем меньше — тем плавнее переход режима (иллюзия динамики).");
-                _editPanel.Controls.Add(numR); y += 32;
+                _editPanel.Controls.Add(numR); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("Бюджет тарелок/тик:", y));
-                var numB = new NumericUpDown { Minimum = 1, Maximum = 64, Value = Math.Max(1, _obj.ColumnTickBudget), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Бюджет тарелок/тик:", y));
+                var numB = new NumericUpDown { Minimum = 1, Maximum = 64, Value = Math.Max(1, _obj.ColumnTickBudget), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numB] = () => _obj.ColumnTickBudget = (int)numB.Value;
                 new ToolTip().SetToolTip(numB, "Сколько тарелок пересчитывает волна за один тик с каждой стороны (жидкость сверху, пар снизу).");
-                _editPanel.Controls.Add(numB); y += 32;
+                _editPanel.Controls.Add(numB); y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.LabelRight("ΔP тарелки, бар:", y));
-                var numDp = new NumericUpDown { Minimum = 0m, Maximum = 0.5m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Max(0, _obj.ColumnTrayDpBar), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor };
+                _editPanel.Controls.Add(ModernUi.PropLabel("ΔP тарелки, бар:", y));
+                var numDp = new NumericUpDown { Minimum = 0m, Maximum = 0.5m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Max(0, _obj.ColumnTrayDpBar), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp] = () => _obj.ColumnTrayDpBar = (double)numDp.Value;
                 new ToolTip().SetToolTip(numDp, "Давление по высоте линейно: P(t) = P_верх − ΔP·t.");
-                _editPanel.Controls.Add(numDp); y += 32;
+                _editPanel.Controls.Add(numDp); y += ModernUi.RowStep;
 
                 var stLab = new Label { Text = _obj.ColumnConverged ? "Сходимость: СОШЛАСЬ (ε=" + _obj.ColumnResidual.ToString("0.0E+00") + ")" : "Сходимость: идёт расчёт (ε=" + _obj.ColumnResidual.ToString("0.0E+00") + ")", AutoSize = true, ForeColor = _obj.ColumnConverged ? Color.FromArgb(0, 170, 155) : Color.FromArgb(125, 135, 150), Location = new Point(0, y + 4) };
-                _editPanel.Controls.Add(stLab); y += 34;
+                _editPanel.Controls.Add(stLab); y += 44;
 
                 }
                 Section("Потоки");
@@ -794,10 +869,10 @@ namespace TechScheme
                 var cmbNz = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(162, y), Width = 80, FlatStyle = FlatStyle.Flat, BackColor = BgColor, ForeColor = TextColor };
                 foreach (var nz2 in _obj.Nozzles ?? new List<Nozzle>()) if (nz2 != null) cmbNz.Items.Add(nz2.Name);
                 if (cmbNz.Items.Count > 0) cmbNz.SelectedIndex = 0;
-                _editPanel.Controls.Add(cmbNz); y += 32;
+                _editPanel.Controls.Add(cmbNz); y += ModernUi.RowStep;
 
-                var btnAdd = new Button { Text = "+ Добавить", Location = new Point(0, y), Width = 100, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = PanelColor, ForeColor = TextColor };
-                var btnDel = new Button { Text = "− Удалить", Location = new Point(108, y), Width = 100, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = PanelColor, ForeColor = TextColor };
+                var btnAdd = ModernUi.Button("+ Добавить", 0, y, 100, 30);
+                var btnDel = ModernUi.Button("− Удалить", 108, y, 100, 30);
                 btnAdd.Click += (s, e) =>
                 {
                     var nz2 = (_obj.Nozzles != null && cmbNz.SelectedIndex >= 0 && cmbNz.SelectedIndex < _obj.Nozzles.Count) ? _obj.Nozzles[cmbNz.SelectedIndex] : null;
@@ -809,9 +884,9 @@ namespace TechScheme
                 {
                     if (lstFlows.SelectedIndex >= 0 && lstFlows.SelectedIndex < _obj.ColumnFlows.Count) { _obj.ColumnFlows.RemoveAt(lstFlows.SelectedIndex); refreshFlows(); }
                 };
-                _editPanel.Controls.Add(btnAdd); _editPanel.Controls.Add(btnDel); y += 34;
+                _editPanel.Controls.Add(btnAdd); _editPanel.Controls.Add(btnDel); y += 44;
 
-                var btnMonitor = new Button { Text = "Монитор колонны...", Location = new Point(216, y), Width = 140, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = PanelColor, ForeColor = TextColor };
+                var btnMonitor = ModernUi.Button("Монитор колонны…", 216, y, 140, 30);
                 btnMonitor.Click += (s, e) => { new ColumnMonitorWindow(_obj).Show(this); };
                 _editPanel.Controls.Add(btnMonitor); // v67 (п.1, фаза 2.2): Specs/Monitor колонны
 
@@ -829,31 +904,31 @@ namespace TechScheme
                 Section("Эжекция");
                 if (SectionOpen("Эжекция"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Расход эжекции Q0, м³/ч:", y));
-                var numQ42 = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Расход эжекции Q0, м³/ч:", y));
+                var numQ42 = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQ42] = () => _obj.PumpMaxFlow = (double)numQ42.Value;
                 new ToolTip().SetToolTip(numQ42, "Номинальный расход эжекции (максимальный активный поток): фактор эжекции f = (q_акт/q_ном)².");
                 _editPanel.Controls.Add(numQ42);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("ΔP всаса, бар:", y));
-                var numDp42 = new NumericUpDown { Minimum = 0m, Maximum = 20m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorSuctionDpBar, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("ΔP всаса, бар:", y));
+                var numDp42 = new NumericUpDown { Minimum = 0m, Maximum = 20m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorSuctionDpBar, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp42] = () => _obj.EjectorSuctionDpBar = (double)numDp42.Value;
                 new ToolTip().SetToolTip(numDp42, "Подъём давления пассивной ветви при номинальной струе (умножается на f = (q_акт/q_ном)²).");
                 _editPanel.Controls.Add(numDp42);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("К эжекции (паспорт):", y));
-                var numK42 = new NumericUpDown { Minimum = 0.1m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorEntrainmentRatio, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("К эжекции (паспорт):", y));
+                var numK42 = new NumericUpDown { Minimum = 0.1m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorEntrainmentRatio, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numK42] = () => _obj.EjectorEntrainmentRatio = (double)numK42.Value;
                 new ToolTip().SetToolTip(numK42, "Коэффициент эжекции K = q_пас/q_акт (паспортная величина; реальные эжекторы 0.2–1.5). Эжектор не может эжектировать больше K·q_акт.");
                 _editPanel.Controls.Add(numK42);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Диаметр сопла, м:", y));
-                var numD42 = new NumericUpDown { Minimum = 0.01m, Maximum = 2m, DecimalPlaces = 3, Increment = 0.01m, Value = (decimal)_obj.EjectorJetNozzleD, Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр сопла, м:", y));
+                var numD42 = new NumericUpDown { Minimum = 0.01m, Maximum = 2m, DecimalPlaces = 3, Increment = 0.01m, Value = (decimal)_obj.EjectorJetNozzleD, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _editPanel.Controls.Add(new Label { Text = "Площадь сопла (расчёт):", Location = new Point(0, y + 36), Width = 165, AutoSize = false, ForeColor = Color.FromArgb(150, 160, 175) }); // ПРАВКА 90 (П8в п.5): read-only от диаметра — второй источник геометрии запрещён
-                var lblArea90 = new Label { Text = "", Location = new Point(168, y + 36), Width = 120, AutoSize = false, ForeColor = TextColor };
+                var lblArea90 = new Label { Text = "", Location = new Point(184, y + 36), Width = 120, AutoSize = false, ForeColor = TextColor };
                 _editPanel.Controls.Add(lblArea90);
                 Action refreshArea90 = () => lblArea90.Text = $"{Math.PI / 4.0 * _obj.EjectorJetNozzleD * _obj.EjectorJetNozzleD:0.#####} м²";
                 refreshArea90();
@@ -870,14 +945,14 @@ namespace TechScheme
                 new ToolTip().SetToolTip(chkRun90, "Пускатель эжектора (п.11): ВЫКЛ — ребро всаса пассивно, эжектор не сосёт. Есть и кнопка на канве (тот же флаг).");
                 _editPanel.Controls.Add(chkRun90);
                 y += 26;
-                _editPanel.Controls.Add(FormKit.Label("Пред. противодавление, бар:", y));
-                var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Пред. противодавление, бар:", y));
+                var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numBp90] = () => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value;
                 numBp90.ValueChanged += (s, e) => ApplySimLive(() => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value);
                 _simEditable.Add(numBp90);
                 new ToolTip().SetToolTip(numBp90, "П.10: абсолютное давление на выходе эжектора выше лимита — всас не тянет (срыв). 0 = не задано: срыв только по ΔP всаса (п.24).");
                 _editPanel.Controls.Add(numBp90);
-                y += 32;
+                y += ModernUi.RowStep;
                 var chkLiq90 = new CheckBox { Text = "Фазовый запрет: жидкость на всасе", Location = new Point(0, y), Width = 240, Height = 22, ForeColor = TextColor, Checked = _obj.EjectorForbidLiquid, AutoSize = false };
                 _applyActions[chkLiq90] = () => _obj.EjectorForbidLiquid = chkLiq90.Checked;
                 chkLiq90.CheckedChanged += (s, e) => ApplySimLive(() => _obj.EjectorForbidLiquid = chkLiq90.Checked);
@@ -885,30 +960,30 @@ namespace TechScheme
                 new ToolTip().SetToolTip(chkLiq90, "П.12: эжектор не качает жидкость — при доле пара β<0.5 на всасе (штатный flash) всас блокируется. Снять — только для моделей, где это осознанно.");
                 _editPanel.Controls.Add(chkLiq90);
                 y += 26;
-                _editPanel.Controls.Add(FormKit.Label("Площадь горловины, м²:", y));
-                var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Площадь горловины, м²:", y));
+                var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTh90] = () => _obj.EjectorThroatAreaM2 = (double)numTh90.Value;
                 new ToolTip().SetToolTip(numTh90, "П.6: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца).");
                 _editPanel.Controls.Add(numTh90);
-                y += 32;
-                _editPanel.Controls.Add(FormKit.Label("КПД сопла:", y));
-                var numNe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorNozzleEff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                y += ModernUi.RowStep;
+                _editPanel.Controls.Add(ModernUi.PropLabel("КПД сопла:", y));
+                var numNe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorNozzleEff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNe90] = () => _obj.EjectorNozzleEff = (double)numNe90.Value;
                 new ToolTip().SetToolTip(numNe90, "П.7: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.95.");
                 _editPanel.Controls.Add(numNe90);
-                y += 32;
-                _editPanel.Controls.Add(FormKit.Label("КПД диффузора:", y));
-                var numDe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorDiffuserEff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                y += ModernUi.RowStep;
+                _editPanel.Controls.Add(ModernUi.PropLabel("КПД диффузора:", y));
+                var numDe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorDiffuserEff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDe90] = () => _obj.EjectorDiffuserEff = (double)numDe90.Value;
                 new ToolTip().SetToolTip(numDe90, "П.8: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.85.");
                 _editPanel.Controls.Add(numDe90);
-                y += 32;
-                _editPanel.Controls.Add(FormKit.Label("Макс. коэффициент инжекции:", y));
-                var numKm90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorMaxEntrainmentRatio)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                y += ModernUi.RowStep;
+                _editPanel.Controls.Add(ModernUi.PropLabel("Макс. коэффициент инжекции:", y));
+                var numKm90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorMaxEntrainmentRatio)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numKm90] = () => _obj.EjectorMaxEntrainmentRatio = (double)numKm90.Value;
                 new ToolTip().SetToolTip(numKm90, "П.9: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). 0 = не задано.");
                 _editPanel.Controls.Add(numKm90);
-                y += 32;
+                y += ModernUi.RowStep;
                 var lblKrt90 = new Label
                 {
                     // ПРАВКА 90 (П8в п.1-3, предостережение А): давления act/suc/out — граничные
@@ -947,23 +1022,23 @@ namespace TechScheme
                 _editPanel.Controls.Add(chkPower);
                 y += 26;
 
-                _editPanel.Controls.Add(new Label { Text = "Мощность Q, кВт:", Location = new Point(0, y + 2), AutoSize = true, ForeColor = Color.LightGray });
-                var numQw = new NumericUpDown { Minimum = 0, Maximum = 50000, DecimalPlaces = 1, Increment = 5m, Value = (decimal)_obj.PowerKw, Location = new Point(200, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Мощность Q, кВт:", y));
+                var numQw = new NumericUpDown { Minimum = 0, Maximum = 50000, DecimalPlaces = 1, Increment = 5m, Value = (decimal)_obj.PowerKw, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQw] = () => _obj.PowerKw = (double)numQw.Value;
                 numQw.ValueChanged += (s, e) => ApplySimLive(() => _obj.PowerKw = (double)numQw.Value);
                 _simEditable.Add(numQw); // v42
                 _editPanel.Controls.Add(numQw);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 if (_obj.Kind == ObjectKind.Cooler)
                 {
                     // v34 (замечание технолога п.3): нагрузка АВО по теплосъёму — «вентилятор/шибера»
                     // v42 (п.3 оформления): Label перекрывал TrackBar (наложение активных областей) —
                     // подпись вынесена на свою строку выше трекбара.
-                    _editPanel.Controls.Add(new Label { Text = "Нагрузка охладителя, %:", Location = new Point(0, y), AutoSize = true, ForeColor = Color.LightGray });
+                    _editPanel.Controls.Add(ModernUi.PropLabel("Нагрузка охладителя, %:", y));
                     y += 22;
-                    var trkLoad = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Value = (int)Math.Round(Math.Max(0, Math.Min(100, _obj.LoadPercent))), Location = new Point(0, y), Width = 240, Height = 34 };
-                    var labLoad = new Label { Text = trkLoad.Value + " %", Location = new Point(244, y + 8), AutoSize = true, ForeColor = TextColor };
+                    var trkLoad = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, Value = (int)Math.Round(Math.Max(0, Math.Min(100, _obj.LoadPercent))), Location = new Point(0, y), Width = 280, Height = 34 };
+                    var labLoad = new Label { Text = trkLoad.Value + " %", Location = new Point(288, y + 8), AutoSize = true, ForeColor = TextColor };
                     _applyActions[trkLoad] = () => _obj.LoadPercent = trkLoad.Value;
                     trkLoad.ValueChanged += (s, e) => { labLoad.Text = trkLoad.Value + " %"; ApplySimLive(() => _obj.LoadPercent = trkLoad.Value); };
                     _simEditable.Add(trkLoad); // v42: нагрузка АВО на ходу
@@ -972,72 +1047,61 @@ namespace TechScheme
                     y += 38;
                 }
 
-                _editPanel.Controls.Add(new Label { Text = "ΔT, °C (ручной режим):", Location = new Point(0, y + 2), AutoSize = true, ForeColor = Color.LightGray });
-                var numDt = new NumericUpDown { Minimum = -200, Maximum = 200, Value = (decimal)_obj.DeltaT, Location = new Point(200, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("ΔT, °C (ручной режим):", y));
+                var numDt = new NumericUpDown { Minimum = -200, Maximum = 200, Value = (decimal)_obj.DeltaT, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDt] = () => _obj.DeltaT = (double)numDt.Value;
                 numDt.ValueChanged += (s, e) => ApplySimLive(() => _obj.DeltaT = (double)numDt.Value);
                 _simEditable.Add(numDt); // v42: ΔT на ходу (ручной режим ВХ)
                 _editPanel.Controls.Add(numDt);
-                y += 32;
+                y += ModernUi.RowStep;
                 }
             }
             else if (_obj.Kind == ObjectKind.Controller)
             {
-                var lblHeader = new Label
-                {
-                    Text = "ПИД-регулятор",
-                    Location = new Point(0, y),
-                    AutoSize = true,
-                    Font = new Font("Segoe UI Semibold", 11f),
-                    ForeColor = Color.FromArgb(200, 180, 240)
-                };
-                _editPanel.Controls.Add(lblHeader);
-                y += 26;
-
                 Section("ПИД-регулятор");
                 if (SectionOpen("ПИД-регулятор"))
                 {
-                _editPanel.Controls.Add(FormKit.Label("Режим PV (измерение):", y));
-                var cmbMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 160, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Режим PV (измерение):", y));
+                var cmbMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbMode.Items.AddRange(new[] { "Расход", "Давление", "Температура", "Уровень" });
                 cmbMode.SelectedIndex = (int)_obj.PidMode;
                 _applyActions[cmbMode] = () => _obj.PidMode = (ControllerMode)Math.Max(0, Math.Min(3, cmbMode.SelectedIndex));
                 _editPanel.Controls.Add(cmbMode);
-                y += 32;
+                y += ModernUi.RowStep;
                 // v55.2 (ревью п.4/53): ПИД «Уровень» без подключённой ёмкости — PV всегда 0
                 // (датчик не хранит уровень). Явное предупреждение оператору.
                 if (_obj.PidMode == ControllerMode.Level && !_canvas.Objects.Any(o53 => o53 != null && o53.Id != _obj.Id && (o53.Kind == ObjectKind.Tank || o53.Kind == ObjectKind.Separator || o53.Kind == ObjectKind.Reactor)))
                 {
-                    _editPanel.Controls.Add(new Label { Text = "Регулятор уровня: не найдена подключённая ёмкость — PV уровня = 0", ForeColor = Color.FromArgb(230, 120, 90), AutoSize = false, Width = 380, Height = 36, Location = new Point(0, y) });
+                    _editPanel.Controls.Add(new Label { Text = "Регулятор уровня: не найдена подключённая ёмкость — PV уровня = 0", ForeColor = Color.FromArgb(230, 120, 90), AutoSize = false, Width = 356, Height = 36, Location = new Point(0, y) });
                     y += 40;
                 }
 
-                _editPanel.Controls.Add(FormKit.Label("Kp:", y));
-                var numKp = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PidKp)), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Kp:", y));
+                var numKp = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PidKp)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numKp] = () => _obj.PidKp = (double)numKp.Value;
                 _editPanel.Controls.Add(numKp);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Ti, с (0=выкл):", y));
-                var numTi = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0, Math.Min(10000, _obj.PidTi)), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Ti, с (0=выкл):", y));
+                var numTi = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0, Math.Min(10000, _obj.PidTi)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTi] = () => _obj.PidTi = (double)numTi.Value;
                 _editPanel.Controls.Add(numTi);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Td, с (0=выкл):", y));
-                var numTd = new NumericUpDown { Minimum = 0m, Maximum = 1000m, DecimalPlaces = 3, Increment = 0.05m, Value = (decimal)Math.Max(0, Math.Min(1000, _obj.PidTd)), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Td, с (0=выкл):", y));
+                var numTd = new NumericUpDown { Minimum = 0m, Maximum = 1000m, DecimalPlaces = 3, Increment = 0.05m, Value = (decimal)Math.Max(0, Math.Min(1000, _obj.PidTd)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTd] = () => _obj.PidTd = (double)numTd.Value;
                 _editPanel.Controls.Add(numTd);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Уставка SP:", y));
-                var numSp = new NumericUpDown { Minimum = -1000m, Maximum = 100000m, DecimalPlaces = 3, Increment = 0.1m, Value = (decimal)Math.Max(-1000, Math.Min(100000, _obj.PidSetpoint)), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Уставка SP:", y));
+                var numSp = new NumericUpDown { Minimum = -1000m, Maximum = 100000m, DecimalPlaces = 3, Increment = 0.1m, Value = (decimal)Math.Max(-1000, Math.Min(100000, _obj.PidSetpoint)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numSp] = () => _obj.PidSetpoint = (double)numSp.Value;
                 _editPanel.Controls.Add(numSp);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Измерение (PV):", y));
-                var cmbSensor = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Измерение (PV):", y));
+                var cmbSensor = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbSensor.Items.Add("(не задан — расход с трубы)");
                 var sensors = _canvas.Objects.Where(o => o.Kind == ObjectKind.Sensor).ToList();
                 foreach (var s in sensors) cmbSensor.Items.Add($"{s.Name} [{s.SensorType}]");
@@ -1050,10 +1114,10 @@ namespace TechScheme
                     _obj.PidSensorObjId = (idx >= 0 && idx < sensors.Count) ? sensors[idx].Id : 0;
                 };
                 _editPanel.Controls.Add(cmbSensor);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Труба (арматура):", y));
-                var cmbConn = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _editPanel.Controls.Add(ModernUi.PropLabel("Труба (арматура):", y));
+                var cmbConn = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbConn.Items.Add("(не задана)");
                 var conns = _canvas.Connections.ToList();
                 foreach (var c in conns) cmbConn.Items.Add(c.Name);
@@ -1081,13 +1145,13 @@ namespace TechScheme
                     if (total == 0 || _obj.PidTargetFittingIndex >= total) _obj.PidTargetFittingIndex = 0;
                 };
                 _editPanel.Controls.Add(cmbConn);
-                y += 32;
+                y += ModernUi.RowStep;
 
-                _editPanel.Controls.Add(FormKit.Label("Арматура трубы:", y));
+                _editPanel.Controls.Add(ModernUi.PropLabel("Арматура трубы:", y));
                 // ComboBox вместо числового индекса (ревью v16 У1.2): оператор ставил «1», а первая арматура —
                 // индекс 0; теперь выбор по имени, «нет арматуры» видно сразу. Построение списка вынесено
                 // в RebuildFittingCombo (ревью v17 У1.1): тот же код срабатывает при смене целевой трубы.
-                _cmbFit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                _cmbFit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = 180, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 // Действие Apply создаётся ОДИН раз и читает актуальный список из поля _fitItems
                 // (ревью v18 У1.1): RebuildFittingCombo больше не трогает _applyActions — событие
                 // SelectedIndexChanged не мутирует словарь, «пропажа» действия невозможна.
@@ -1100,7 +1164,7 @@ namespace TechScheme
                 };
                 RebuildFittingCombo();
                 _editPanel.Controls.Add(_cmbFit);
-                y += 32;
+                y += ModernUi.RowStep;
 
                 var chkObserve = new CheckBox
                 {
@@ -1119,11 +1183,10 @@ namespace TechScheme
                 {
                     Location = new Point(0, y),
                     AutoSize = false,
-                    Width = 300,
+                    Width = 356,
                     Height = 90,
                     ForeColor = Color.FromArgb(180, 220, 240),
-                    BackColor = Color.FromArgb(28, 30, 38),
-                    BorderStyle = BorderStyle.FixedSingle,
+                    BackColor = BgColor,
                     Font = new Font("Consolas", 9f),
                     Padding = new Padding(6),
                     Text = "Запустите симуляцию"
@@ -1135,7 +1198,7 @@ namespace TechScheme
                 {
                     Location = new Point(0, y),
                     AutoSize = false,
-                    Width = 300,
+                    Width = 356,
                     Height = 44,
                     ForeColor = Color.FromArgb(150, 200, 220),
                     Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
@@ -1144,32 +1207,14 @@ namespace TechScheme
                 _editPanel.Controls.Add(_lblPidTarget);
                 y += 52;
 
-                var btnReset = new Button
-                {
-                    Text = "Сбросить ПИД-состояние",
-                    Location = new Point(0, y),
-                    Width = 240,
-                    Height = 28,
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(80, 60, 110),
-                    ForeColor = Color.White
-                };
-                btnReset.FlatAppearance.BorderSize = 0;
+                var btnReset = ModernUi.Button("Сбросить ПИД-состояние", 0, y, 356, 32, Color.FromArgb(80, 60, 110));
+                btnReset.ForeColor = Color.White;
                 btnReset.Click += (s, e) => { ControllerEngine.Reset(_obj); RefreshData(); };
                 _editPanel.Controls.Add(btnReset);
-                y += 34;
+                y += 44;
 
-                var btnTune = new Button
-                {
-                    Text = "Автонастройка ПИД… (Nelder–Mead)",
-                    Location = new Point(0, y),
-                    Width = 240,
-                    Height = 32,
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(0, 130, 180),
-                    ForeColor = Color.White
-                };
-                btnTune.FlatAppearance.BorderSize = 0;
+                var btnTune = ModernUi.Button("Автонастройка ПИД… (Nelder–Mead)", 0, y, 356, 32, Color.FromArgb(0, 130, 180));
+                btnTune.ForeColor = Color.White;
                 btnTune.Click += (s, e) =>
                 {
                     _stopSimulation?.Invoke();
@@ -1190,40 +1235,40 @@ namespace TechScheme
 
             if (_obj.HasPorts)
             {
-                _editPanel.Controls.Add(FormKit.Label("KF, Вт/К:", y));
-                var tbKf = new TextBox { Text = _obj.HxKF.ToString("0.##"), Location = new Point(140, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                _editPanel.Controls.Add(ModernUi.PropLabel("KF, Вт/К:", y));
+                var tbKf = new TextBox { Text = _obj.HxKF.ToString("0.##"), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[tbKf] = () => { if (double.TryParse(tbKf.Text, out double v)) _obj.HxKF = v; };
                 _editPanel.Controls.Add(tbKf);
-                y += 32;
+                y += ModernUi.RowStep;
                 // v58.9.64 (Дима П6г): выбор схемы теплообмена — авто/прямоток/противоток
-                var cbFlow = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(140, y), Width = 180, BackColor = BgColor, ForeColor = TextColor };
+                var cbFlow = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = 180, BackColor = BgColor, ForeColor = TextColor };
                 cbFlow.Items.AddRange(new object[] { "Авто (по потоку)", "Прямоток", "Противоток" });
                 cbFlow.SelectedIndex = _obj.HxCounterFlowOverride == null ? 0 : (_obj.HxCounterFlowOverride.Value ? 2 : 1);
-                _editPanel.Controls.Add(new Label { Text = "Схема ТО:", Location = new Point(10, y + 3), Width = 125 });
+                _editPanel.Controls.Add(ModernUi.PropLabel("Схема ТО:", y));
                 _editPanel.Controls.Add(cbFlow);
                 _applyActions[cbFlow] = () => { _obj.HxCounterFlowOverride = cbFlow.SelectedIndex == 0 ? (bool?)null : (cbFlow.SelectedIndex == 2); };
-                y += 32;
+                y += ModernUi.RowStep;
                 if (_obj.Kind == ObjectKind.HeatExchanger)
                 {
                     // ПРАВКА 90 (П6б, решение владельца): объёмы пространств ТО — физическая инерция
                     // наполнения/опорожнения; привязка горячего к трубному/межтрубному — явная.
-                    _editPanel.Controls.Add(FormKit.Label("Объём трубного простр., м³:", y));
-                    var numTv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxTubeVolume)), Location = new Point(180, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    _editPanel.Controls.Add(ModernUi.PropLabel("Объём трубного простр., м³:", y));
+                    var numTv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxTubeVolume)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numTv90] = () => _obj.HxTubeVolume = (double)numTv90.Value;
                     new ToolTip().SetToolTip(numTv90, "П6б: объём трубного пространства — из него считается физическая инерция наполнения (1→5 бар за секунды, не мгновенно). Ёмкость стороны = V/P.");
                     _editPanel.Controls.Add(numTv90);
-                    y += 32;
-                    _editPanel.Controls.Add(FormKit.Label("Объём межтрубн. простр., м³:", y));
-                    var numSv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxShellVolume)), Location = new Point(180, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+                    y += ModernUi.RowStep;
+                    _editPanel.Controls.Add(ModernUi.PropLabel("Объём межтрубн. простр., м³:", y));
+                    var numSv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxShellVolume)), Location = new Point(180, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numSv90] = () => _obj.HxShellVolume = (double)numSv90.Value;
                     new ToolTip().SetToolTip(numSv90, "П6б: объём межтрубного пространства (та же физическая инерция для своей стороны).");
                     _editPanel.Controls.Add(numSv90);
-                    y += 32;
+                    y += ModernUi.RowStep;
                     var chkTh90 = new CheckBox { Text = "Горячее — в трубах", Location = new Point(0, y), Width = 240, Height = 22, ForeColor = TextColor, Checked = _obj.HxTubeSideIsHot, AutoSize = false };
                     _applyActions[chkTh90] = () => _obj.HxTubeSideIsHot = chkTh90.Checked;
                     new ToolTip().SetToolTip(chkTh90, "П6б: конструктивно бывает и «горячее в трубах», и «горячее в межтрубном». Включено — горячая сторона = трубное пространство (объём выше); выключено (дефолт) — холодная в трубах.");
                     _editPanel.Controls.Add(chkTh90);
-                    y += 28;
+                    y += 38;
                 }
             }
 
@@ -1233,7 +1278,7 @@ namespace TechScheme
                 Section("Реакции");
                 if (SectionOpen("Реакции"))
                 {
-                var btnReact = new Button { Text = "Настроить реакции…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
+                var btnReact = ModernUi.Button("Настроить реакции…", 0, y, 356, 32);
                 btnReact.FlatAppearance.BorderSize = 0;
                 btnReact.Click += (s, e) =>
                 {
@@ -1252,10 +1297,11 @@ namespace TechScheme
                     }
                 };
                 _editPanel.Controls.Add(btnReact);
-                y += 36;
+                y += 46;
                 // v55.15 (реестр п.111): кнопка ПОЛНОГО сброса таблицы реакций — Дима:
                 // «прошлые компоненты не удалились или остались где-то в памяти», кнопки сброса нет.
-                var btnClearRx = new Button { Text = "Очистить таблицу реакций", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(150, 70, 60) };
+                var btnClearRx = ModernUi.Button("Очистить таблицу реакций", 0, y, 356, 32, Color.FromArgb(150, 70, 60));
+                btnClearRx.ForeColor = Color.White;
                 btnClearRx.FlatAppearance.BorderSize = 0;
                 btnClearRx.Click += (s, e) =>
                 {
@@ -1265,7 +1311,7 @@ namespace TechScheme
                     _canvas.NotifySceneChanged(); _drawPanel.Invalidate(); RefreshData();
                 };
                 _editPanel.Controls.Add(btnClearRx);
-                y += 36;
+                y += 46;
                 }
             }
 
@@ -1274,7 +1320,7 @@ namespace TechScheme
                 Section("Печь");
                 if (SectionOpen("Печь"))
                 {
-                var btnFurnace = new Button { Text = "Настроить печь…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
+                var btnFurnace = ModernUi.Button("Настроить печь…", 0, y, 356, 32);
                 btnFurnace.FlatAppearance.BorderSize = 0;
                 btnFurnace.Click += (s, e) =>
                 {
@@ -1291,7 +1337,7 @@ namespace TechScheme
                     }
                 };
                 _editPanel.Controls.Add(btnFurnace);
-                y += 36;
+                y += 46;
                 }
             }
 
@@ -1300,7 +1346,7 @@ namespace TechScheme
                 Section("Штюцеры");
                 if (SectionOpen("Штюцеры"))
                 {
-                var btnNoz = new Button { Text = "Управление штуцерами…", Location = new Point(0, y), Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = TextColor };
+                var btnNoz = ModernUi.Button("Управление штуцерами…", 0, y, 356, 32);
                 btnNoz.FlatAppearance.BorderSize = 0;
                 btnNoz.Click += (s, e) =>
                 {
@@ -1317,7 +1363,7 @@ namespace TechScheme
                     }
                 };
                 _editPanel.Controls.Add(btnNoz);
-                y += 36;
+                y += 46;
                 }
             }
 
@@ -1326,28 +1372,18 @@ namespace TechScheme
             // краны и ОК сохраняются; концы можно перетащить на новый объект.
             if (_obj.Kind != ObjectKind.TerminalPoint)
             {
-                var btnDetachObj48 = new Button { Text = "Отвязать от трубопроводов", Location = new Point(0, y), Width = 240, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(90, 60, 40), ForeColor = Color.FromArgb(255, 220, 200) };
-                btnDetachObj48.FlatAppearance.BorderSize = 0;
+                var btnDetachObj48 = ModernUi.Button("Отвязать от трубопроводов", 0, y, 356, 32, Color.FromArgb(90, 60, 40));
+                btnDetachObj48.ForeColor = Color.FromArgb(255, 220, 200);
                 btnDetachObj48.Click += (s, e) => { if (_canvas.EditingLocked) { Toast.Show(this, "Симуляция запущена — отвязка объектов заблокирована. Остановите симуляцию."); return; } ApplyPending(); DetachObjectKeepConnections48(); Close(); };
                 _editPanel.Controls.Add(btnDetachObj48);
-                y += 34;
+                y += 44;
             }
 
-            y += 10;
-            // v42 (замечание п.1 оформления): «вбить данные и закрыть — не принимаются».
-            // Решение: закрытие окна ПРИМЕНЯЕТ введённые поля; плюс кнопка «Принять и закрыть».
-            // P0 UI-ревизии (PSR XLIX): ширина кнопок по тексту (AutoSize) — «Принять и закрыть»
-            // и «Применить изменения» больше НЕ обрезаются при любой ширине панели/DPI.
-            // P1 UI-ревизии: кнопки — фабрики FormKit (primary/neutral из токенов, геометрия P0 сохранена)
-            var acceptCloseBtn = FormKit.NeutralButton("Принять и закрыть", 0, y);
-            acceptCloseBtn.Click += (s, e) => { ApplyPending(); Close(); };
-            _editPanel.Controls.Add(acceptCloseBtn);
-            var applyBtn = FormKit.PrimaryButton("Применить изменения", acceptCloseBtn.PreferredSize.Width + 8, y);
             // v24: при симуляции в крайней точке блокируем визуально всё, кроме разрешённых полей.
             // v29 (замечание оператора): надписи (Label) больше НЕ гасятся — отключённый Label
             // на тёмной панели рисует текст почти чёрным («чёрное на чёрном»). Гасим только поля ввода.
             // P0 UI-ревизии: гашение РЕКУРСИВНОЕ — элементы внутри контейнеров тоже гасятся
-            // (кроме applyBtn); поведение для прямых детей сохранено.
+            // (кроме _applyBtn — кнопка живёт в ActionsBar); поведение для прямых детей сохранено.
             if (SimRestricted)
             {
                 void DisableNonEditable(Control root)
@@ -1355,26 +1391,13 @@ namespace TechScheme
                     foreach (Control c in root.Controls)
                     {
                         if (c is Label) continue;
-                        if (ReferenceEquals(c, applyBtn)) continue;
+                        if (ReferenceEquals(c, _applyBtn)) continue;
                         if (!_simEditable.Contains(c)) c.Enabled = false;
                         DisableNonEditable(c);
                     }
                 }
                 DisableNonEditable(_editPanel);
             }
-            applyBtn.FlatAppearance.BorderSize = 0;
-            applyBtn.Click += (s, e) =>
-            {
-                if (_canvas.EditingLocked && !SimRestricted)
-                {
-                    Toast.Show(this, "Симуляция или расчёт запущены — изменение параметров заблокировано. Остановите симуляцию.");
-                    return;
-                }
-                SessionLog.ApplyChanges(_obj, _canvas.EditingLocked); // v42: журнал сеанса
-                Toast.Show(this, "Изменения применены"); // v2.3-w6
-                ApplyPending();
-            };
-            _editPanel.Controls.Add(applyBtn);
 
             // v58 (реестр п.120, Т2/Т4/Т5): расчётный терминал — подгрузка метода из стороннего
             // файла и окно просмотра. Редактирование метода из BUDcad НЕ делается — только
@@ -1384,13 +1407,16 @@ namespace TechScheme
                 Section("Метод расчёта");
                 if (SectionOpen("Метод расчёта"))
                 {
-                _editPanel.Controls.Add(new Label { Text = "Метод: " + (string.IsNullOrEmpty(_obj.TerminalMethodName) ? "не загружен" : _obj.TerminalMethodName), AutoSize = true, ForeColor = Color.FromArgb(170, 180, 195), Font = new Font("Segoe UI", 8.25f) });
-                y += 20;
-                _editPanel.Controls.Add(new Label { Text = "Статус: " + (_obj.TerminalMethodStatus ?? "—"), AutoSize = true, ForeColor = Color.FromArgb(170, 180, 195), Font = new Font("Segoe UI", 8.25f) });
-                y += 20;
-                _editPanel.Controls.Add(new Label { Text = "hash: " + (string.IsNullOrEmpty(_obj.TerminalMethodHash) ? "—" : _obj.TerminalMethodHash.Substring(0, Math.Min(12, _obj.TerminalMethodHash.Length))) + "…", AutoSize = true, ForeColor = Color.FromArgb(140, 150, 165), Font = new Font("Consolas", 8.25f) });
-                y += 22;
-                var loadBtn = new Button { Text = "Загрузить метод (.bmethod)...", Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, Margin = new Padding(0, 4, 0, 0) };
+                // Доставка 27.12: раскладка секции «Метод расчёта» — в общий ритм панели
+                // (элементы без координат складывались в (0,0) — «наложение шрифтов»);
+                // кнопки — ModernUi.Button полной ширины, свеђённые.
+                _editPanel.Controls.Add(new Label { Text = "Метод: " + (string.IsNullOrEmpty(_obj.TerminalMethodName) ? "не загружен" : _obj.TerminalMethodName), AutoSize = false, Width = 356, Height = 18, Location = new Point(2, y), ForeColor = Color.FromArgb(172, 181, 194), Font = new Font("Segoe UI", 8.25f) });
+                y += 24;
+                _editPanel.Controls.Add(new Label { Text = "Статус: " + (_obj.TerminalMethodStatus ?? "—"), AutoSize = false, Width = 356, Height = 18, Location = new Point(2, y), ForeColor = Color.FromArgb(172, 181, 194), Font = new Font("Segoe UI", 8.25f) });
+                y += 24;
+                _editPanel.Controls.Add(new Label { Text = "hash: " + (string.IsNullOrEmpty(_obj.TerminalMethodHash) ? "—" : _obj.TerminalMethodHash.Substring(0, Math.Min(12, _obj.TerminalMethodHash.Length))) + "…", AutoSize = false, Width = 356, Height = 18, Location = new Point(2, y), ForeColor = Color.FromArgb(128, 137, 152), Font = new Font("Consolas", 8.25f) });
+                y += 28;
+                var loadBtn = ModernUi.Button("Загрузить метод (.bmethod)…", 0, y, 356, 32);
                 loadBtn.Click += (s, e) =>
                 {
                     if (TerminalApply.PickAndLoad(this, _obj, out var notes))
@@ -1402,13 +1428,13 @@ namespace TechScheme
                     else BuildEditProps();
                 };
                 _editPanel.Controls.Add(loadBtn);
-                y += 34;
-                var viewBtn = new Button { Text = "Метод: просмотр (порты/математика)...", Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White };
+                y += 44;
+                var viewBtn = ModernUi.Button("Метод: просмотр (порты/математика)…", 0, y, 356, 32);
                 viewBtn.Click += (s, e) => { new TerminalMethodWindow(_obj).Show(this); };
                 _editPanel.Controls.Add(viewBtn);
-                y += 34;
+                y += 44;
                 // v62 (R3): переопределение значений параметров экземпляра (метод не правится)
-                var paramsBtn = new Button { Text = "Параметры метода (экземпляр)...", Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White };
+                var paramsBtn = ModernUi.Button("Параметры метода (экземпляр)…", 0, y, 356, 32);
                 paramsBtn.Click += (s, e) =>
                 {
                     if (string.IsNullOrEmpty(_obj.TerminalMethodHash)) { Toast.Show(this, "Метод не загружен — переопределять нечего."); return; }
@@ -1416,13 +1442,18 @@ namespace TechScheme
                     _canvas.NotifySceneChanged(); _drawPanel.Invalidate(); RefreshData();
                 };
                 _editPanel.Controls.Add(paramsBtn);
-                y += 34;
-                var dirBtn = new Button { Text = "Открыть каталог методов (BUDcad_Methods)", Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White };
+                y += 44;
+                var dirBtn = ModernUi.Button("Открыть каталог методов (BUDcad_Methods)", 0, y, 356, 32);
                 dirBtn.Click += (s, e) => TerminalApply.OpenMethodsFolder();
                 _editPanel.Controls.Add(dirBtn);
-                y += 34;
+                y += 44;
                 }
             }
+
+            // Доставка 27.12: финальный проход панели — ModernUi.Chrome: поля получают
+            // скруглённые подложки-«хром» (рисует панель ПОД вводами), вводы — без
+            // системных рамок, из палитры; перекраска ThemeManager маркер уважает.
+            ModernUi.Chrome(_editPanel);
 
             _editPanel.ResumeLayout();
         }
@@ -1485,17 +1516,9 @@ namespace TechScheme
 
             // Блок «Действия» (ревью v16 У1.1, У2.2): раньше вкладка показывала только посчитанное —
             // FlashForm существовал, но был недоступен из UI; оператор не мог выполнить Задачу 3.
-            var flashBtn = new Button
-            {
-                Text = "Однократное испарение…",
-                Location = new Point(0, 0),
-                Size = new Size(200, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(0, 120, 100),
-                ForeColor = Color.White,
-                Cursor = Cursors.Hand
-            };
-            flashBtn.FlatAppearance.BorderSize = 0;
+            var flashBtn = ModernUi.Button("Однократное испарение…", 0, 0, 240, 34, Color.FromArgb(0, 120, 100));
+            flashBtn.ForeColor = Color.White;
+            flashBtn.Cursor = Cursors.Hand;
             flashBtn.Click += (s, e) =>
             {
                 using (var ff = new FlashForm(_obj, _canvas.HydraulicResult))
@@ -1511,7 +1534,7 @@ namespace TechScheme
 
             if (_obj.Kind == ObjectKind.Sensor)
             {
-                var chartPanel = new Panel { Width = _calcPanel.Width - 40, Height = 400, BackColor = Color.FromArgb(30, 33, 40), BorderStyle = BorderStyle.FixedSingle };
+                var chartPanel = new Panel { Width = _calcPanel.Width - 40, Height = 400, BackColor = Color.FromArgb(30, 33, 40) };
                 chartPanel.Paint += (s, e) => DrawSensorGraph(e.Graphics, chartPanel.Width, chartPanel.Height);
                 _calcPanel.Controls.Add(chartPanel);
                 _calcPanel.ResumeLayout();
@@ -1642,7 +1665,7 @@ namespace TechScheme
                     _calcPanel.Controls.Add(MakeCalcRow("Уровень жидкости", $"{(_obj.LiquidLevel * 100):0.#} %"));
                     _calcPanel.Controls.Add(MakeCalcRow("Уровень воды", $"{(_obj.WaterLevel * 100):0.#} %"));
 
-                    var btnEditPhases = new Button { Text = "Задать составы фаз вручную...", Width = 240, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, Margin = new Padding(0, 10, 0, 0) };
+                    var btnEditPhases = ModernUi.Button("Задать составы фаз вручную…", 0, 0, 356, 32);
                     btnEditPhases.Click += (s, e) => {
                         // Фазы (Vapor/LiquidComposition) пишутся воркером — правка под симуляцией запрещена (ревью v11-2)
                         if (_canvas.EditingLocked) { Toast.Show(this, "Симуляция или расчёт запущены — изменение составов фаз заблокировано. Остановите симуляцию."); return; }
@@ -1750,12 +1773,12 @@ namespace TechScheme
         private void DrawSensorGraph(Graphics g, int w, int h)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(30, 33, 40));
+            g.Clear(BgColor); // доставка 26.12: подложка графика — из темы
 
             var hist = _obj.SensorHistory;
             if (hist == null || hist.Count == 0)
             {
-                g.DrawString("Нет данных для графика. Запустите симуляцию.", new Font("Segoe UI", 10), Brushes.Gray, 20, 20);
+                g.DrawString("Нет данных для графика. Запустите симуляцию.", new Font("Segoe UI", 10), new SolidBrush(TextColor), 20, 20);
                 return;
             }
 
@@ -1779,18 +1802,18 @@ namespace TechScheme
             }
             if (Math.Abs(maxVal - minVal) < 1e-9) { maxVal = minVal + 1; minVal -= 1; }
 
-            using (var pen = new Pen(Color.FromArgb(50, 60, 70), 1f))
+            using (var pen = new Pen(PanelColor))
             {
                 for (int i = 0; i <= 4; i++)
                 {
                     float y = marginTop + plotH * i / 4f;
                     g.DrawLine(pen, marginLeft, y, marginLeft + plotW, y);
                     double val = maxVal - (maxVal - minVal) * i / 4.0;
-                    g.DrawString(val.ToString("0.##"), new Font("Consolas", 8), Brushes.LightGray, 5, y - 8);
+                    using (var lb = new SolidBrush(TextColor)) g.DrawString(val.ToString("0.##"), new Font("Consolas", 8), lb, 5, y - 8);
                 }
             }
 
-            g.DrawString(GetSensorTitle(), new Font("Segoe UI", 9, FontStyle.Bold), Brushes.White, 5, 5);
+            using (var tb = new SolidBrush(TextColor)) g.DrawString(GetSensorTitle(), new Font("Segoe UI", 9, FontStyle.Bold), tb, 5, 5);
 
             using (var pen = new Pen(Color.FromArgb(0, 170, 150), 2.5f))
             {
@@ -1816,13 +1839,13 @@ namespace TechScheme
                         float x = marginLeft + plotW * t;
                         int secVal = (int)Math.Round((hist.Count - 1) * t);
                         var sz = g.MeasureString(secVal.ToString(), font);
-                        g.DrawString(secVal.ToString(), font, Brushes.LightGray, x - sz.Width / 2, yPos);
+                        g.DrawString(secVal.ToString(), font, new SolidBrush(TextColor), x - sz.Width / 2, yPos);
                     }
                 }
             }
             else
             {
-                g.DrawString("0", new Font("Consolas", 8), Brushes.LightGray, marginLeft - 4, marginTop + plotH + 6);
+                g.DrawString("0", new Font("Consolas", 8), new SolidBrush(TextColor), marginLeft - 4, marginTop + plotH + 6);
             }
         }
 
@@ -1840,130 +1863,93 @@ namespace TechScheme
             }
         }
 
-        private Label MakeCalcRow(string name, string value)
+        private Control MakeCalcRow(string name, string value)
         {
-            return new Label { Text = $"{name}:  {value}", AutoSize = true, Font = new Font("Segoe UI", 10f), ForeColor = Color.FromArgb(200, 210, 220), Margin = new Padding(0, 4, 0, 4) };
+            // Доставка 26.12: строки вкладки «Расчёт» — сетка «имя → значение» (имя
+            // приглушено слева, значение Semibold прижато вправо) — как сводка AutoCAD
+            // Properties; было «Имя: Значение» в одну строку на АвтоСайзе.
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+            int w = Math.Max(280, _calcPanel.ClientSize.Width - 40);
+            var row = new Panel { Width = w, Height = 24, Margin = new Padding(0, 2, 0, 2), BackColor = pal.FormBg };
+            var nameL = new Label
+            {
+                Text = name,
+                AutoSize = false,
+                Dock = DockStyle.Left,
+                Width = w * 58 / 100 - 8,
+                ForeColor = Color.FromArgb(140, 150, 165),
+                Font = new Font("Segoe UI", 9f),
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+            var valL = new Label
+            {
+                Text = value,
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                ForeColor = pal.FormFg,
+                Font = new Font("Segoe UI Semibold", 9.5f),
+                TextAlign = ContentAlignment.MiddleRight,
+            };
+            row.Controls.Add(valL);
+            row.Controls.Add(nameL);
+            return row;
         }
 
         private Label MakeCalcLabel(string text, Color color, bool bold, float size)
         {
-            return new Label { Text = text, AutoSize = true, Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular), ForeColor = color, Margin = new Padding(0, 12, 0, 6) };
+            // Доставка 27.12 (ModernUi v2): заголовок блока расчёта — секция-минимум
+            // (приглушённые КАПС + волосяная линия) — тот же язык, что у панели свойств.
+            var pal2 = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+            var l = new Label
+            {
+                Text = text.ToUpperInvariant(),
+                AutoSize = false,
+                Width = Math.Max(280, _calcPanel.ClientSize.Width - 40),
+                Height = 32,
+                Margin = new Padding(0, 14, 0, 4),
+                Font = new Font("Segoe UI Semibold", 8.75f),
+                ForeColor = color == TextColor ? (pal2.IsDark ? Color.FromArgb(128, 137, 152) : Color.FromArgb(112, 122, 136)) : color,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Tag = ModernUi.LabelDimTag,
+            };
+            l.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(pal2.InputBorder))
+                    e.Graphics.DrawLine(pen, 0, l.Height - 1, l.Width, l.Height - 1);
+            };
+            return l;
         }
 
         private void OnDrawPanelPaint(object sender, PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(35, 38, 45));
+            g.Clear(PanelColor);
+            if (_obj == null) return;
 
-            float cx = _drawPanel.Width / 2f;
-            float cy = _drawPanel.Height / 2f;
-            float maxDim = (float)Math.Max(_obj.VesselDiameter, _obj.Height);
-
-            float scale = Math.Min(_drawPanel.Width * 0.45f / (maxDim + 0.1f), _drawPanel.Height * 0.45f / (maxDim + 0.1f));
-            if (scale > 200) scale = 200;
-            if (scale < 10) scale = 10;
-
-            DrawObject2D(g, _obj, cx, cy, scale);
-        }
-
-        private void DrawObject2D(Graphics g, SceneObject o, float cx, float cy, float scale)
-        {
-            Color body = o.FillColor, outline = o.OutlineColor;
-            float r = (float)o.VesselDiameter / 2 * scale;
-            float h = o.Height * scale;
-
-            using (var pen = new Pen(body, 2.5f))
+            // Доставка 27.12 (замечание владельца: «эскиз — просто линия, нужна имитация
+            // 3D и игра теней, объект стоит на поле; рамку вокруг убрать»): эскиз рисует
+            // RenderObjectSketch канвы — НАСТОЯЩИЙ 3D-рендер схемы (грани/блики/штрих),
+            // сцена-градиент, изометрическая сетка-пол, контактная тень под объектом и
+            // штуцеры-кубики с подписями портов («pump_in → Объект-2»). РАМКИ вокруг
+            // эскиза больше нет (BorderStyle убран с панели).
+            int w = Math.Max(1, _drawPanel.ClientSize.Width);
+            int h = Math.Max(1, _drawPanel.ClientSize.Height);
+            Bitmap sketch = null;
+            try { sketch = _canvas != null ? _canvas.RenderObjectSketch(_obj, w, h, ThemeManager.CurrentDark) : null; }
+            catch { /* эскиз не критичен — окно свойств работает и без превью */ }
+            if (sketch != null)
             {
-                if (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator)
-                {
-                    if (o.VesselShape == VesselShape.Horizontal)
-                    {
-                        float len = (float)o.VesselLength * scale;
-                        RectangleF rect = new RectangleF(cx - len / 2, cy - r, len, r * 2);
-                        g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
-                        g.DrawEllipse(pen, cx - len / 2 - r, cy - r, r * 2, r * 2);
-                        g.DrawEllipse(pen, cx + len / 2 - r, cy - r, r * 2, r * 2);
-                    }
-                    else if (o.VesselShape == VesselShape.Spherical)
-                    {
-                        g.DrawEllipse(pen, cx - r, cy - r, r * 2, r * 2);
-                    }
-                    else
-                    {
-                        RectangleF rect = new RectangleF(cx - r, cy - h / 2, r * 2, h);
-                        g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
-                    }
-                }
-                else if (o.Kind == ObjectKind.Pump || o.Kind == ObjectKind.Compressor)
-                {
-                    g.DrawEllipse(pen, cx - r * 1.2f, cy - r * 1.2f, r * 2.4f, r * 2.4f);
-                }
-                else if (o.Kind == ObjectKind.Furnace)
-                {
-                    float rw = (float)o.Radius * 0.64f * scale;
-                    float bodyH = h * 0.55f;
-                    float stackH = h * 0.45f;
-                    RectangleF bodyRect = new RectangleF(cx - rw, cy - h / 2 + stackH, rw * 2, bodyH);
-                    g.DrawRectangle(pen, bodyRect.X, bodyRect.Y, bodyRect.Width, bodyRect.Height);
-                    RectangleF stackRect = new RectangleF(cx - rw * 0.35f, cy - h / 2, rw * 0.7f, stackH);
-                    g.DrawRectangle(pen, stackRect.X, stackRect.Y, stackRect.Width, stackRect.Height);
-                }
-                else if (o.Kind == ObjectKind.Sensor)
-                {
-                    float R = o.Radius * scale;
-                    g.DrawEllipse(pen, cx - R, cy - R, R * 2, R * 2);
-                }
-                else if (o.Kind == ObjectKind.Controller)
-                {
-                    float sw = (float)o.Radius * 0.9f * scale;
-                    float sh = sw * 0.6f;
-                    RectangleF rect = new RectangleF(cx - sw, cy - sh, sw * 2, sh * 2);
-                    g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
-                    using (var f = new Font("Segoe UI", 11f, FontStyle.Bold))
-                        g.DrawString("PID", f, new SolidBrush(body), cx - 18, cy - 10);
-                    float bw = sw * 2, bh = 6;
-                    g.DrawRectangle(pen, cx - sw, cy + sh + 6, bw, bh);
-                }
-                else
-                {
-                    RectangleF rect = new RectangleF(cx - r, cy - h / 2, r * 2, h);
-                    g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
-                }
+                g.DrawImage(sketch, new Rectangle(0, 0, w, h));
+                sketch.Dispose();
+                return;
             }
-
-            float baseY = cy + h / 2;
-            if (o.VesselShape == VesselShape.Horizontal) baseY = cy + r;
-            else if (o.VesselShape == VesselShape.Spherical) baseY = cy + r;
-
-            foreach (var nz in o.Nozzles)
+            // фолбэк: канвы нет (например, окно из теста) — аккуратная подпись по центру
+            using (var f = new Font("Segoe UI", 9f))
+            using (var br = new SolidBrush(TextColor))
             {
-                var offset = nz.GetLocalOffset(o);
-                float nx = cx + offset.Item1 * scale;
-                float ny = baseY - offset.Item3 * scale;
-
-                float cube = 10f;
-                using (var nzBrush = new SolidBrush(Color.FromArgb(0, 170, 150)))
-                using (var nzPen = new Pen(Color.White, 1.5f))
-                {
-                    g.FillRectangle(nzBrush, nx - cube / 2, ny - cube / 2, cube, cube);
-                    g.DrawRectangle(nzPen, nx - cube / 2, ny - cube / 2, cube, cube);
-                }
-
-                var conn = _canvas.Connections.FirstOrDefault(c => (c.FromId == o.Id && c.FromNozzleId == nz.Id) || (c.ToId == o.Id && c.ToNozzleId == nz.Id));
-                string txt = SceneObject.NozzleDisplayName(o, nz);
-                if (conn != null)
-                {
-                    var otherId = conn.FromId == o.Id ? conn.ToId : conn.FromId;
-                    var other = _canvas.Objects.FirstOrDefault(x => x.Id == otherId);
-                    txt += "\n-> " + (other?.Name ?? "?");
-                }
-                using (var font = new Font("Segoe UI", 7.5f))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                {
-                    var sz = g.MeasureString(txt, font);
-                    g.DrawString(txt, font, Brushes.White, nx, ny + 12, sf);
-                }
+                var sz = g.MeasureString("Эскиз недоступен", f);
+                g.DrawString("Эскиз недоступен", f, br, (w - sz.Width) / 2, (h - sz.Height) / 2);
             }
         }
 
@@ -1986,12 +1972,12 @@ namespace TechScheme
         /// грузом. Minimum=0; дефолт 10 (голая сталь на воздухе).</summary>
         private int AddHeatLossField90(int y)
         {
-            _editPanel.Controls.Add(FormKit.Label("Потери в среду, Вт/(м²·К):", y));
-            var numHL90 = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 1m, Value = (decimal)Math.Min(10000.0, Math.Max(0.0, _obj.HeatLossCoeff)), Location = new Point(160, y), Width = 100, BackColor = BgColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle };
+            _editPanel.Controls.Add(ModernUi.PropLabel("Потери в среду, Вт/(м²·К):", y));
+            var numHL90 = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 1m, Value = (decimal)Math.Min(10000.0, Math.Max(0.0, _obj.HeatLossCoeff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
             _applyActions[numHL90] = () => _obj.HeatLossCoeff = (double)numHL90.Value;
             new ToolTip().SetToolTip(numHL90, "10 — голая сталь на воздухе. 0 — идеальная изоляция (потерь нет). Ёмкость 1 м³ воды при 10: постоянная времени ≈ 24 ч.");
             _editPanel.Controls.Add(numHL90);
-            return y + 32;
+            return y + ModernUi.RowStep;
         }
 
         /// <summary>ПРАВКА 90 (П8в, предостережение А): ЧИТАЕМАЯ сводка давлений подключённых КРТ

@@ -18,6 +18,9 @@
   <ItemGroup>
     <Compile Include="W0_PaletteJsonTests.cs" />
     <Compile Include="W1_MigrationTests.cs" />
+    <Compile Include="W2_UiReadabilityTests.cs" />
+    <Compile Include="W3_ModernDialogsTests.cs" /> <!-- доставка 26.12: приёмка редизайна меню -->
+    <Compile Include="W4_PropsSketchTests.cs" /> <!-- доставка 27.12: приёмка редизайна окон свойств (эскизы 3D + панель DeepSeek) -->
   </ItemGroup>
 
   <ItemGroup>

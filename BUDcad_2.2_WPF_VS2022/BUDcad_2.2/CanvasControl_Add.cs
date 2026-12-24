@@ -548,6 +548,146 @@ namespace TechScheme
             return bmp;
         }
 
+        /// <summary>Доставка 27.12 (окно свойств — замечание владельца «эскиз — просто
+        /// линия, нужна имитация 3D и игра теней, объект стоит на поле»): эскиз объекта
+        /// РЕАЛЬНЫМ рендером канвы (те же грани/блики/штрих, что на схеме) + «поле»:
+        /// мягкий пол-градиент, изометрическая сетка-пол, контактная тень под объектом
+        /// и штуцеры-кубики с их портами. Камера канвы НЕ трогается (сохранение в finally).
+        /// Рендер БЕЗ кэша: панель эскиза рисуется только при инвалидации (не каждый кадр).</summary>
+        public Bitmap RenderObjectSketch(SceneObject o, int w, int h, bool dark)
+        {
+            if (o == null || w <= 0 || h <= 0) return null;
+            var pal = ThemeManager.GetPalette(dark);
+            var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            bool oldTop = _topView;
+            var oldPan = _pan;
+            float oldScale = _scale;
+            bool oldNoCallouts = _previewNoCallouts;
+            try
+            {
+                _topView = false; // изометрия, как на канве
+                _pan = new PointF(0, 0);
+                // масштаб — по вертикальному И горизонтальному габариту (в 3D-проекции
+                // вертикаль сжата sin(pitch); габарит тала + торцов/штуцеров, как у превью)
+                float rG = Math.Max(0.4f, Math.Max((float)o.VesselDiameter / 2, o.DrawRadius));
+                float bodyW = Math.Max((float)o.VesselDiameter, (float)o.VesselLength);
+                float spanY = Math.Max(1f, (float)o.Height + 2f * rG * SinPitch + (float)o.Elevation);
+                float spanX = Math.Max(1f, bodyW + 2f * rG);
+                _scale = (float)Math.Max(4f, Math.Min(h * 0.62f / spanY, w * 0.66f / spanX));
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    // фон-«сцена»: тот же вертикальный градиент, что у канвы
+                    using (var lg = new LinearGradientBrush(new Rectangle(0, 0, w, h),
+                        pal.CanvasBgTop, pal.CanvasBgBottom, LinearGradientMode.Vertical))
+                        g.FillRectangle(lg, 0, 0, w, h);
+                    // база объекта на «поле»: Project использует Width/Height КАНВЫ —
+                    // переносим базу в точку (w/2, h*0.72) трансформом (приём GetObjectPreview)
+                    var basePt = Project(o.X, o.Y, 0);
+                    float dxT = w / 2f - basePt.X;
+                    float dyT = h * 0.72f - basePt.Y;
+                    g.TranslateTransform(dxT, dyT);
+                    // изометрическая сетка-пол: две системы параллельных линий вдоль осей
+                    var dirX = new PointF(Project(o.X + 10, o.Y, 0).X - basePt.X, Project(o.X + 10, o.Y, 0).Y - basePt.Y);
+                    var dirY = new PointF(Project(o.X, o.Y + 10, 0).X - basePt.X, Project(o.X, o.Y + 10, 0).Y - basePt.Y);
+                    float lenX = (float)Math.Sqrt(dirX.X * dirX.X + dirX.Y * dirX.Y);
+                    float lenY = (float)Math.Sqrt(dirY.X * dirY.X + dirY.Y * dirY.Y);
+                    if (lenX > 1f && lenY > 1f)
+                    {
+                        float uxX = dirX.X / lenX, uxY = dirX.Y / lenX;
+                        float uyX = dirY.X / lenY, uyY = dirY.Y / lenY;
+                        float diag = (float)Math.Sqrt(w * w + h * h);
+                        float step = Math.Max(26f, _scale * 1.2f);
+                        Color gridCol = pal.IsDark ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(26, 60, 70, 90);
+                        using (var pen = new Pen(gridCol, 1f))
+                        {
+                            int n = (int)(diag / step) + 2;
+                            for (int i = -n; i <= n; i++)
+                            {
+                                float bx = basePt.X + uxX * i * step, by = basePt.Y + uxY * i * step;
+                                g.DrawLine(pen, bx - uyX * diag, by - uyY * diag, bx + uyX * diag, by + uyY * diag);
+                                float cx2 = basePt.X + uyX * i * step, cy2 = basePt.Y + uyY * i * step;
+                                g.DrawLine(pen, cx2 - uxX * diag, cy2 - uxY * diag, cx2 + uxX * diag, cy2 + uxY * diag);
+                            }
+                        }
+                    }
+                    // «пятно света» на полу: мягкий радиальный овал под базой
+                    float spotRx = Math.Max(60f, rG * _scale * 2.2f);
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddEllipse(basePt.X - spotRx, basePt.Y - spotRx * 0.55f, spotRx * 2, spotRx * 1.1f);
+                        Color spotA = pal.IsDark ? Color.FromArgb(34, 120, 200, 190) : Color.FromArgb(40, 255, 255, 255);
+                        using (var pgb = new PathGradientBrush(path))
+                        {
+                            pgb.CenterColor = spotA;
+                            pgb.SurroundColors = new[] { Color.FromArgb(0, spotA) };
+                            g.FillPath(pgb, path);
+                        }
+                    }
+                    // контактная тень: независимо от настройки ShowShadows — эскиз обязан
+                    // показывать «объект стоит на поле» (замечание владельца)
+                    float shR = Math.Max(18f, rG * _scale * 1.15f);
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddEllipse(basePt.X - shR, basePt.Y - shR * 0.28f, shR * 2, shR * 0.66f);
+                        int aSh = pal.IsDark ? 110 : 70;
+                        using (var pgb = new PathGradientBrush(path))
+                        {
+                            pgb.CenterColor = Color.FromArgb(aSh, pal.ShadowColor);
+                            pgb.SurroundColors = new[] { Color.FromArgb(0, pal.ShadowColor) };
+                            g.FillPath(pgb, path);
+                        }
+                    }
+                    // объект — НАСТОЯЩИМ рендером канвы (грани, блики, своя тень)
+                    _previewNoCallouts = true; // имя уже в шапке окна
+                    DrawObject(g, o);
+                    DrawNozzleCubesFor(g, o);
+                    DrawSketchNozzleLabels(g, o, pal);
+                }
+            }
+            catch { /* эскиз не критичен: окно свойств остаётся рабочим */ }
+            finally
+            {
+                _previewNoCallouts = oldNoCallouts;
+                _topView = oldTop;
+                _pan = oldPan;
+                _scale = oldScale;
+            }
+            return bmp;
+        }
+
+        /// <summary>Подписи штуцеров эскиза: имя порта + «→ имя подключённого объекта»
+        /// (информация старого 2D-эскиза окна свойств), плашками из ТЕМЫ (LabelPlate/LabelFg —
+        /// контраст AA в обеих темах уже обеспечен палитрой).</summary>
+        private void DrawSketchNozzleLabels(Graphics g, SceneObject o, ThemePalette pal)
+        {
+            if (o.Nozzles == null) return;
+            foreach (var nz in o.Nozzles)
+            {
+                string txt = SceneObject.NozzleDisplayName(o, nz);
+                var conn = Connections.FirstOrDefault(c => (c.FromId == o.Id && c.FromNozzleId == nz.Id) || (c.ToId == o.Id && c.ToNozzleId == nz.Id));
+                if (conn != null)
+                {
+                    int otherId = conn.FromId == o.Id ? conn.ToId : conn.FromId;
+                    var other = Objects.FirstOrDefault(x => x.Id == otherId);
+                    txt += " → " + (other?.Name ?? "?");
+                }
+                var wp = nz.GetWorldPosition(o);
+                var p = Project(wp.Item1, wp.Item2, wp.Item3);
+                using (var f = ThemeManager.Font("Segoe UI", 7.5f))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Near })
+                {
+                    var sz = g.MeasureString(txt, f);
+                    var rect = new RectangleF(p.X + 8, p.Y - sz.Height / 2 - 2, sz.Width + 8, sz.Height + 3);
+                    using (var path = RoundedPath(rect, 4f))
+                    using (var bg = new SolidBrush(Palette.LabelPlate))
+                        g.FillPath(bg, path);
+                    using (var fg = new SolidBrush(Palette.LabelFg))
+                        g.DrawString(txt, f, fg, rect.X + 4, rect.Y + 1, sf);
+                }
+            }
+        }
+
         /// <summary>w22: есть ли хотя бы один объект в видимой области канвы (страховка загрузки
         /// старых сохранений: вид из старого проекта может уводить объекты за пределы кадра).</summary>
         // w33: отложенный fit до первого кадра с реальным размером канвы: при автозагрузке
@@ -753,9 +893,16 @@ namespace TechScheme
         private void DrawNozzleCubes(Graphics g)
         {
             foreach (var o in Objects)
+                DrawNozzleCubesFor(g, o);
+        }
+
+        /// <summary>Штуцеры-кубики ОДНОГО объекта (доставка 27.12: вынесено из цикла —
+        /// путь переиспользует эскиз окна свойств RenderObjectSketch).</summary>
+        private void DrawNozzleCubesFor(Graphics g, SceneObject o)
+        {
             {
-                if (o.Nozzles == null || o.Nozzles.Count == 0) continue;
-                if (o.Kind == ObjectKind.Node) continue;
+                if (o.Nozzles == null || o.Nozzles.Count == 0) return;
+                if (o.Kind == ObjectKind.Node) return;
 
                 foreach (var nz in o.Nozzles)
                 {
@@ -907,8 +1054,18 @@ namespace TechScheme
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center })
                 {
                     SizeF sz = g.MeasureString(label, f);
-                    using (var bg = new SolidBrush(Color.FromArgb(150, Color.White))) g.FillRectangle(bg, top.X - sz.Width / 2 - 4, top.Y - 14, sz.Width + 8, sz.Height - 2);
-                    g.DrawString(label, f, ThemeManager.Brush(Palette.ObjectTextSecondary), top.X, top.Y - 14, sf);
+                    // v58.9.177 (доставка 25.12, читаемость — замечание владельца «надписи
+                    // на схеме — тёмное на тёмном»): плашка выноски объекта была захардкожена
+                    // белой (полупрозрачный белый прямоугольник) — в тёмной теме светлая
+                    // плашка + свет ObjectTextSecondary = нечитаемо. Теперь плашка/текст из
+                    // ТЕМЫ (LabelPlate/LabelFg — те же, что у плашек связей; контраст
+                    // ≥ 4.5:1 проверен W0-тестами палитры в ОБЕИХ темах).
+                    var plateRect = new RectangleF(top.X - sz.Width / 2 - 5, top.Y - 14, sz.Width + 10, sz.Height - 1);
+                    using (var bgPath = RoundedPath(plateRect, 5f))
+                    using (var bg = new SolidBrush(Palette.LabelPlate))
+                        g.FillPath(bg, bgPath);
+                    using (var fg = new SolidBrush(Palette.LabelFg))
+                        g.DrawString(label, f, fg, top.X, top.Y - 14, sf);
                 }
             }
 

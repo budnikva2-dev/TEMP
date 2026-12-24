@@ -253,6 +253,64 @@
         </Setter>
     </Style>
 
+    <!-- ============ САЙДБАР (панель объектов + запуск, паритет WinForms-сайдбара) ======
+         Доставка 25.12: левая панель восстановлена. Стили — только размеры/типографика,
+         цвета ИЗ ТЕМЫ (DynamicResource — смена темы красит и фон, и шрифт, W-3 6.4).
+         Доставка 26.12: кнопки-СИМВОЛЫ (пуск/рецикл/связь и т.п. — рендеры SidebarIcons,
+         как IconSideButton WinForms-сайдбара) вместо текстовых кнопок; плитка палитры
+         и «призрак» перетаскивания — см. SidebarIconBtn/DragGhost. -->
+    <Style x:Key="SidebarSection" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}"/>
+        <Setter Property="Margin" Value="0,12,0,4"/>
+    </Style>
+
+    <Style x:Key="SidebarRow" TargetType="WrapPanel">
+        <Setter Property="Margin" Value="0,0,0,2"/>
+    </Style>
+
+    <Style x:Key="SidebarBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinWidth" Value="76"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Padding" Value="6,3"/>
+        <Setter Property="Margin" Value="0,0,4,4"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Кнопка-СИМВОЛ сайдбара (доставка 26.12): квадрат 48×48, иконка 40×40 (тот же
+         SidebarIcons.Get(key,40), что у IconSideButton WinForms), смысл — в тултипе.
+         Текст из XAML заменяется иконкой в WpfShell.ApplySidebarIcons (фолбэк — текст). -->
+    <Style x:Key="SidebarIconBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="Margin" Value="0,0,4,4"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+
+    <!-- «Призрак» перетаскивания плитки (доставка 26.12): полупрозрачная плашка с
+         превью объекта и подписью следует за курсором до броска на канву. -->
+    <Style x:Key="DragGhost" TargetType="Border">
+        <Setter Property="Background" Value="#D0000000"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushDataCold}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Opacity" Value="0.9"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <!-- Плитка палитры объектов: превью-картинка + подпись (как кнопка 78×96 WinForms-сайдбара) -->
+    <Style x:Key="SidebarTile" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Width" Value="76"/>
+        <Setter Property="Height" Value="94"/>
+        <Setter Property="Margin" Value="0,0,4,4"/>
+        <Setter Property="Padding" Value="4,2,4,2"/>
+    </Style>
+
     <!-- ============ СТАТУСБАР ============ -->
     <Style TargetType="StatusBar">
         <Setter Property="Background" Value="{DynamicResource BrushBgRaised}"/>

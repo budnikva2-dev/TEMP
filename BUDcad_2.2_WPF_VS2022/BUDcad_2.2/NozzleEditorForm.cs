@@ -37,14 +37,18 @@ namespace TechScheme
 
             int y = 12;
 
-            // Превью сбоку (слева)
-            _previewSide = new Panel { Location = new Point(12, y), Size = new Size(210, 160), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(248, 250, 252) };
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+
+            // Превью сбоку (слева) — Доставка 27.12: БЕЗ рамки, фон — «сцена» из темы
+            _previewSide = new Panel { Location = new Point(12, y), Size = new Size(210, 160), BackColor = pal.CanvasBgSolid };
             _previewSide.Paint += OnPreviewSidePaint;
+            typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _previewSide, new object[] { true });
             Controls.Add(_previewSide);
 
-            // Превью сверху (справа)
-            _previewTop = new Panel { Location = new Point(232, y), Size = new Size(200, 160), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(248, 250, 252) };
+            // Превью сверху (справа) — БЕЗ рамки, фон — из темы
+            _previewTop = new Panel { Location = new Point(232, y), Size = new Size(200, 160), BackColor = pal.CanvasBgSolid };
             _previewTop.Paint += OnPreviewTopPaint;
+            typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _previewTop, new object[] { true });
             Controls.Add(_previewTop);
 
             y += 172;
@@ -128,11 +132,12 @@ namespace TechScheme
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(248, 250, 252));
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+            g.Clear(((Panel)sender).BackColor); // тема: тёмная — тёмная «сцена», светлая — светлая
 
             float W = _previewSide.ClientSize.Width, H = _previewSide.ClientSize.Height;
 
-            using (var bodyBrush = new SolidBrush(Color.FromArgb(178, 186, 198)))
+            using (var bodyBrush = new SolidBrush(pal.IsDark ? Color.FromArgb(92, 104, 122) : Color.FromArgb(178, 186, 198)))
             using (var bodyPen = new Pen(Color.FromArgb(52, 64, 84), 1.5f))
             {
                 if (_owner.VesselShape == VesselShape.Horizontal)
@@ -158,20 +163,22 @@ namespace TechScheme
                     using (var mk = new SolidBrush(Color.FromArgb(0, 150, 136))) g.FillEllipse(mk, W / 2f - 6, ny - 6, 12, 12);
                 }
             }
-            g.DrawString("Вид сбоку", new Font("Segoe UI", 8f), Brushes.Gray, 8, 8);
+            using (var cap = new SolidBrush(pal.IsDark ? Color.FromArgb(128, 137, 152) : Color.FromArgb(96, 104, 118)))
+                g.DrawString("Вид сбоку", new Font("Segoe UI", 8f), cap, 8, 8);
         }
 
         private void OnPreviewTopPaint(object sender, PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(248, 250, 252));
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+            g.Clear(((Panel)sender).BackColor);
 
             float W = _previewTop.ClientSize.Width, H = _previewTop.ClientSize.Height;
             float cx = W / 2f, cy = H / 2f;
             float R = Math.Min(W, H) * 0.35f;
 
-            using (var bodyBrush = new SolidBrush(Color.FromArgb(178, 186, 198)))
+            using (var bodyBrush = new SolidBrush(pal.IsDark ? Color.FromArgb(92, 104, 122) : Color.FromArgb(178, 186, 198)))
             using (var bodyPen = new Pen(Color.FromArgb(52, 64, 84), 1.5f))
             {
                 if (_owner.VesselShape == VesselShape.Horizontal)
@@ -203,7 +210,8 @@ namespace TechScheme
                     using (var mk = new SolidBrush(Color.FromArgb(0, 150, 136))) g.FillEllipse(mk, nx - 6, ny - 6, 12, 12);
                 }
             }
-            g.DrawString("Вид сверху (Угол)", new Font("Segoe UI", 8f), Brushes.Gray, 8, 8);
+            using (var cap = new SolidBrush(pal.IsDark ? Color.FromArgb(128, 137, 152) : Color.FromArgb(96, 104, 118)))
+                g.DrawString("Вид сверху (Угол)", new Font("Segoe UI", 8f), cap, 8, 8);
         }
     }
 }

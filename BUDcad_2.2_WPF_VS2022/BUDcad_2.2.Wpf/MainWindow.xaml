@@ -122,8 +122,13 @@
         </StatusBar>
 
         <!-- ================= РАБОЧАЯ ОБЛАСТЬ ============================================= -->
+        <!-- Доставка 25.12: ВОССТАНОВЛЕН левый сайдбар (палитра объектов с превью +
+             запуск расчёта/симуляции) — паритет сайдбара MainForm.BuildUi (WinForms).
+             Компоновка: [сайдбар][сплиттер][канва][сплиттер][инспектор], журнал снизу. -->
         <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarCol" Width="280" MinWidth="180"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto" MinWidth="0"/>
@@ -134,15 +139,116 @@
                 <RowDefinition Height="Auto" MinHeight="0"/>
             </Grid.RowDefinitions>
 
+            <!-- ЛЕВАЯ ПАНЕЛЬ: объекты (картинки-превью, drag&drop) и запуск -->
+            <Border x:Name="SidebarHost" Grid.Row="0" Grid.Column="0"
+                    Background="{DynamicResource BrushPanelL1}" BorderBrush="{DynamicResource BrushDivider}"
+                    BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="10,8,6,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="BUDcad 2.2" FontFamily="Segoe UI Semibold" FontSize="14"
+                                   Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                        <Button x:Name="SidebarCollapseBtn" Grid.Column="1" Content="‹" Width="22" Height="22" Padding="0"
+                                FontSize="12" ToolTip="Скрыть панель объектов"
+                                Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.sidebar"/>
+                    </Grid>
+                    <TextBlock x:Name="SidebarVersion" DockPanel.Dock="Bottom" Margin="0,2,10,6" TextAlignment="Right"
+                               FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource BrushTextMuted}"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="10,2,8,8">
+
+                            <TextBlock Text="ОБЪЕКТЫ (Drag &amp; Drop)" Style="{StaticResource SidebarSection}"/>
+                            <!-- Плитки палитры (превью — тот же рендер Canvas.GetObjectPreview, что у
+                                 WinForms-сайдбара) наполняет WpfShell.RebuildPaletteTiles:
+                                 двойной клик — добавить, drag — перетащить на канву. -->
+                            <WrapPanel x:Name="SidebarPalette"/>
+
+                            <!-- Доставка 26.12: кнопки-СИМВОЛЫ — те же иконки SidebarIcons,
+                                 что у IconSideButton WinForms-сайдбара (Tag = ключ иконки;
+                                 иконку подставляет WpfShell.ApplySidebarIcons, тултип = смысл).
+                                 Паритет состава кнопок: ВИД 3, ДЕЙСТВИЯ 2, ПРОЕКТ 4,
+                                 РАСЧЁТ 6 (рецикл/гидравлика, пуск, пауза × 2 ряда), TWIN 1, ГРАФИКИ 1. -->
+                            <TextBlock Text="ВИД" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="view_left" Style="{StaticResource SidebarIconBtn}" ToolTip="Повернуть влево"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.rotateLeft"/>
+                                <Button Tag="view_right" Style="{StaticResource SidebarIconBtn}" ToolTip="Повернуть вправо"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.rotateRight"/>
+                                <Button Tag="view_reset" Style="{StaticResource SidebarIconBtn}" ToolTip="Сброс вида"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.reset"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="ДЕЙСТВИЯ" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="act_link" Style="{StaticResource SidebarIconBtn}" ToolTip="Режим связи"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.link"/>
+                                <Button Tag="act_delete" Style="{StaticResource SidebarIconBtn}" ToolTip="Удалить выбранное"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.delete"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="ПРОЕКТ" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="proj_color" Style="{StaticResource SidebarIconBtn}" ToolTip="Цвет поля"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.fieldColor"/>
+                                <Button Tag="proj_save" Style="{StaticResource SidebarIconBtn}" ToolTip="Сохранить проект"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.save"/>
+                                <Button Tag="proj_load" Style="{StaticResource SidebarIconBtn}" ToolTip="Загрузить проект"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.load"/>
+                                <Button Tag="proj_clear" Style="{StaticResource SidebarIconBtn}" ToolTip="Очистить всё"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.clear"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="РАСЧЁТ" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="calc_run" Style="{StaticResource SidebarIconBtn}" ToolTip="Рассчитать гидравлику"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.hydraulics"/>
+                                <Button x:Name="SimSidebarBtn" Tag="calc_play" Style="{StaticResource SidebarIconBtn}"
+                                        ToolTip="Запустить/остановить симуляцию"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="sim.toggle"/>
+                                <Button x:Name="PauseSidebarBtn" Tag="calc_pause" Style="{StaticResource SidebarIconBtn}"
+                                        ToolTip="Пауза симуляции (стоп-кадр)" IsEnabled="False"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="sim.pause"/>
+                            </WrapPanel>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="calc_settings" Style="{StaticResource SidebarIconBtn}" ToolTip="Настройки расчёта"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.settings"/>
+                                <Button Tag="calc_reset" Style="{StaticResource SidebarIconBtn}" ToolTip="Сбросить расчёт"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.reset"/>
+                                <Button Tag="calc_components" Style="{StaticResource SidebarIconBtn}" ToolTip="Библиотека компонентов"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.components"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="DIGITAL TWIN" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="calc_components" Style="{StaticResource SidebarIconBtn}" ToolTip="Digital Twin: подключение к OPC UA / Modbus"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.digitalTwin"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="ГРАФИКИ" Style="{StaticResource SidebarSection}"/>
+                            <WrapPanel Style="{StaticResource SidebarRow}">
+                                <Button Tag="calc_chart" Style="{StaticResource SidebarIconBtn}" ToolTip="Графики датчиков"
+                                        Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.charts"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <GridSplitter x:Name="SidebarSplitter" Grid.Row="0" Grid.Column="1" Width="4"
+                          HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="{DynamicResource BrushDivider}"/>
+
             <!-- 4.2: канва ЦЕЛИКОМ в WindowsFormsHost — эталон до W-8/W-9 -->
-            <WindowsFormsHost x:Name="Host" Grid.Row="0" Grid.Column="0">
+            <WindowsFormsHost x:Name="Host" Grid.Row="0" Grid.Column="2">
                 <wf:CanvasControl x:Name="Canvas" Dock="Fill"/>
             </WindowsFormsHost>
 
             <!-- P4: инспектор Ctrl+1 (панель у края канвы) -->
-            <GridSplitter Grid.Row="0" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+            <GridSplitter Grid.Row="0" Grid.Column="3" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="{DynamicResource BrushDivider}"/>
-            <Border x:Name="InspectorHost" Grid.Row="0" Grid.Column="2" Width="280"
+            <Border x:Name="InspectorHost" Grid.Row="0" Grid.Column="4" Width="280"
                     Background="{DynamicResource BrushPanelL1}" BorderBrush="{DynamicResource BrushDivider}"
                     BorderThickness="1,0,0,0" Padding="8">
                 <DockPanel>
@@ -160,10 +266,12 @@
                 </DockPanel>
             </Border>
 
-            <!-- 3.3б: журнал — НИЖНИЙ ДОК (схема и лог видны одновременно) -->
-            <GridSplitter Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Height="4" HorizontalAlignment="Stretch"
+            <!-- 3.3б: журнал — НИЖНИЙ ДОК (схема и лог видны одновременно).
+                 Доставка 25.12: дефолт 110 px (было 200 — «лог снизу слишком большой»,
+                 замечание владельца); верхний предел 260, тянется сплиттером. -->
+            <GridSplitter Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Height="4" HorizontalAlignment="Stretch"
                           VerticalAlignment="Center" Background="{DynamicResource BrushDivider}"/>
-            <GroupBox x:Name="JournalBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Height="200"
+            <GroupBox x:Name="JournalBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" Height="110" MaxHeight="260"
                       Header="Журнал" Background="{DynamicResource BrushPanelL1}"
                       BorderBrush="{DynamicResource BrushDivider}" Foreground="{DynamicResource BrushTextPrimary}"
                       Padding="4">
@@ -212,6 +320,20 @@
                     </ListBox>
                 </DockPanel>
             </GroupBox>
+
+            <!-- Доставка 26.12: СЛОЙ-«ПРИЗРАК» поверх всей рабочей области — превью объекта,
+                 следующее за курсором при перетаскивании плитки палитры на канву.
+                 IsHitTestVisible=False — не перехватывает мышь; управляет WpfShell. -->
+            <Canvas x:Name="DragGhostLayer" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Grid.RowSpan="3"
+                    IsHitTestVisible="False">
+                <Border x:Name="DragGhost" Style="{StaticResource DragGhost}" Visibility="Collapsed">
+                    <StackPanel>
+                        <Image x:Name="DragGhostIcon" Width="52" Height="52" Stretch="Uniform"/>
+                        <TextBlock x:Name="DragGhostLabel" FontSize="10.5" FontFamily="Segoe UI Semibold"
+                                   Foreground="White" TextAlignment="Center" Margin="2,4,2,0"/>
+                    </StackPanel>
+                </Border>
+            </Canvas>
         </Grid>
     </DockPanel>
 </Window>

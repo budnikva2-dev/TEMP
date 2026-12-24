@@ -30,5 +30,23 @@ namespace TechScheme.Wpf
         {
             set { Dispatcher.Invoke(() => SimMenuItem.Header = value); }
         }
+
+        /// <summary>Доставка 25.12: подпись кнопки «симуляция» на сайдбаре (Запустить/Остановить).</summary>
+        public string SimSidebarHeader
+        {
+            set { Dispatcher.Invoke(() => SimSidebarBtn.Content = value); }
+        }
+
+        /// <summary>Доступность кнопки «Пауза» (активна только при идущей симуляции, w20).</summary>
+        public bool PauseEnabled
+        {
+            set { Dispatcher.Invoke(() => PauseSidebarBtn.IsEnabled = value); }
+        }
+
+        /// <summary>Подпись кнопки «Пауза/Продолжить» (стоп-кадр w20).</summary>
+        public string PauseSidebarHeader
+        {
+            set { Dispatcher.Invoke(() => PauseSidebarBtn.Content = value); }
+        }
     }
 }

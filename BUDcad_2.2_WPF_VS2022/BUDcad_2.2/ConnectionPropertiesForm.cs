@@ -1,13 +1,19 @@
 
 
-﻿
 // ============================================================================
 // BUDcad 2.2 — ConnectionPropertiesForm.cs
-// Окно свойств связи: диаметр, шероховатость, местные сопротивления, обратный клапан, отводы.
+// Окно свойств связи: диаметр, длина/трасса, теплопотери, обратный клапан,
+// двухфазный поток, арматура.
+// Доставка 27.12 (замечание владельца: «окно свойств — также у арматур и линий,
+// эскизы доработать, панель — как DeepSeek»): КАРДИНАЛЬНЫЙ редизайн —
+// слева 3D-эскиз ТРУБЫ «в поле» (тени/цилиндр/фланцы + арматура на ней),
+// справа панель свойств ModernUi v2 (секции-минимумы, поля-«хром», ActionsBar).
+// Логика pending-полей (применение при закрытии v37/v38/v45) — 1:1, не менялась.
 // ============================================================================
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -26,15 +32,19 @@ namespace TechScheme
         }
         private readonly SceneConnection _conn;
         private readonly CanvasControl _canvas;
-        private readonly TabControl _tabs;
+        // Доставка 26.12: TabControl → сегментный переключатель ModernUi; 27.12: панель
+        // свойств — ModernUi v2 (строки «подпись → поле-хром», секции-минимумы, ActionsBar).
         private readonly FlowLayoutPanel _calcPanel;
-        private readonly FlowLayoutPanel _mainPanel;
-        private readonly Label _lblFittingsInfo;
-        private readonly Label _lblCheckValveInfo;
+        private readonly Panel _mainPanel;
+        private readonly Panel _drawPanel;          // 27.12: 3D-эскиз трубы слева
+        private Label _lblFittingsInfo;
+        private Label _lblCheckValveInfo;
+        private readonly Button _btnApplyClose;    // v45: принять и закрыть (ActionsBar)
+        private Action<int> _segSelect;
         private readonly ToolTip _tooltip = new ToolTip();
 
         // v37 (ревью 4): изменения применяются ПРИ ЗАКРЫТИИ формы — раньше каждое нажатие
-        // клавиши/крутка NumericUpдown меняли модель и звали NotifySceneChanged → InvalidateCalc,
+        // клавиши/крутка NumericUpDown меняли модель и звали NotifySceneChanged → InvalidateCalc,
         // то есть просто открытые свойства стирали расчёт (и по «Отмене» тоже).
         private string _pendName;
         private double _pendDia = double.NaN, _pendLen = double.NaN, _pendAddRes = double.NaN;
@@ -101,70 +111,135 @@ namespace TechScheme
             _conn = conn;
             _canvas = canvas;
 
+            // Доставка 27.12: КАРДИНАЛЬНЫЙ редизайн — как окно свойств объекта: шапка,
+            // сегменты, СЛЕВА 3D-эскиз трубы «в поле» (с фланцами и арматурой), СПРАВА —
+            // панель свойств ModernUi v2. Логика pending-полей (применение при закрытии) — 1:1.
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
             Text = "BUDcad 2.2 — Свойства связи: " + conn.Name;
             StartPosition = FormStartPosition.CenterParent;
-            Size = new Size(540, 780);
+            Size = new Size(900, 660);
+            MinimumSize = new Size(760, 540);
             Font = new Font("Segoe UI", 10f);
-            BackColor = Color.FromArgb(30, 33, 40);
-            ForeColor = Color.White;
+            BackColor = pal.FormBg;
+            ForeColor = pal.FormFg;
+            this.DoubleBuffered = true;
 
-            _tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10f) };
+            // --- эскиз слева: та же «сцена»-градиент + сетка-пол + контактная тень
+            _drawPanel = new Panel { Dock = DockStyle.Fill, BackColor = pal.CanvasBgSolid };
+            _drawPanel.Paint += OnDrawPanelPaint;
+            typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _drawPanel, new object[] { true });
 
-            var tabMain = new TabPage("Свойства");
-            tabMain.BackColor = Color.FromArgb(40, 44, 52);
+            // --- панель свойств справа (ModernUi v2): строки + секции + ActionsBar
+            _mainPanel = new Panel { Dock = DockStyle.Fill, BackColor = pal.PanelBg, AutoScroll = true, Padding = new Padding(14, 12, 12, 12) };
+            var propsHost = new Panel { Dock = DockStyle.Right, Width = 384, BackColor = pal.PanelBg };
+            propsHost.Controls.Add(_mainPanel);
 
-            _mainPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(15) };
+            // --- вкладка «Расчёт» (поток значений)
+            _calcPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(18, 14, 14, 14), BackColor = pal.FormBg };
+            _calcPanel.Visible = false;
+            var host = new Panel { Dock = DockStyle.Fill, BackColor = pal.FormBg };
+            host.Controls.Add(_drawPanel);
+            host.Controls.Add(propsHost);
+            var calcHost = new Panel { Dock = DockStyle.Fill, BackColor = pal.FormBg, Visible = false };
+            calcHost.Controls.Add(_calcPanel);
+            // --- сегментный переключатель «Свойства | Расчёт»
+            var seg = ModernUi.Segmented(new[] { "Свойства", "Расчёт" }, i =>
+            {
+                host.Visible = i == 0;
+                calcHost.Visible = i == 1;
+                if (i == 1) { _calcPanel.SuspendLayout(); BuildCalcTab(); _calcPanel.ResumeLayout(); }
+            }, out _segSelect);
 
-            var lblName = new Label { Text = "Имя связи:", AutoSize = true, ForeColor = Color.LightGray };
-            var txtName = new TextBox { Text = conn.Name, Width = 300, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            // --- шапка: глиф связи + имя + тип (превью-рендера у связи нет — глиф-квадрат)
+            var header = ModernUi.Header(this, null, conn.Name, "Связь · трубопровод",
+                "Id " + conn.Id + "  •  " + MainForm.AppVersionStamp);
+
+            // v45 (замечание «по оформлению» п.1): явное подтверждение правок — кнопка
+            // коммитит активный контрол и закрывает окно (pending применяется в OnFormClosed).
+            _btnApplyClose = ModernUi.Button("Принять и закрыть", 0, 0, 200, 36, null, primary: true);
+            _btnApplyClose.DialogResult = DialogResult.OK;
+            _btnApplyClose.Click += (s, e) =>
+            {
+                CommitNumeric(ActiveControl);
+                Close();
+            };
+            propsHost.Controls.Add(ModernUi.ActionsBar(_btnApplyClose));
+
+            Controls.Add(host);
+            Controls.Add(calcHost);
+            Controls.Add(seg);
+            Controls.Add(header);
+
+            BuildEditPanel();
+            BuildCalcTab();
+        }
+
+        private void BuildEditPanel()
+        {
+            _mainPanel.SuspendLayout();
+            for (int i = _mainPanel.Controls.Count - 1; i >= 0; i--) _mainPanel.Controls[i].Dispose();
+            _mainPanel.Controls.Clear();
+            int y = 6;
+
+            void Section(string title)
+            {
+                int w = _mainPanel.ClientSize.Width - _mainPanel.Padding.Horizontal;
+                _mainPanel.Controls.Add(ModernUi.SectionBar(title, w, true, null));
+                y += 38;
+            }
+
+            // === СВЯЗЬ ===
+            Section("Общие");
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Имя связи:", y));
+            var txtName = new TextBox { Text = _conn.Name, Location = new Point(ModernUi.FieldX, y + 4), Width = ModernUi.FieldW, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg };
             txtName.TextChanged += (s, e) => { _pendName = txtName.Text; }; // v37: применение при закрытии
-            _mainPanel.Controls.Add(lblName); _mainPanel.Controls.Add(txtName);
+            _mainPanel.Controls.Add(txtName);
+            y += ModernUi.RowStep;
 
-            var lblDia = new Label { Text = "Диаметр, м:", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 10, 0, 0) };
-            var numDia = new NumericUpDown { Minimum = 0.01m, Maximum = 5, DecimalPlaces = 3, Value = (decimal)conn.Diameter, Width = 100, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Диаметр, м:", y));
+            var numDia = new NumericUpDown { Minimum = 0.01m, Maximum = 5, DecimalPlaces = 3, Value = (decimal)_conn.Diameter, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg };
             numDia.ValueChanged += (s, e) => { _pendDia = (double)numDia.Value; }; // v37
-            _mainPanel.Controls.Add(lblDia); _mainPanel.Controls.Add(numDia);
+            _mainPanel.Controls.Add(numDia);
+            y += ModernUi.RowStep;
 
-            var lblLen = new Label { Text = "Длина, м:", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 10, 0, 0) };
-            var numLen = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Value = (decimal)conn.Length, Width = 100, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Длина, м:", y));
+            var numLen = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Value = (decimal)_conn.Length, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg };
             _tooltip.SetToolTip(numLen, "Длина трубы, м.\n0 = автоматически по геометрии схемы (сопротивление считается по фактической длине трассы, минимум 0.5 м).\nНулевая «физическая» длина не используется — вместо неё берётся геометрическая.");
             numLen.ValueChanged += (s, e) => { _pendLen = (double)numLen.Value; }; // v37
-            _mainPanel.Controls.Add(lblLen); _mainPanel.Controls.Add(numLen);
+            _mainPanel.Controls.Add(numLen);
+            y += ModernUi.RowStep;
 
             // ПАКЕТ 65, Блок 3.1: коэффициент теплопотерь ТРУБЫ (UA-модель связи)
-            var lblHlc65 = new Label { Text = "Теплопотери, Вт/(м²·К):", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 10, 0, 0) };
-            var numHlc65 = new NumericUpDown { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Value = (decimal)conn.HeatLossCoeff, Width = 100, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Теплопотери, Вт/(м²·К):", y));
+            var numHlc65 = new NumericUpDown { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Value = (decimal)_conn.HeatLossCoeff, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg };
             _tooltip.SetToolTip(numHlc65, "Коэффициент теплопотерь трубы (UA-модель).\n0 — остывание ВЫКЛЮЧЕНО (по умолчанию; существующие сцены не меняются).\nЗАКОН: T(L) = T_окр + (T_вх − T_окр)·exp(−HLC·π·d·L/(ṁ·cp)) — профиль остывания по длине трубы.");
             numHlc65.ValueChanged += (s, e) => { _pendHlc65 = (double)numHlc65.Value; };
-            _mainPanel.Controls.Add(lblHlc65); _mainPanel.Controls.Add(numHlc65);
+            _mainPanel.Controls.Add(numHlc65);
+            y += ModernUi.RowStep;
 
             // v47 (замечание «оформление» п.1): длина по трассе с опорным масштабом
-            var chkTrace = new CheckBox { Text = "Длина по трассе (при растяжении — пропорционально)", AutoSize = true, Checked = conn.TrackByTrace, ForeColor = Color.White, Margin = new Padding(0, 4, 0, 0) };
+            var chkTrace = new CheckBox { Text = "Длина по трассе (при растяжении — пропорционально)", Checked = _conn.TrackByTrace, AutoSize = false, Width = 356, Height = 34, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).FormFg, Location = new Point(2, y) };
             _tooltip.SetToolTip(chkTrace, "Включите, чтобы при растяжении/перемещении трассы заданная длина пересчитывалась пропорционально пиксельной длине трассы.\nОпора запоминается при включении; ручной ввод длины в поле «Длина, м» становится новой опорой.");
             chkTrace.CheckedChanged += (s, e) => { _pendTrace = chkTrace.Checked; };
             _mainPanel.Controls.Add(chkTrace);
+            y += 44;
 
-            // === Дополнительное сопротивление ===
-            var lblAddRes = new Label { Text = "Доп. местное сопр. (ζ):", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 10, 0, 0) };
-            var numAddRes = new NumericUpDown { Minimum = 0, Maximum = 5000, DecimalPlaces = 1, Value = (decimal)conn.AdditionalResistance, Width = 100, BackColor = Color.FromArgb(60, 65, 75), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            // === Доп. сопротивление ===
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Доп. местное сопр. (ζ):", y));
+            var numAddRes = new NumericUpDown { Minimum = 0, Maximum = 5000, DecimalPlaces = 1, Value = (decimal)_conn.AdditionalResistance, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg };
             _tooltip.SetToolTip(numAddRes, "Дополнительное сопротивление (ζ) для учета неучтенных деталей или шероховатости.\nВНИМАНИЕ: Значения выше 1000 могут полностью заблокировать поток (потеря давления станет бесконечной).");
             numAddRes.ValueChanged += (s, e) => { _pendAddRes = (double)numAddRes.Value; }; // v37
-            _mainPanel.Controls.Add(lblAddRes); _mainPanel.Controls.Add(numAddRes);
+            _mainPanel.Controls.Add(numAddRes);
+            y += ModernUi.RowStep;
 
-            _lblFittingsInfo = new Label { Text = "", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 15, 0, 5) };
+            // === АРМАТУРА ===
+            Section("Арматура");
+            _lblFittingsInfo = new Label { Text = "", AutoSize = false, Width = 356, Height = 20, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).FormFg, Location = new Point(2, y) };
             UpdateFittingsInfo();
+            _mainPanel.Controls.Add(_lblFittingsInfo);
+            y += 26;
 
-            var btnArm = new Button
-            {
-                Text = "Настроить арматуру…",
-                Width = 240,
-                Height = 32,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(0, 150, 136),
-                ForeColor = Color.White,
-                Cursor = Cursors.Hand
-            };
-            btnArm.FlatAppearance.BorderSize = 0;
+            var btnArm = ModernUi.Button("Настроить арматуру…", 0, y, 356, 36, null, primary: true);
             btnArm.Click += (s, e) =>
             {
                 // v43 (аудит 2.10): под симуляцией структурная правка арматуры блокируется
@@ -179,181 +254,305 @@ namespace TechScheme
                     _canvas.NotifySceneChanged();
                     UpdateFittingsInfo();
                     UpdateCheckValveInfo();
+                    _drawPanel.Invalidate(); // на эскизе могла измениться арматура
                 }
             };
-            _mainPanel.Controls.Add(_lblFittingsInfo);
             _mainPanel.Controls.Add(btnArm);
+            y += 48;
 
-            var sepPanel = new Panel { Height = 20, Width = 300 };
-            _mainPanel.Controls.Add(sepPanel);
-
-            var lblCheckValveHeader = new Label
-            {
-                Text = "Обратный клапан",
-                AutoSize = true,
-                ForeColor = Color.FromArgb(230, 235, 240),
-                Font = new Font("Segoe UI Semibold", 10.5f),
-                Margin = new Padding(0, 10, 0, 5)
-            };
-            _mainPanel.Controls.Add(lblCheckValveHeader);
-
+            // === ОБРАТНЫЙ КЛАПАН ===
+            Section("Обратный клапан");
             var chkCheck = new CheckBox
             {
                 Text = "Обратный клапан на трубе (вкл/выкл)",
-                Checked = conn.IsCheckValve,
-                ForeColor = Color.LightGray,
-                AutoSize = true,
-                Margin = new Padding(0, 2, 0, 6)
+                Checked = _conn.IsCheckValve,
+                AutoSize = false,
+                Width = 356,
+                Height = 34,
+                ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).FormFg,
+                Location = new Point(2, y)
             };
             chkCheck.CheckedChanged += (s, e) =>
             {
                 _pendCheck = chkCheck.Checked; // v38: применение при закрытии (как остальные поля)
                 UpdateCheckValveInfo();
+                _drawPanel.Invalidate(); // эскиз: клапан появляется/исчезает на трубе
             };
             _mainPanel.Controls.Add(chkCheck);
+            y += 40;
 
-            // ComboBox направления (ревью v16 У1.5): галочка «Реверс» не читалась оператором —
-            // «надо выбрать направление пропускания среды». Формулировка явная.
+            // ComboBox направления (ревью v16 У1.5): явная формулировка направления.
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Направление:", y));
             var cmbDir = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                ForeColor = Color.LightGray,
+                BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg,
+                ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg,
                 FlatStyle = FlatStyle.Flat,
-                Margin = new Padding(20, 2, 0, 6),
-                Width = 320
+                Location = new Point(ModernUi.FieldX, y),
+                Width = ModernUi.FieldW
             };
-            cmbDir.Items.Add("Разрешён поток: А → Б (клапан открывается от А)");
-            cmbDir.Items.Add("Разрешён поток: Б → А (клапан открывается от Б)");
-            cmbDir.SelectedIndex = conn.CheckValveReversed ? 1 : 0;
+            cmbDir.Items.Add("Поток: А → Б (от «А»)");
+            cmbDir.Items.Add("Поток: Б → А (от «Б»)");
+            cmbDir.SelectedIndex = _conn.CheckValveReversed ? 1 : 0;
             cmbDir.SelectedIndexChanged += (s, e) =>
             {
                 _pendDir = cmbDir.SelectedIndex == 1; // v38: применение при закрытии
                 UpdateCheckValveInfo();
             };
             _mainPanel.Controls.Add(cmbDir);
+            y += ModernUi.RowStep;
 
             // v45 (замечание технолога п.6): тип обратного клапана — ζ зависит от конструкции.
-            var lblCvType = new Label { Text = "Тип обратного клапана:", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 5, 0, 0) };
-            var cmbCvType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, ForeColor = Color.LightGray, FlatStyle = FlatStyle.Flat, Margin = new Padding(20, 2, 0, 6), Width = 320 };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Тип клапана:", y));
+            var cmbCvType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg, FlatStyle = FlatStyle.Flat, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW };
             foreach (var tCv in new[] { "Шаровый", "Поворотный", "Тарельчатый" }) cmbCvType.Items.Add(tCv);
-            cmbCvType.SelectedItem = string.IsNullOrEmpty(conn.CheckValveType) ? "Шаровый" : conn.CheckValveType;
+            cmbCvType.SelectedItem = string.IsNullOrEmpty(_conn.CheckValveType) ? "Шаровый" : _conn.CheckValveType;
             if (cmbCvType.SelectedIndex < 0) cmbCvType.SelectedIndex = 0;
             cmbCvType.SelectedIndexChanged += (s, e) => { _pendCvType = (string)cmbCvType.SelectedItem; UpdateCheckValveInfo(); };
-            _mainPanel.Controls.Add(lblCvType);
             _mainPanel.Controls.Add(cmbCvType);
+            y += ModernUi.RowStep;
 
-            var lblLeak = new Label
-            {
-                Text = "Утечка обратно (0.001..0.5):",
-                AutoSize = true,
-                ForeColor = Color.LightGray,
-                Margin = new Padding(0, 5, 0, 0)
-            };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Утечка обратно (0.001..0.5):", y));
             var numLeak = new NumericUpDown
             {
                 Minimum = 0.001m,
                 Maximum = 0.5m,
                 DecimalPlaces = 3,
                 Increment = 0.001m,
-                Value = (decimal)Math.Max(0.001, Math.Min(0.5, conn.CheckValveLeakageRatio)),
-                Width = 100,
-                BackColor = Color.FromArgb(60, 65, 75),
-                ForeColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle
+                Value = (decimal)Math.Max(0.001, Math.Min(0.5, _conn.CheckValveLeakageRatio)),
+                Location = new Point(ModernUi.FieldX, y),
+                Width = ModernUi.FieldW,
+                BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg,
+                ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg
             };
             numLeak.ValueChanged += (s, e) =>
             {
                 _pendLeak = (double)numLeak.Value; // v38: применение при закрытии
                 UpdateCheckValveInfo();
             };
-            _mainPanel.Controls.Add(lblLeak);
             _mainPanel.Controls.Add(numLeak);
+            y += ModernUi.RowStep;
 
-            // v75 (КП2.1-С1): двухфазный поток НА РЕБРЕ — режим и константа C (приближение L-M)
-            var lbl2pHeader = new Label
+            _lblCheckValveInfo = new Label
             {
-                Text = "Двухфазный поток (приближение L-M)",
-                AutoSize = true,
-                ForeColor = Color.FromArgb(230, 235, 240),
-                Font = new Font("Segoe UI Semibold", 10.5f),
-                Margin = new Padding(0, 10, 0, 5)
+                Text = "",
+                AutoSize = false,
+                Width = 356,
+                Height = 52,
+                ForeColor = Color.FromArgb(150, 200, 220),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
+                Location = new Point(2, y)
             };
-            _mainPanel.Controls.Add(lbl2pHeader);
+            _mainPanel.Controls.Add(_lblCheckValveInfo);
+            UpdateCheckValveInfo();
+            y += 56;
 
-            var lbl2pMode = new Label { Text = "Режим этой трубы:", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 5, 0, 0) };
-            var cmb2pMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, ForeColor = Color.LightGray, FlatStyle = FlatStyle.Flat, Margin = new Padding(20, 2, 0, 6), Width = 320 };
+            // === ДВУХФАЗНЫЙ ПОТОК (v75 КП2.1-С1) ===
+            Section("Двухфазный поток (L-M)");
+            _mainPanel.Controls.Add(ModernUi.PropLabel("Режим этой трубы:", y));
+            var cmb2pMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg, ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg, FlatStyle = FlatStyle.Flat, Location = new Point(ModernUi.FieldX, y), Width = ModernUi.FieldW };
             cmb2pMode.Items.Add("По настройке сцены");
             cmb2pMode.Items.Add("Выкл (однофазная)");
             cmb2pMode.Items.Add("Расслоенный");
             cmb2pMode.Items.Add("Пробковый");
-            cmb2pMode.SelectedIndex = conn.TwoPhaseMode < 0 ? 0 : Math.Min(3, conn.TwoPhaseMode + 1);
+            cmb2pMode.SelectedIndex = _conn.TwoPhaseMode < 0 ? 0 : Math.Min(3, _conn.TwoPhaseMode + 1);
             cmb2pMode.SelectedIndexChanged += (s, e) => { _pendTwoPhaseMode = cmb2pMode.SelectedIndex - 1; };
-            _mainPanel.Controls.Add(lbl2pMode);
             _mainPanel.Controls.Add(cmb2pMode);
+            y += ModernUi.RowStep;
 
-            var lbl2pC = new Label { Text = "C (0 = по режиму из настроек):", AutoSize = true, ForeColor = Color.LightGray, Margin = new Padding(0, 5, 0, 0) };
+            _mainPanel.Controls.Add(ModernUi.PropLabel("C (0 = по режиму из настроек):", y));
             var num2pC = new NumericUpDown
             {
                 Minimum = 0m,
                 Maximum = 1000m,
                 DecimalPlaces = 2,
                 Increment = 0.5m,
-                Value = double.IsNaN(conn.TwoPhaseC) ? 0m : Math.Min(1000m, Math.Max(0m, (decimal)conn.TwoPhaseC)),
-                ForeColor = Color.LightGray,
-                Margin = new Padding(20, 2, 0, 6)
+                Value = double.IsNaN(_conn.TwoPhaseC) ? 0m : Math.Min(1000m, Math.Max(0m, (decimal)_conn.TwoPhaseC)),
+                BackColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputBg,
+                ForeColor = ThemeManager.GetPalette(ThemeManager.CurrentDark).InputFg,
+                Location = new Point(ModernUi.FieldX, y),
+                Width = ModernUi.FieldW
             };
             num2pC.ValueChanged += (s, e) => { _pendTwoPhaseC = (double)num2pC.Value; };
-            _mainPanel.Controls.Add(lbl2pC);
             _mainPanel.Controls.Add(num2pC);
+            y += ModernUi.RowStep;
 
             var lbl2pHint = new Label
             {
                 Text = "Приближение Lockhart-Martinelli (Chisholm-образец): множитель к трению трубы.\r\nТочные константы зависят от наклона/диаметра/σ — настройка на трубу даёт подгонку.",
-                AutoSize = true,
-                ForeColor = Color.FromArgb(150, 150, 150),
-                Margin = new Padding(0, 2, 0, 6)
+                AutoSize = false,
+                Width = 356,
+                Height = 40,
+                ForeColor = Color.FromArgb(150, 150, 160),
+                Location = new Point(2, y)
             };
             _mainPanel.Controls.Add(lbl2pHint);
 
-            _lblCheckValveInfo = new Label
+            // Доставка 27.12: финальный проход — хром полей
+            ModernUi.Chrome(_mainPanel);
+            _mainPanel.ResumeLayout();
+        }
+
+        private void OnDrawPanelPaint(object sender, PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+            int W = Math.Max(1, _drawPanel.ClientSize.Width);
+            int H = Math.Max(1, _drawPanel.ClientSize.Height);
+
+            // «Сцена»-градиент + сетка-пол (тот же приём, что у эскиза объекта)
+            using (var lg = new LinearGradientBrush(new Rectangle(0, 0, W, H), pal.CanvasBgTop, pal.CanvasBgBottom, LinearGradientMode.Vertical))
+                g.FillRectangle(lg, 0, 0, W, H);
+            using (var penG = new Pen(pal.IsDark ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(26, 60, 70, 90), 1f))
             {
-                Text = "",
-                AutoSize = true,
-                ForeColor = Color.FromArgb(150, 200, 220),
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
-                Margin = new Padding(0, 5, 0, 5),
-                MaximumSize = new Size(460, 0)
-            };
-            _mainPanel.Controls.Add(_lblCheckValveInfo);
-            UpdateCheckValveInfo();
+                float step = 44f;
+                for (float x = 0; x < W; x += step) g.DrawLine(penG, x, 0, x, H);
+                for (float yy = 0; yy < H; yy += step) g.DrawLine(penG, 0, yy, W, yy);
+            }
 
-            tabMain.Controls.Add(_mainPanel);
-            _tabs.TabPages.Add(tabMain);
+            // === 3D-эскиз ТРУБЫ «в поле» (доставка 27.12): цилиндр с бликом/тенями,
+            // фланцы-торцы, арматура-клапаны на теле, контактная тень под трубой.
+            float pipeLen = Math.Min(W * 0.62f, 520f);
+            float pipeR = Math.Max(20f, Math.Min(46f, H * 0.10f));
+            float cx = W / 2f, cy = H * 0.44f;
+            float x1 = cx - pipeLen / 2, x2 = cx + pipeLen / 2;
 
-            var tabCalc = new TabPage("Расчёт");
-            tabCalc.BackColor = Color.FromArgb(40, 44, 52);
-            _calcPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(15) };
-            tabCalc.Controls.Add(_calcPanel);
-            _tabs.TabPages.Add(tabCalc);
-
-            Controls.Add(_tabs);
-            // v45 (замечание «по оформлению» п.1): явное подтверждение правок — оператору не нужно
-            // угадывать про Enter; кнопка коммитит активный контрол и закрывает окно (pending
-            // применяется в OnFormClosed).
-            // P2 UI-ревизии: кнопка — фабрика FormKit (акцент продукта)
-            var btnApplyClose = FormKit.PrimaryButton("Принять и закрыть", 0, 0);
-            btnApplyClose.Dock = DockStyle.Bottom;
-            btnApplyClose.Height = 34;
-            btnApplyClose.DialogResult = DialogResult.OK;
-            btnApplyClose.FlatAppearance.BorderSize = 0;
-            btnApplyClose.Click += (s, e) =>
+            // контактная тень на «полу»
+            using (var path = new GraphicsPath())
             {
-                CommitNumeric(ActiveControl);
-                Close();
-            };
-            Controls.Add(btnApplyClose);
-            btnApplyClose.BringToFront();
-            BuildCalcTab();
+                float shR = pipeLen / 2 + pipeR;
+                path.AddEllipse(cx - shR, cy + pipeR * 0.9f - pipeR * 0.30f, shR * 2, pipeR * 0.72f);
+                int aSh = pal.IsDark ? 110 : 70;
+                using (var pgb = new PathGradientBrush(path))
+                {
+                    pgb.CenterColor = Color.FromArgb(aSh, pal.ShadowColor);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, pal.ShadowColor) };
+                    g.FillPath(pgb, path);
+                }
+            }
+
+            // корпус трубы: «цилиндрический» градиент (блик сверху, затемнение снизу)
+            var bodyRect = new RectangleF(x1, cy - pipeR, pipeLen, pipeR * 2);
+            Color pipeTop = pal.IsDark ? Color.FromArgb(216, 226, 238) : Color.FromArgb(236, 244, 252);
+            Color pipeMid = pal.IsDark ? Color.FromArgb(150, 168, 190) : Color.FromArgb(196, 212, 232);
+            Color pipeBot = pal.IsDark ? Color.FromArgb(92, 108, 130) : Color.FromArgb(150, 168, 192);
+            using (var lb = new LinearGradientBrush(new RectangleF(x1, cy - pipeR, pipeLen, pipeR * 2),
+                pipeTop, pipeBot, LinearGradientMode.Vertical))
+            {
+                var blend = new ColorBlend(4);
+                blend.Colors = new[] { pipeTop, pipeMid, pipeBot, pipeBot };
+                blend.Positions = new[] { 0f, 0.35f, 0.85f, 1f };
+                lb.InterpolationColors = blend;
+                using (var penEdge = new Pen(pal.IsDark ? Color.FromArgb(70, 84, 104) : Color.FromArgb(70, 92, 120), 1.6f))
+                {
+                    g.FillRectangle(lb, bodyRect.X, bodyRect.Y, bodyRect.Width, bodyRect.Height);
+                    g.DrawRectangle(penEdge, bodyRect.X, bodyRect.Y, bodyRect.Width, bodyRect.Height);
+                }
+            }
+
+            // фланцы-торцы: эллипсы + короткие «юбки» за краями
+            foreach (var fx in new[] { x1, x2 })
+            {
+                bool left = fx == x1;
+                float skirtW = pipeR * 0.38f;
+                var skirt = new RectangleF(left ? fx - skirtW : fx, cy - pipeR * 1.18f, skirtW, pipeR * 2.36f);
+                using (var sb = new LinearGradientBrush(skirt, pipeMid, pipeBot, LinearGradientMode.Vertical))
+                    g.FillRectangle(sb, skirt.X, skirt.Y, skirt.Width, skirt.Height);
+                g.FillEllipse(Brushes.Silver, fx - pipeR * 0.28f, cy - pipeR * 1.18f, pipeR * 0.56f, pipeR * 2.36f);
+                using (var penF = new Pen(pal.IsDark ? Color.FromArgb(70, 84, 104) : Color.FromArgb(70, 92, 120), 1.4f))
+                    g.DrawEllipse(penF, fx - pipeR * 0.28f, cy - pipeR * 1.18f, pipeR * 0.56f, pipeR * 2.36f);
+            }
+
+            // арматура на теле: клапаны-«бабочки» по ветвям (занятое место — с телом крана)
+            var fittingsOnPipe = new List<ArmatureFitting>();
+            foreach (var br in _conn.Branches ?? new List<ArmatureBranch>())
+                foreach (var f in br?.Fittings ?? new List<ArmatureFitting>())
+                    if (f != null) fittingsOnPipe.Add(f);
+            int n = fittingsOnPipe.Count;
+            if (n > 0)
+            {
+                for (int k = 0; k < Math.Min(n, 6); k++)
+                {
+                    var fit = fittingsOnPipe[k];
+                    float t = (k + 1) / (float)(Math.Min(n, 6) + 1);
+                    float fx = x1 + pipeLen * t;
+                    DrawFittingOnPipe(g, fx, cy - pipeR, fit.Name, fit.Open, pal);
+                }
+                if (n > 6)
+                {
+                    using (var f = new Font("Segoe UI", 8.25f))
+                    using (var br2 = new SolidBrush(pal.FormFg))
+                        g.DrawString($"… ещё {n - 6} арматур — «Настроить арматуру…»", f, br2, cx - 90, cy + pipeR + 14);
+                }
+            }
+
+            // обратный клапан: жёлтая шайба на трубе (как семантика на канве)
+            if (_pendCheck ?? _conn.IsCheckValve)
+            {
+                float cvx = x1 + pipeLen * 0.80f;
+                using (var br = new SolidBrush(Color.FromArgb(255, 205, 80)))
+                    g.FillEllipse(br, cvx - pipeR * 0.34f, cy - pipeR * 0.9f, pipeR * 0.68f, pipeR * 1.8f);
+                using (var pen = new Pen(Color.FromArgb(120, 90, 20), 1.4f))
+                    g.DrawEllipse(pen, cvx - pipeR * 0.34f, cy - pipeR * 0.9f, pipeR * 0.68f, pipeR * 1.8f);
+            }
+
+            // терминалы «А»/«Б» — мягкие кольца-пьедесталы с подписями
+            DrawTerminal(g, x1 - pipeR * 0.9f, cy, "А (начало)", Color.FromArgb(200, 60, 50), pal);
+            DrawTerminal(g, x2 + pipeR * 0.9f, cy, "Б (конец)", Color.FromArgb(40, 150, 90), pal);
+
+            // сводка-«чип» под трубой: диаметр/длина
+            using (var f = new Font("Segoe UI Semibold", 9f))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center })
+            {
+                string info = $"⌀ {_conn.Diameter:0.###} м   ·   L = {_conn.Length:0.##} м{(_conn.TrackByTrace ? " (по трассе)" : "")}";
+                var sz = g.MeasureString(info, f);
+                var rect = new RectangleF(cx - sz.Width / 2 - 8, cy + pipeR + 26, sz.Width + 16, sz.Height + 6);
+                using (var path = ModernUi.RoundedRect(Rectangle.Round(rect), 6))
+                {
+                    using (var bg = new SolidBrush(pal.LabelPlate)) g.FillPath(bg, path);
+                    using (var pen = new Pen(pal.InputBorder)) g.DrawPath(pen, path);
+                }
+                using (var fg = new SolidBrush(pal.LabelFg))
+                    g.DrawString(info, f, fg, rect, sf);
+            }
+        }
+
+        private void DrawTerminal(Graphics g, float x, float y, string text, Color color, ThemePalette pal)
+        {
+            using (var f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center })
+            {
+                using (var br = new SolidBrush(pal.IsDark ? Color.FromArgb(50, 58, 72) : Color.White))
+                    g.FillEllipse(br, x - 13, y - 13, 26, 26);
+                using (var pen = new Pen(color, 2.2f))
+                    g.DrawEllipse(pen, x - 13, y - 13, 26, 26);
+                using (var br = new SolidBrush(color))
+                    g.DrawString(text, f, br, x, y - 34, sf);
+            }
+        }
+
+        /// <summary>Кран-«бабочка» на трубе: корпус над телом трубы + шток, подпись
+        /// имя/открытие (цвет — по физике открытия, как на канве).</summary>
+        private void DrawFittingOnPipe(Graphics g, float x, float pipeTop, string name, double open, ThemePalette pal)
+        {
+            bool closed = open <= 0.01;
+            Color typeCol = closed ? Color.FromArgb(150, 150, 155) : Color.FromArgb(0, 170, 150);
+            float bw = 26f, bh = 15f;
+            // шток
+            using (var pen = new Pen(pal.IsDark ? Color.FromArgb(70, 84, 104) : Color.FromArgb(70, 92, 120), 1.4f))
+                g.DrawLine(pen, x, pipeTop, x, pipeTop - 14);
+            // корпус-«бабочка»
+            var body = new RectangleF(x - bw / 2, pipeTop - 14 - bh, bw, bh);
+            using (var br = new SolidBrush(Color.FromArgb(230, typeCol)))
+                g.FillRectangle(br, body);
+            using (var pen = new Pen(pal.IsDark ? Color.FromArgb(70, 84, 104) : Color.FromArgb(70, 92, 120), 1.3f))
+                g.DrawRectangle(pen, body.X, body.Y, body.Width, body.Height);
+            using (var f = new Font("Segoe UI", 7.5f))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center })
+            using (var br = new SolidBrush(pal.FormFg))
+                g.DrawString($"{name} · {open * 100:0}%", f, br, x, body.Y - 13, sf);
         }
 
         private void UpdateFittingsInfo()
@@ -370,7 +569,7 @@ namespace TechScheme
             if (!chkNow)
             {
                 _lblCheckValveInfo.Text = "Клапан отсутствует — труба работает в обе стороны.";
-                _lblCheckValveInfo.ForeColor = Color.FromArgb(150, 150, 150);
+                _lblCheckValveInfo.ForeColor = Color.FromArgb(150, 150, 160);
                 return;
             }
             string dir = (_pendDir ?? _conn.CheckValveReversed) ? "от «Б» к «А»" : "от «А» к «Б»"; // v39
@@ -483,7 +682,7 @@ namespace TechScheme
             {
                 Text = text,
                 AutoSize = true,
-                ForeColor = color ?? Color.LightGray,
+                ForeColor = color ?? ThemeManager.GetPalette(ThemeManager.CurrentDark).FormFg,
                 Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
                 Margin = new Padding(0, 5, 0, 5)
             };
@@ -496,6 +695,3 @@ namespace TechScheme
         }
     }
 }
-
-
-

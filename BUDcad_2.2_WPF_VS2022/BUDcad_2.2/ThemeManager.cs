@@ -330,6 +330,14 @@ namespace TechScheme
                 if (_darkRenderer == null) _darkRenderer = new DarkToolStripRenderer();
                 ts.Renderer = (System.Windows.Forms.ToolStripRenderer)_darkRenderer;
             }
+            else if (c is System.Windows.Forms.TabControl)
+            {
+                // v58.9.177 (доставка 25.12, читаемость форм — ТЗ W-3 6.3 «нет светлых
+                // окон»): полоса вкладок TabControl оставалась системно-светлой в тёмной
+                // теме (DisplaySettingsForm/ObjectPropertiesForm/ConnectionPropertiesForm
+                // — 6 использований). Красим как панель.
+                c.BackColor = pal.PanelBg; c.ForeColor = pal.FormFg;
+            }
             else if (c is System.Windows.Forms.Panel || c is System.Windows.Forms.GroupBox ||
                      c is System.Windows.Forms.SplitContainer || c is System.Windows.Forms.TabPage)
             {
@@ -340,6 +348,13 @@ namespace TechScheme
                 var tag11 = c.Tag as string; // v2.3-w11: фирменные метки сайдбара — не перекрашивать
                 if (tag11 == "section") c.ForeColor = SidebarSectionColor(true);
                 else if (tag11 == "sidebar-header") c.ForeColor = Color.White;
+                // Доставка 27.12 (ModernUi v2): приглушённые подписи/заголовки секций панели
+                // свойств НЕ перекрашиваются в FormFg (иначе DeepSeek-ритм «подпись вторична»
+                // пропадает при первом ApplyFormTheme); акцентные (пилюли типа, активные
+                // пункты меню) — цвет акцента.
+                else if (tag11 == ModernUi.LabelTag) c.ForeColor = pal.IsDark ? Color.FromArgb(172, 181, 194) : Color.FromArgb(88, 96, 108);
+                else if (tag11 == ModernUi.LabelDimTag) c.ForeColor = pal.IsDark ? Color.FromArgb(128, 137, 152) : Color.FromArgb(112, 122, 136);
+                else if (tag11 == ModernUi.LabelAccentTag) c.ForeColor = ThemePaletteSource.GetColor(Color.FromArgb(0, 150, 136), "forms", "accents", "accent");
                 else c.ForeColor = pal.FormFg;
             }
             else if (c is System.Windows.Forms.Button)
@@ -354,7 +369,13 @@ namespace TechScheme
                      c is System.Windows.Forms.DateTimePicker || c is System.Windows.Forms.MaskedTextBox)
             {
                 c.BackColor = pal.InputBg; c.ForeColor = pal.InputFg;
-                if (c is System.Windows.Forms.TextBoxBase tb) tb.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+                // Доставка 27.12 (ModernUi v2): поля «в хроме» — БЕЗ системной рамки
+                // (подложку-плашку рисует ModernUi.Chrome на панели-хосте); маркер — Tag.
+                if (c.Tag as string == ModernUi.FieldTag)
+                {
+                    if (c is System.Windows.Forms.NumericUpDown nudF) nudF.BorderStyle = System.Windows.Forms.BorderStyle.None;
+                }
+                else if (c is System.Windows.Forms.TextBoxBase tb) tb.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             }
             else if (c is System.Windows.Forms.ComboBox)
             {
@@ -541,6 +562,11 @@ namespace TechScheme
         public static System.Windows.Forms.DialogResult ShowDialogFade(System.Windows.Forms.Form form, System.Windows.Forms.IWin32Window owner)
         {
             if (form == null) return System.Windows.Forms.DialogResult.None;
+            // v58.9.177: тема — ДО показа из ЕДИНОГО места: каждый модальный диалог
+            // (в т.ч. вложенные: редакторы штуцеров/связей/составов, открываемые из других
+            // форм через ShowDialogFade) открывается уже тёмным в тёмной теме — и в WinForms-
+            // оболочке, и в WPF (Idle-хук WPF-цикла не срабатывает, watchdog может опоздать).
+            ApplyFormTheme(form);
             form.Opacity = 0d;
             var t = new System.Windows.Forms.Timer { Interval = 16 };
             long start = -1;

@@ -47,11 +47,19 @@ namespace TechScheme
         private static readonly Color TextColorGray = Color.FromArgb(120, 130, 145);
         private static readonly Color AccentColor = Color.FromArgb(0, 150, 136);
 
+        // --- Доставка 26.12: КАРДИНАЛЬНЫЙ редизайн приветственной формы (замечание
+        // владельца «приветственная форма тоже без дизайна — устаревшая очень»):
+        // сплит-карточка: слева ТЁМНАЯ бренд-панель (логотип-глиф, имя продукта,
+        // список возможностей), справа — светлая форма входа. Логика активации
+        // (мастер-код / дневной код / Supabase / OfflineGuard) — 1:1, не менялась.
+        private static readonly Color BrandBg = Color.FromArgb(22, 28, 38);
+        private static readonly Color BrandBg2 = Color.FromArgb(34, 44, 58);
+
         public ActivationForm()
         {
             Text = "BUDcad 2.2 (" + MainForm.AppVersion + ") — Активация"; // w21r
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(800, 540);
+            Size = new Size(860, 560);
             FormBorderStyle = FormBorderStyle.None;
             BackColor = BgColor;
             Font = new Font("Segoe UI", 10f);
@@ -59,170 +67,207 @@ namespace TechScheme
 
             this.Paint += ActivationForm_Paint;
 
-            var lblTitle = new Label
+            // ================= ЛЕВАЯ БРЕНД-ПАНЕЛЬ =================================
+            var brand = new Panel { Bounds = new Rectangle(0, 0, 386, 560), BackColor = BrandBg };
+            // градиент тёмной панели + скругление левых углов карты
+            brand.Paint += (s, e) =>
             {
-                Text = "BUDcad 2.2 (" + MainForm.AppVersion + ")",
-                Font = new Font("Segoe UI", 26f, FontStyle.Bold),
-                ForeColor = AccentColor,
-                AutoSize = true,
-                Location = new Point(70, 60)
+                using (var lg = new LinearGradientBrush(new Rectangle(0, 0, brand.Width, brand.Height), BrandBg, BrandBg2, LinearGradientMode.Vertical))
+                    e.Graphics.FillRectangle(lg, brand.ClientRectangle);
             };
-
-            var lblSubtitle = new Label
+            brand.MouseDown += (s, e) => DragWindow(); // тянуть окно за любую точку бренд-панели
+            brand.Controls.Add(MakeBrandLabel("BUDcad 2.2", new Font("Segoe UI", 24f, FontStyle.Bold), Color.White, 34, 44, 300));
+            brand.Controls.Add(MakeBrandLabel("(" + MainForm.AppVersion + ")", new Font("Consolas", 10f), Color.FromArgb(120, 135, 155), 36, 92, 300));
+            brand.Controls.Add(MakeBrandLabel("ИНЖЕНЕРНЫЙ СИМУЛЯТОР\nТЕХНОЛОГИЧЕСКИХ СХЕМ", new Font("Segoe UI Semibold", 9.75f), Color.FromArgb(0, 190, 170), 36, 122, 310));
+            int fy = 190;
+            foreach (var feature in new[]
             {
-                Text = "Инженерный симулятор технологических схем",
-                Font = new Font("Segoe UI", 14f, FontStyle.Regular),
-                ForeColor = TextColorDark,
-                AutoSize = true,
-                Location = new Point(73, 110)
-            };
-
-            var lblDescription = new Label
+                "Построение 3D-технологических схем",
+                "Гидравлика: Дарси–Вейсбах, GGA",
+                "Фазовое равновесие (PR EOS), флэш",
+                "Динамическая симуляция процессов",
+                "ПИД-регулирование и Digital Twin",
+            })
             {
-                Text = "Построение 3D-схем, гидравлика, фазовое равновесие (PR EOS),\nдинамическая симуляция, ПИД-регулирование и Digital Twin.",
-                Font = new Font("Segoe UI", 11f, FontStyle.Regular),
-                ForeColor = TextColorGray,
-                AutoSize = true,
-                Location = new Point(73, 150)
-            };
+                var row = new Label
+                {
+                    Text = feature,
+                    AutoSize = false,
+                    Bounds = new Rectangle(52, fy, 310, 26),
+                    ForeColor = Color.FromArgb(205, 215, 228),
+                    Font = new Font("Segoe UI", 10f),
+                };
+                brand.Controls.Add(row);
+                // маркер-галочка строки
+                var mark = new Label { Bounds = new Rectangle(36, fy + 5, 12, 12), BackColor = Color.Transparent };
+                mark.Paint += (s, e) =>
+                {
+                    using (var pen = new Pen(Color.FromArgb(0, 190, 170), 1.8f))
+                        e.Graphics.DrawLines(pen, new[] { new PointF(1, 6), new PointF(4.5f, 9.5f), new PointF(10, 2) });
+                };
+                brand.Controls.Add(mark);
+                fy += 34;
+            }
+            brand.Controls.Add(MakeBrandLabel(MainForm.AppVersionStamp, new Font("Consolas", 8.5f), Color.FromArgb(95, 108, 126), 36, 560 - 46, 330));
+            Controls.Add(brand);
 
-            var divider = new Panel
-            {
-                Location = new Point(70, 220),
-                Width = 660,
-                Height = 2,
-                BackColor = Color.FromArgb(220, 225, 230)
-            };
+            // ================= ПРАВАЯ ФОРМА ВХОДА =================================
+            int fx = 386 + 64;
 
-            // ПРАВКА 76 (v58.9.112): строка версии и даты сборки на форме активации —
-            // версия поднимается правкой владельца, дата фиксирована (правило владельца).
-            // З149: единая метка AppVersionStamp — та же строка, что внизу палитры сайдбара.
-            var lblVersion = new Label
-            {
-                Text = MainForm.AppVersionStamp,
-                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
-                ForeColor = TextColorGray,
-                AutoSize = true,
-                Location = new Point(73, 190)
-            };
-
-            // --- БЛОК ЛОГИНА ---
             var lblLogin = new Label
             {
-                Text = "Логин (или мастер-код / ежедневный код):",
-                Font = new Font("Segoe UI", 10f, FontStyle.Regular),
+                Text = "ЛОГИН",
+                Font = new Font("Segoe UI Semibold", 9f),
                 ForeColor = TextColorGray,
-                AutoSize = true,
-                Location = new Point(70, 240)
+                AutoSize = false,
+                Bounds = new Rectangle(fx, 96, 340, 18),
             };
+            Controls.Add(lblLogin);
 
             _txtLogin = new TextBox
             {
-                Location = new Point(70, 265),
-                Width = 410,
-                Height = 34,
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-                TextAlign = HorizontalAlignment.Center,
+                Location = new Point(fx, 118),
+                Width = 340,
+                Height = 40,
+                Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
+                ForeColor = TextColorDark,
                 BorderStyle = BorderStyle.FixedSingle
             };
+            _txtLogin.Enter += (s, e) => HintFocus(_txtLogin, true);
+            _txtLogin.Leave += (s, e) => HintFocus(_txtLogin, false);
 
-            // --- БЛОК ПАРОЛЯ ---
             var lblPassword = new Label
             {
-                Text = "Пароль:",
-                Font = new Font("Segoe UI", 10f, FontStyle.Regular),
+                Text = "ПАРОЛЬ",
+                Font = new Font("Segoe UI Semibold", 9f),
                 ForeColor = TextColorGray,
-                AutoSize = true,
-                Location = new Point(70, 310)
+                AutoSize = false,
+                Bounds = new Rectangle(fx, 180, 340, 18),
             };
+            Controls.Add(lblPassword);
 
             _txtPassword = new TextBox
             {
-                Location = new Point(70, 335),
-                Width = 370,
-                Height = 34,
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-                TextAlign = HorizontalAlignment.Center,
+                Location = new Point(fx, 202),
+                Width = 300,
+                Height = 40,
+                Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
+                ForeColor = TextColorDark,
                 PasswordChar = '●',
                 BorderStyle = BorderStyle.FixedSingle
             };
+            _txtPassword.Enter += (s, e) => HintFocus(_txtPassword, true);
+            _txtPassword.Leave += (s, e) => HintFocus(_txtPassword, false);
 
             _btnEye = new Button
             {
-                Location = new Point(440, 335),
-                Width = 40,
-                Height = 32,
+                Location = new Point(fx + 304, 202),
+                Width = 36,
+                Height = 36,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                Font = new Font("Segoe UI Emoji", 12f),
+                BackColor = BgColor,
+                Font = new Font("Segoe UI Emoji", 11f),
                 Text = "👁",
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                TabStop = false
             };
             _btnEye.FlatAppearance.BorderColor = Color.FromArgb(200, 205, 210);
             _btnEye.Click += (s, e) =>
             {
                 _isPasswordVisible = !_isPasswordVisible;
                 _txtPassword.PasswordChar = _isPasswordVisible ? '\0' : '●';
-                _btnEye.BackColor = _isPasswordVisible ? Color.FromArgb(230, 240, 250) : Color.White;
+                _btnEye.BackColor = _isPasswordVisible ? Color.FromArgb(224, 240, 238) : BgColor;
             };
 
-            // --- КНОПКА ВОЙТИ ---
             _btnOk = new Button
             {
                 Text = "Войти",
-                Location = new Point(70, 385),
-                Width = 410,
-                Height = 40,
+                Location = new Point(fx, 278),
+                Width = 340,
+                Height = 46,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AccentColor,
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                Font = new Font("Segoe UI Semibold", 12f),
                 Cursor = Cursors.Hand
             };
             _btnOk.FlatAppearance.BorderSize = 0;
             _btnOk.Click += (s, e) => CheckCode();
 
-            _btnOk.MouseEnter += (s, e) => _btnOk.BackColor = ControlPaint.Dark(AccentColor, 0.1f);
+            _btnOk.MouseEnter += (s, e) => _btnOk.BackColor = Color.FromArgb(0, 170, 155);
             _btnOk.MouseLeave += (s, e) => _btnOk.BackColor = AccentColor;
+
+            var lblHint = new Label
+            {
+                Text = "В поле логина принимаются: мастер-код или ежедневный код (без пароля).",
+                Font = new Font("Segoe UI", 9f),
+                ForeColor = TextColorGray,
+                AutoSize = false,
+                Bounds = new Rectangle(fx, 336, 340, 34),
+            };
+            Controls.Add(lblHint);
 
             var lblFooter = new Label
             {
                 Text = "Ежедневный код уточните у разработчика: BudnikVA2@yandex.ru\nс пометкой «BUDcad 2.2» в теме письма.",
-                Font = new Font("Segoe UI", 11f, FontStyle.Italic),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Italic),
                 ForeColor = TextColorGray,
-                AutoSize = true,
-                Location = new Point(70, 445)
+                AutoSize = false,
+                Bounds = new Rectangle(fx, 446, 350, 48),
             };
+            Controls.Add(lblFooter);
 
             var btnClose = new Button
             {
                 Text = "✕",
-                Location = new Point(750, 15),
-                Width = 32,
-                Height = 32,
+                Location = new Point(860 - 44, 10),
+                Width = 34,
+                Height = 34,
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = TextColorGray,
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                TabStop = false
             };
             btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.MouseEnter += (s, e) => btnClose.ForeColor = Color.FromArgb(220, 80, 70);
+            btnClose.MouseLeave += (s, e) => btnClose.ForeColor = TextColorGray;
             btnClose.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
-            Controls.Add(lblTitle);
-            Controls.Add(lblSubtitle);
-            Controls.Add(lblDescription);
-            Controls.Add(lblVersion);
-            Controls.Add(divider);
-            Controls.Add(lblLogin);
             Controls.Add(_txtLogin);
-            Controls.Add(lblPassword);
             Controls.Add(_txtPassword);
             Controls.Add(_btnEye);
             Controls.Add(_btnOk);
-            Controls.Add(lblFooter);
             Controls.Add(btnClose);
 
             AcceptButton = _btnOk;
+        }
+
+        private static Label MakeBrandLabel(string text, Font font, Color color, int x, int y, int width)
+        {
+            int lines = 1 + text.Count(ch => ch == '\n'); // многострочные слоганы — высота по числу строк
+            return new Label
+            {
+                Text = text,
+                Font = font,
+                ForeColor = color,
+                AutoSize = false,
+                Bounds = new Rectangle(x, y, width, (font.Height + 2) * lines + 4),
+                BackColor = Color.Transparent,
+            };
+        }
+
+        /// <summary>Подсветка полей ввода при фокусе (плоский «поплавок»-стиль).</summary>
+        private void HintFocus(TextBox tb, bool focused)
+        {
+            try { tb.BackColor = focused ? Color.FromArgb(235, 248, 246) : Color.White; } catch { /* окно закрывается */ }
+        }
+
+        /// <summary>Тянуть безрамочное окно за любую точку (release capture + WM_NCLBUTTONDOWN).</summary>
+        private void DragWindow()
+        {
+            ReleaseCapture();
+            SendMessage(Handle, 0xA1, 0x2, 0);
         }
 
         private const string CodeAlphabet = "0123456789DFGJLNQRSUVWZ";
