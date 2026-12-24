@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- W-1 (ТЗ §4.1): ОДНО ЯДРО НА ДВЕ ОБОЛОЧКИ (Ж13) — ProjectReference на те же
+         проекты, НИКАКИХ PackageReference на свои сборки. Код ядра не копируется. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>TechScheme.Wpf</RootNamespace>
+    <AssemblyName>BUDcad_2.2.Wpf</AssemblyName>
+    <Version>2.3.56</Version>
+    <AssemblyVersion>2.2.0.0</AssemblyVersion>
+    <FileVersion>2.2.0.0</FileVersion>
+    <LangVersion>latest</LangVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Linux-песочница: сборка WPF на Linux (ран не требуется, только компиляция XAML) -->
+    <EnableWindowsTargeting Condition="'$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ж13: ЕДИНСТВЕННАЯ ссылка — на тот же проект BUDcad_2.2, что и у WinForms-оболочки.
+         md5 BUDcad_2.2.dll в выводе WPF обязан совпадать с WinForms-сборкой того же дерева. -->
+    <ProjectReference Include="..\BUDcad_2.2\BUDcad_2.2.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ж14: единый источник палитры — тот же файл, что читает ThemeManager (WinForms) -->
+    <None Include="..\palette.json" Link="palette.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,217 @@
+<Window x:Class="TechScheme.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wf="clr-namespace:TechScheme;assembly=BUDcad_2.2"
+        xmlns:local="clr-namespace:TechScheme.Wpf"
+        Title="BUDcad 2.2 — {схема}"
+        Height="800" Width="1280" MinWidth="980" MinHeight="560" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BrushBgBase}"
+        Foreground="{DynamicResource BrushTextPrimary}"
+        FontFamily="Segoe UI" FontSize="12">
+    <!-- W-1 (ТЗ §4): оболочка WPF; канва ЦЕЛИКОМ в WindowsFormsHost (эталон до W-8/W-9).
+         Ж12: все пункты меню/кнопки идут через WpfShell.ExecuteCommand (единственный владелец команд).
+         Темы: DynamicResource — смена словаря меняет И фон, И цвет шрифта (W-3 6.4, без перезапуска). -->
+    <Window.InputBindings>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.inspector"/>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.undo"/>
+        <KeyBinding Key="Y" Modifiers="Control" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.redo"/>
+        <KeyBinding Key="Delete" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.delete"/>
+        <KeyBinding Key="Escape" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.esc"/>
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static local:WpfShellCommands.Generic}" Executed="OnShellCommand"/>
+    </Window.CommandBindings>
+
+    <DockPanel>
+        <!-- ================= ГЛАВНОЕ МЕНЮ (паритет с WinForms, ТЗ 4.3) ================= -->
+        <Menu x:Name="MainMenu" DockPanel.Dock="Top"
+              Background="{DynamicResource BrushBgRaised}"
+              Foreground="{DynamicResource BrushTextPrimary}"
+              FontFamily="Segoe UI Semibold" FontSize="12">
+            <MenuItem Header="Файл">
+                <MenuItem Header="Новый проект" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.new"/>
+                <MenuItem Header="Сохранить проект" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.save"/>
+                <MenuItem Header="Проверить схему" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="schema.check"/>
+                <MenuItem Header="Загрузить проект" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.load"/>
+                <MenuItem Header="Сформировать отчет Word…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="report.word"/>
+                <MenuItem Header="Экспорт в DXF (AutoCAD)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="export.dxf"/>
+                <MenuItem Header="Экспорт в SVG (вектор)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="export.svg"/>
+                <MenuItem Header="Экспорт в PNG (2×)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="export.png2x"/>
+                <MenuItem Header="Экспорт в PNG (векторный, 4×)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="export.png4x"/>
+                <MenuItem Header="Экспорт в PDF (вектор)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="export.pdf"/>
+                <Separator/>
+                <MenuItem Header="Сохранить в базу данных (SQLite)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="db.save"/>
+                <MenuItem Header="Загрузить из базы данных…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="db.load"/>
+                <Separator/>
+                <MenuItem Header="Очистить всё" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="scene.clear"/>
+                <Separator/>
+                <MenuItem Header="Выход" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="app.exit"/>
+            </MenuItem>
+            <MenuItem Header="Объекты">
+                <MenuItem Header="Емкость" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Tank"/>
+                <MenuItem Header="Насос" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Pump"/>
+                <MenuItem Header="Сепаратор" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Separator"/>
+                <MenuItem Header="Узел" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Node"/>
+                <MenuItem Header="Крайняя точка" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.TerminalPoint"/>
+                <MenuItem Header="Печь" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Furnace"/>
+                <MenuItem Header="Теплообменник" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.HeatExchanger"/>
+                <MenuItem Header="Реактор" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Reactor"/>
+                <MenuItem Header="Охладитель" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Cooler"/>
+                <MenuItem Header="Нагреватель" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Heater"/>
+                <MenuItem Header="Датчик" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Sensor"/>
+                <MenuItem Header="Регулятор" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="object.add.Controller"/>
+            </MenuItem>
+            <MenuItem Header="Вид">
+                <MenuItem Header="Повернуть влево" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.rotateLeft"/>
+                <MenuItem Header="Повернуть вправо" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.rotateRight"/>
+                <Separator/>
+                <MenuItem Header="Сброс вида" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.reset"/>
+                <MenuItem Header="Подогнать под схему" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.fit"/>
+                <Separator/>
+                <MenuItem Header="Диагностика (DIAG)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.diagPanel"/>
+                <MenuItem Header="DIAG: сепаратор в центр канвы" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.diagSeparator"/>
+                <MenuItem Header="Цвет поля" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.fieldColor"/>
+                <Separator/>
+                <MenuItem Header="Графики датчиков…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.charts"/>
+                <MenuItem Header="Настройка отображения…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.displaySettings"/>
+                <Separator/>
+                <MenuItem Header="Инспектор" InputGestureText="Ctrl+1" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="view.inspector"/>
+            </MenuItem>
+            <MenuItem Header="Действия">
+                <MenuItem Header="Отменить" InputGestureText="Ctrl+Z" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.undo"/>
+                <MenuItem Header="Вернуть" InputGestureText="Ctrl+Y" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.redo"/>
+                <Separator/>
+                <MenuItem Header="Связать" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.link"/>
+                <MenuItem Header="Удалить" InputGestureText="Del" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="actions.delete"/>
+            </MenuItem>
+            <MenuItem Header="Расчёт">
+                <MenuItem Header="Гидравлика" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.hydraulics"/>
+                <MenuItem x:Name="SimMenuItem" Header="Запустить симуляцию" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="sim.toggle"/>
+                <MenuItem Header="Настройки расчёта…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.settings"/>
+                <MenuItem Header="Результаты расчёта…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.results"/>
+                <MenuItem Header="Экспорт результатов (CSV)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.csv"/>
+                <MenuItem Header="Пинч-анализ" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.pinch"/>
+                <MenuItem Header="Открыть сетчатую диаграмму…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.pinchGrid"/>
+                <MenuItem Header="Однократное испарение…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.flash"/>
+                <MenuItem Header="Сбросить расчёт" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.reset"/>
+                <MenuItem Header="Компоненты" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.components"/>
+                <Separator/>
+                <MenuItem Header="Digital Twin (OPC UA / Modbus)…" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="calc.digitalTwin"/>
+            </MenuItem>
+            <MenuItem Header="Справка">
+                <MenuItem Header="О программе BUDcad 2.2" Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="help.about"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ================= СТАТУСБАР (счётчики как v2.3-w8) ============================ -->
+        <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource BrushBgRaised}" Foreground="{DynamicResource BrushTextSecondary}"
+                   FontFamily="Consolas" FontSize="11">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusCounts" Text="Объекты: 0 • Связи: 0" Foreground="{DynamicResource BrushTextSecondary}"/>
+            </StatusBarItem>
+            <!-- Сепараторы статусбара — размеры заданы здесь, цвет/шаблон — общий стиль Separator
+                 из Controls.xaml (тема), в тёмной теме нет светлых полос (Р-7) -->
+            <Separator Width="1" Height="14" Margin="8,3"/>
+            <StatusBarItem>
+                <TextBlock x:Name="StatusSim" Text="ГОТОВ" Foreground="{DynamicResource BrushDataOk}"/>
+            </StatusBarItem>
+            <Separator Width="1" Height="14" Margin="8,3"/>
+            <StatusBarItem>
+                <TextBlock Text="WPF W-1" Foreground="{DynamicResource BrushTextMuted}"/>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- ================= РАБОЧАЯ ОБЛАСТЬ ============================================= -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" MinWidth="0"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto" MinHeight="0"/>
+            </Grid.RowDefinitions>
+
+            <!-- 4.2: канва ЦЕЛИКОМ в WindowsFormsHost — эталон до W-8/W-9 -->
+            <WindowsFormsHost x:Name="Host" Grid.Row="0" Grid.Column="0">
+                <wf:CanvasControl x:Name="Canvas" Dock="Fill"/>
+            </WindowsFormsHost>
+
+            <!-- P4: инспектор Ctrl+1 (панель у края канвы) -->
+            <GridSplitter Grid.Row="0" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="{DynamicResource BrushDivider}"/>
+            <Border x:Name="InspectorHost" Grid.Row="0" Grid.Column="2" Width="280"
+                    Background="{DynamicResource BrushPanelL1}" BorderBrush="{DynamicResource BrushDivider}"
+                    BorderThickness="1,0,0,0" Padding="8">
+                <DockPanel>
+                    <TextBlock x:Name="InspectorTitle" DockPanel.Dock="Top" Text="Инспектор"
+                               FontFamily="Segoe UI Semibold" FontSize="12" Margin="0,0,0,6"
+                               Foreground="{DynamicResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Vertical">
+                        <Button Content="Карта штуцеров…" Margin="0,4,0,0" Padding="8,4"
+                                Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="win.nozzleMap"/>
+                        <Button Content="Составы фаз…" Margin="0,4,0,0" Padding="8,4"
+                                Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="win.phaseComposition"/>
+                    </StackPanel>
+                    <TextBlock x:Name="InspectorBody" Text="Выберите объект или связь." TextWrapping="Wrap"
+                               Foreground="{DynamicResource BrushTextSecondary}" FontFamily="Consolas" FontSize="11"/>
+                </DockPanel>
+            </Border>
+
+            <!-- 3.3б: журнал — НИЖНИЙ ДОК (схема и лог видны одновременно) -->
+            <GridSplitter Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Height="4" HorizontalAlignment="Stretch"
+                          VerticalAlignment="Center" Background="{DynamicResource BrushDivider}"/>
+            <GroupBox x:Name="JournalBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Height="200"
+                      Header="Журнал" Background="{DynamicResource BrushPanelL1}"
+                      BorderBrush="{DynamicResource BrushDivider}" Foreground="{DynamicResource BrushTextPrimary}"
+                      Padding="4">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Vertical" VerticalAlignment="Top">
+                        <Button x:Name="JournalFloatBtn" Content="Открепить" Padding="8,3" Margin="0,2,0,2"
+                                Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="journal.float"/>
+                        <Button Content="Очистить" Padding="8,3" Margin="0,2,0,2"
+                                Command="{x:Static local:WpfShellCommands.Generic}" CommandParameter="journal.clear"/>
+                    </StackPanel>
+                    <ListBox x:Name="JournalList" Background="{DynamicResource BrushPanelL2}"
+                             BorderBrush="{DynamicResource BrushDivider}" BorderThickness="1"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             FontFamily="Consolas" FontSize="11">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Line}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="2,1"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Level}" Value="ERR">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDataAlarm}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="WARN">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDataHot}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="EVT">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDataCold}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="MARK">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDataOk}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="ANOM">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDataHot}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</Window>

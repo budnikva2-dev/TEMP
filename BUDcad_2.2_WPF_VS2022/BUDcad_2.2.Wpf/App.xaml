@@ -1,0 +1,16 @@
+<Application x:Class="TechScheme.Wpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <!-- W-3 (Ж14/R7): словари тем СГЕНЕРИРОВАНЫ scripts/gen_theme_dict.py из palette.json.
+         В merger pierwszy — Controls.xaml (стили со ссылками DynamicResource),
+         затем стартовая тема (тёмная). Смена темы = Replace словаря Theme.*.xaml. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+                <ResourceDictionary Source="Themes/Theme.Dark.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

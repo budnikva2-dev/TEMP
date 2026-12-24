@@ -1,0 +1,44 @@
+<Window x:Class="TechScheme.Wpf.PhaseCompositionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Составы фаз" Height="280" Width="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" SizeToContent="Height"
+        Background="{DynamicResource BrushBgBase}"
+        Foreground="{DynamicResource BrushTextPrimary}">
+    <!-- W-2 П1: функциональность 1:1 с PhaseCompositionForm. Grid-разметка в две колонки:
+         подпись фиксированной ширины (150) + поле (100) — надписи не пересекаются с полями
+         и друг с другом (нет абсолютных координат, наложений нет). -->
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="160"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Масса газа (кг):" VerticalAlignment="Center"
+                   Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4"/>
+        <TextBox x:Name="TxtVaporMass" Grid.Row="0" Grid.Column="1" Width="100" HorizontalAlignment="Left"
+                 Margin="0,4" FontFamily="Consolas"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Масса жидкости (кг):" VerticalAlignment="Center"
+                   Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4"/>
+        <TextBox x:Name="TxtLiquidMass" Grid.Row="1" Grid.Column="1" Width="100" HorizontalAlignment="Left"
+                 Margin="0,4" FontFamily="Consolas"/>
+
+        <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Content="Задать состав газа..."
+                HorizontalAlignment="Left" MinWidth="180" Margin="0,10,0,0" Click="OnGasComposition"/>
+
+        <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Content="Задать состав жидкости..."
+                HorizontalAlignment="Left" MinWidth="180" Margin="0,6,0,0" Click="OnLiquidComposition"/>
+
+        <Button x:Name="BtnOk" Grid.Row="5" Grid.Column="1" Content="ОК" Width="100"
+                HorizontalAlignment="Left" Margin="0,14,0,0" Click="OnOk"/>
+    </Grid>
+</Window>

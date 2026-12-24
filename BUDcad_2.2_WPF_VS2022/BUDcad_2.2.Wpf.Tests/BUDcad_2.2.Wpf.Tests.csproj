@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- W-приёмка (ТЗ §15: паритет в числах, Ж15). Отдельный проект: основной набор
+         679 тестов НЕ меняется при миграции (сравнение до/после чистое). -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>BUDcad_2.2.Wpf.Tests</AssemblyName>
+    <RootNamespace>TechScheme.Wpf.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting Condition="'$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="W0_PaletteJsonTests.cs" />
+    <Compile Include="W1_MigrationTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ж13: те же проекты, никаких PackageReference на свои сборки -->
+    <ProjectReference Include="..\BUDcad_2.2\BUDcad_2.2.csproj" />
+    <!-- WPF-проект для доступа к его XAML/файлам (сборка как эталон) -->
+    <ProjectReference Include="..\BUDcad_2.2.Wpf\BUDcad_2.2.Wpf.csproj" />
+  </ItemGroup>
+
+</Project>
