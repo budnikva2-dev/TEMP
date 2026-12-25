@@ -24,6 +24,15 @@ namespace TechScheme
         // Драг объектов/отводов в этой проекции — чистое перемещение по XY (Unproject согласован).
         private bool _topView = false;
         private bool _previewNoCallouts = false; // w24: превью плиток рисуется без выносок (белый текст «запустите симуляцию…» в плитке)
+        /// <summary>Экранные прямоугольники плашек подписей объектов текущего кадра
+        /// (двойной клик в эту область → редактор подписи объекта).</summary>
+        private readonly Dictionary<int, RectangleF> _labelRects = new Dictionary<int, RectangleF>();
+        /// <summary>Объект, чья подпись редактируется прямо на канве (двойной клик по подписи);
+        /// null — обычный режим.</summary>
+        private SceneObject _labelEditObj;
+        /// <summary>Области крестиков инлайн-редактора подписи текущего кадра:
+        /// ключ раздела → прямоугольник на канве.</summary>
+        private readonly Dictionary<string, RectangleF> _labelEditHits = new Dictionary<string, RectangleF>();
         public bool TopView { get => _topView; set { _topView = value; Invalidate(); } }
 
         public PointF Project(float x, float y, float z)
@@ -321,6 +330,8 @@ namespace TechScheme
             // v34 (замечание технолога п.4): подписи связей рисуются ПОСЛЕ объектов
             // с антиколлизией — на плотных схемах (узел, насос) плашки больше не наезжают друг на друга.
             _pipeLabels.Clear();
+            _labelRects.Clear(); // подписи объектов — реестр на кадр (двойной клик → редактор подписи)
+            _labelEditHits.Clear(); // крестики инлайн-редактора подписи — реестр на кадр
             // v48 (оформление п.3): маркеры выделения — САМЫМ НИЖНИМ слоем, до труб и объектов:
             // пунктир больше не перекрывает фигуры («пунктир не заходит за фигуру»).
             if (!forExport)
@@ -1046,6 +1057,12 @@ namespace TechScheme
                     g.DrawEllipse(pen, baseC.X - rW, baseC.Y - rH, rW * 2, rH * 2);
             }
 
+            if (!_previewNoCallouts && _labelEditObj != null && ReferenceEquals(o, _labelEditObj))
+            {
+                DrawLabelEditor(g, o); // двойной клик по подписи: правка разделов прямо на канве
+            }
+            else
+            {
             string label = _previewNoCallouts ? null : BuildObjectLabel(o); // w24: в превью плиток выноски не рисуются
             if (!string.IsNullOrEmpty(label))
             {
@@ -1061,12 +1078,14 @@ namespace TechScheme
                     // ТЕМЫ (LabelPlate/LabelFg — те же, что у плашек связей; контраст
                     // ≥ 4.5:1 проверен W0-тестами палитры в ОБЕИХ темах).
                     var plateRect = new RectangleF(top.X - sz.Width / 2 - 5, top.Y - 14, sz.Width + 10, sz.Height - 1);
+                    _labelRects[o.Id] = plateRect; // запомнить область подписи для двойного клика
                     using (var bgPath = RoundedPath(plateRect, 5f))
                     using (var bg = new SolidBrush(Palette.LabelPlate))
                         g.FillPath(bg, bgPath);
                     using (var fg = new SolidBrush(Palette.LabelFg))
                         g.DrawString(label, f, fg, top.X, top.Y - 14, sf);
                 }
+            }
             }
 
             if (spawning)
@@ -1083,10 +1102,65 @@ namespace TechScheme
             }
         }
 
+        /// <summary>Инлайн-редактор подписи объекта: вертикальный список разделов прямо
+        /// на канве, справа от каждой строки — красный крестик (клик скрывает/возвращает раздел).</summary>
+        private void DrawLabelEditor(Graphics g, SceneObject o)
+        {
+            PointF top = Project(o.X, o.Y, o.Elevation + o.Height + 0.5f);
+            var f = ThemeManager.Font("Segoe UI", 9f, FontStyle.Bold);
+            var parts = BuildObjectLabelPairs(o, true);
+            if (parts == null || parts.Count == 0) return;
+            var hidden = o.HiddenLabelParts ?? new List<string>();
+            float lineH = f.GetHeight(g) + 4f;
+            float textW = 0f;
+            foreach (var pr in parts) textW = Math.Max(textW, g.MeasureString(pr.Value, f).Width);
+            const float crossSize = 12f, padR = 6f, padL = 8f, gap = 8f;
+            float width = padL + textW + gap + crossSize + padR;
+            float height = parts.Count * lineH + 4f;
+            var plate = new RectangleF(top.X - width / 2f, top.Y - 14f, width, height);
+            _labelRects[o.Id] = plate; // клик по области редактора не выходит из режима
+            using (var bgPath = RoundedPath(plate, 5f))
+            using (var bg = new SolidBrush(Palette.LabelPlate))
+                g.FillPath(bg, bgPath);
+            using (var fg = new SolidBrush(Palette.LabelFg))
+            using (var fgDim = new SolidBrush(Color.FromArgb(150, 158, 170)))
+            using (var penCross = new Pen(Color.FromArgb(220, 60, 55), 1.8f))
+            {
+                float y = plate.Y + 2f;
+                foreach (var pr in parts)
+                {
+                    bool isHidden = hidden.Contains(pr.Key);
+                    g.DrawString(pr.Value, f, isHidden ? fgDim : fg, plate.X + padL, y);
+                    float cx = plate.Right - padR - crossSize;
+                    float cy = y + (lineH - crossSize) / 2f;
+                    var crossRect = new RectangleF(cx, cy, crossSize, crossSize);
+                    _labelEditHits[pr.Key] = crossRect;
+                    const float m = 2.5f;
+                    g.DrawLine(penCross, crossRect.Left + m, crossRect.Top + m, crossRect.Right - m, crossRect.Bottom - m);
+                    g.DrawLine(penCross, crossRect.Right - m, crossRect.Top + m, crossRect.Left + m, crossRect.Bottom - m);
+                    y += lineH;
+                }
+            }
+        }
+
         private string BuildObjectLabel(SceneObject o)
         {
+            var pairs = BuildObjectLabelPairs(o, false);
+            var labelParts = new List<string>();
+            foreach (var pr in pairs) labelParts.Add(pr.Value);
+            // v2.3-w16 (п.131): режим детализации выносок
+            return string.Join(" | ", ApplyCalloutDetail(labelParts));
+        }
+
+        /// <summary>Разделы подписи объекта с ключами (Key — ключ раздела для скрытия,
+        /// Value — текст раздела). includeHidden=true — включая разделы, скрытые пользователем
+        /// (редактор подписи по двойному клику).</summary>
+        public List<KeyValuePair<string, string>> BuildObjectLabelPairs(SceneObject o, bool includeHidden)
+        {
             var parts = new List<string>();
-            if (DisplaySettings.AppName) parts.Add(string.IsNullOrEmpty(o.Label) ? o.Name : o.Label);
+            var keys = new List<string>(); // ключи разделов подписи: скрытие двойным кликом (SceneObject.HiddenLabelParts)
+            void AddPart(string key, string text) { keys.Add(key); parts.Add(text); }
+            if (DisplaySettings.AppName) AddPart("name", string.IsNullOrEmpty(o.Label) ? o.Name : o.Label);
 
             bool hxTePrinted = false; // SP15-1 (TASK_15): признак «HX напечатал ТЭ», виден в общей ветке P/T
             // v50 (оформление п.8): выноска ТО — температуры выходов холодной/горячей зон и перепады
@@ -1104,11 +1178,11 @@ namespace TechScheme
                 {
                     if (!double.IsNaN(hx15.THotOut))
                     {
-                        parts.Add($"ТЭ: гор.{hx15.THotOut.ToString("0.#")}°C хол.{(double.IsNaN(hx15.TColdOut) ? "—" : hx15.TColdOut.ToString("0.#") + "°C")}");
+                        AddPart("hx_te", $"ТЭ: гор.{hx15.THotOut.ToString("0.#")}°C хол.{(double.IsNaN(hx15.TColdOut) ? "—" : hx15.TColdOut.ToString("0.#") + "°C")}");
                         hxTePrinted = true; // SP15-1 (TASK_15)
                     }
-                    parts.Add($"ΔT гор.{hx15.THotOut - hx15.THotIn:+0.#;-0.#;0}°C"); // охлаждение → минус
-                    parts.Add($"ΔT хол.{hx15.TColdOut - hx15.TColdIn:+0.#;-0.#;0}°C"); // нагрев → плюс
+                    AddPart("hx_dt_hot", $"ΔT гор.{hx15.THotOut - hx15.THotIn:+0.#;-0.#;0}°C"); // охлаждение → минус
+                    AddPart("hx_dt_cold", $"ΔT хол.{hx15.TColdOut - hx15.TColdIn:+0.#;-0.#;0}°C"); // нагрев → плюс
                 }
                 else
                 {
@@ -1116,13 +1190,13 @@ namespace TechScheme
                     double tCold = (cOut != null && !double.IsNaN(cOut.Temperature)) ? cOut.Temperature : double.NaN;
                     if (!double.IsNaN(tHot) || !double.IsNaN(tCold))
                     {
-                        parts.Add($"ТЭ: гор.{(double.IsNaN(tHot) ? "—" : tHot.ToString("0.#") + "°C")} хол.{(double.IsNaN(tCold) ? "—" : tCold.ToString("0.#") + "°C")}");
+                        AddPart("hx_te", $"ТЭ: гор.{(double.IsNaN(tHot) ? "—" : tHot.ToString("0.#") + "°C")} хол.{(double.IsNaN(tCold) ? "—" : tCold.ToString("0.#") + "°C")}");
                         hxTePrinted = true; // SP15-1 (TASK_15)
                     }
                     if (!double.IsNaN(tHot) && hIn != null && !double.IsNaN(hIn.Temperature) && hIn.Temperature > 0.01)
-                        parts.Add($"ΔT гор.{tHot - hIn.Temperature:+0.#;-0.#;0}°C");
+                        AddPart("hx_dt_hot", $"ΔT гор.{tHot - hIn.Temperature:+0.#;-0.#;0}°C");
                     if (!double.IsNaN(tCold) && cIn != null && !double.IsNaN(cIn.Temperature) && cIn.Temperature > 0.01)
-                        parts.Add($"ΔT хол.{tCold - cIn.Temperature:+0.#;-0.#;0}°C");
+                        AddPart("hx_dt_cold", $"ΔT хол.{tCold - cIn.Temperature:+0.#;-0.#;0}°C");
                 }
                 // SP15-1 (TASK_15): раздельные давления сторон + перепад аппарата (под AppPressure).
                 // Среднее — только по валидным узлам стороны; «—» если валидных нет.
@@ -1147,8 +1221,8 @@ namespace TechScheme
                     // ПАКЕТ 64, Блок 2.1 (санкция): базис P выносок — ИЗБЫТОЧНЫЙ (базис 62: узловое P сети —
                     // изб; физика конвертирует +1.01325). Маркер «(изб.)» — явный, во всех выносках давления;
                     // ΔP сторон (строка ниже) — разность, базис не нужен (инвентаризация 63 §4.4).
-                    parts.Add($"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар (изб.) / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар (изб.)");
-                    parts.Add($"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
+                    AddPart("hx_pressure", $"P хол.{(nC > 0 ? pC.ToString("0.##") : "—")}{(cTrap90 ? " (отсечено)" : "")} бар (изб.) / P гор.{(nH > 0 ? pH.ToString("0.##") : "—")}{(hTrap90 ? " (отсечено)" : "")} бар (изб.)");
+                    AddPart("hx_dp", $"ΔP гор.{(hInV && hOutV ? (hIn.Pressure - hOut.Pressure).ToString("0.##") : "—")} бар / ΔP хол.{(cInV && cOutV ? (cIn.Pressure - cOut.Pressure).ToString("0.##") : "—")} бар");
                 }
             }
 
@@ -1157,7 +1231,7 @@ namespace TechScheme
             {
                 double wl11 = Math.Max(0.0, Math.Min(o.LiquidLevel, o.WaterLevel));
                 // v2.3-w16 (п.133, оформление Димы): газ в выноске не показывается — остаток очевиден из уровней
-                parts.Add($"Уровень: вода {wl11 * 100:0}% / УВ {(o.LiquidLevel - wl11) * 100:0}%");
+                AddPart("phase_level", $"Уровень: вода {wl11 * 100:0}% / УВ {(o.LiquidLevel - wl11) * 100:0}%");
             }
 
             // v76 (КП2.1-С3): индикатор активной зоны cp-сглаживания (фиктивный сток энергии) —
@@ -1165,21 +1239,21 @@ namespace TechScheme
             if (o.Kind == ObjectKind.Tank || o.Kind == ObjectKind.Separator || o.IsPhaseSeparator)
             {
                 var note76 = Component.PhaseTransitionNoteFor(o);
-                if (note76 != null) parts.Add(note76);
+                if (note76 != null) AddPart("phase_note", note76);
             }
 
             if (HydraulicResult != null)
             {
                 if (o.Kind == ObjectKind.Controller)
                 {
-                    if (DisplaySettings.AppName) parts.Clear();
-                    parts.Add($"PID: {o.PidOutput * 100:0}%");
+                    if (DisplaySettings.AppName) { parts.Clear(); keys.Clear(); }
+                    AddPart("pid", $"PID: {o.PidOutput * 100:0}%");
                 }
                 else if (o.Kind == ObjectKind.Sensor)
                 {
                     // Имя датчика — отдельная настройка SensorName (ревью п.2.27), а не общая AppName
-                    if (DisplaySettings.AppName && parts.Count > 0) parts.RemoveAt(0);
-                    if (DisplaySettings.SensorName) parts.Add(string.IsNullOrEmpty(o.Label) ? o.Name : o.Label);
+                    if (DisplaySettings.AppName && parts.Count > 0) { parts.RemoveAt(0); if (keys.Count > 0) keys.RemoveAt(0); }
+                    if (DisplaySettings.SensorName) AddPart("sensor_name", string.IsNullOrEmpty(o.Label) ? o.Name : o.Label);
                     if (DisplaySettings.SensorValue)
                     {
                         // Берем именно релаксированное значение, рассчитанное в MainForm
@@ -1187,12 +1261,12 @@ namespace TechScheme
                         {
                             switch (o.SensorType)
                             {
-                                case SensorType.Temperature: parts.Add($"T = {o.RelaxedValue:0.#} °C"); break;
-                                case SensorType.Pressure: parts.Add($"P = {o.RelaxedValue:0.##} бар (изб.)"); break; // ПАКЕТ 64, Блок 2.1: сенсор меряет узловое P — ИЗБ, маркер явен
-                                case SensorType.Flow: parts.Add($"Q = {o.RelaxedValue:0.#} м³/ч"); break;
-                                case SensorType.Density: parts.Add($"ρ = {o.RelaxedValue:0.#} кг/м³"); break;
-                                case SensorType.HeatCapacity: parts.Add($"Cp = {o.RelaxedValue:0.##} кДж/(кг·К)"); break;
-                                case SensorType.PhaseFraction: parts.Add($"β = {o.RelaxedValue:0.##}"); break;
+                                case SensorType.Temperature: AddPart("sensor_value", $"T = {o.RelaxedValue:0.#} °C"); break;
+                                case SensorType.Pressure: AddPart("sensor_value", $"P = {o.RelaxedValue:0.##} бар (изб.)"); break; // ПАКЕТ 64, Блок 2.1: сенсор меряет узловое P — ИЗБ, маркер явен
+                                case SensorType.Flow: AddPart("sensor_value", $"Q = {o.RelaxedValue:0.#} м³/ч"); break;
+                                case SensorType.Density: AddPart("sensor_value", $"ρ = {o.RelaxedValue:0.#} кг/м³"); break;
+                                case SensorType.HeatCapacity: AddPart("sensor_value", $"Cp = {o.RelaxedValue:0.##} кДж/(кг·К)"); break;
+                                case SensorType.PhaseFraction: AddPart("sensor_value", $"β = {o.RelaxedValue:0.##}"); break;
                             }
                         }
                     }
@@ -1220,23 +1294,23 @@ namespace TechScheme
                             double nm75 = DisplaySettings.ToNormalM3h(qAbs75, pAbs75, t75);
                             if (DisplaySettings.FlowUnit == "нм³/ч")
                             {
-                                if (gasMachine63) parts.Add($"Q={nm75:0.##} нм³/ч · {qAbs75 * 3600.0:0.##} м³/ч (факт.)");
-                                else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)"); // 4.3: жидкость — только фактический
+                                if (gasMachine63) AddPart("pump_flow", $"Q={nm75:0.##} нм³/ч · {qAbs75 * 3600.0:0.##} м³/ч (факт.)");
+                                else AddPart("pump_flow", $"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)"); // 4.3: жидкость — только фактический
                             }
                             else if (DisplaySettings.FlowUnit == "м³/с")
                             {
-                                if (gasMachine63) parts.Add($"Q={qAbs75:0.####} м³/с (факт.) · {nm75:0.##} нм³/ч");
-                                else parts.Add($"Q={qAbs75:0.####} м³/с (факт.)");
+                                if (gasMachine63) AddPart("pump_flow", $"Q={qAbs75:0.####} м³/с (факт.) · {nm75:0.##} нм³/ч");
+                                else AddPart("pump_flow", $"Q={qAbs75:0.####} м³/с (факт.)");
                             }
                             else if (DisplaySettings.FlowUnit == "л/с")
                             {
-                                if (gasMachine63) parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с (факт.) · {nm75:0.##} нм³/ч");
-                                else parts.Add($"Q={qAbs75 * 1000.0:0.##} л/с (факт.)");
+                                if (gasMachine63) AddPart("pump_flow", $"Q={qAbs75 * 1000.0:0.##} л/с (факт.) · {nm75:0.##} нм³/ч");
+                                else AddPart("pump_flow", $"Q={qAbs75 * 1000.0:0.##} л/с (факт.)");
                             }
                             else
                             {
-                                if (gasMachine63) parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.) · {nm75:0.##} нм³/ч");
-                                else parts.Add($"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)");
+                                if (gasMachine63) AddPart("pump_flow", $"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.) · {nm75:0.##} нм³/ч");
+                                else AddPart("pump_flow", $"Q={qAbs75 * 3600.0:0.##} м³/ч (факт.)");
                             }
                         }
                         if (pIn != null && pOut != null)
@@ -1244,21 +1318,21 @@ namespace TechScheme
                             double dp = pOut.Pressure - pIn.Pressure;
                             // v58.9.72 (Дима П9а): измеренный перепад / номинал (уставка).
                             // Перепад = напор*duty^2, поэтому 2.5 при 3.0 — это duty 91%, не дефект.
-                            if (DisplaySettings.PumpHead) parts.Add($"ΔP={DisplaySettings.PressureIn(dp, DisplaySettings.PressureUnit):0.###}/{DisplaySettings.PressureIn(o.PumpMaxDp, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} ({o.PumpDutyPercent:0}%)"); // v58.9.75
+                            if (DisplaySettings.PumpHead) AddPart("pump_dp", $"ΔP={DisplaySettings.PressureIn(dp, DisplaySettings.PressureUnit):0.###}/{DisplaySettings.PressureIn(o.PumpMaxDp, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} ({o.PumpDutyPercent:0}%)"); // v58.9.75
                             // v58.9.133 (решение владельца): индикатор вместо молчания.
                             // Работающий насос с P вых < P вх поглощает перепад —
                             // он подобран мал для доступного перепада. Технолог
                             // должен это ВИДЕТЬ, а не догадываться по числам.
                             if (o.PumpRunning && dp < -0.001)
-                                parts.Add("[!] насос на пределе подачи, перепад поглощается");
+                                AddPart("pump_warn", "[!] насос на пределе подачи, перепад поглощается");
                             // v42 (замечание технолога 1.3): давление всаса/нагнетания в выноске насоса
-                            if (DisplaySettings.PumpHead) parts.Add($"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.110 + ПАКЕТ 64, Блок 2.1: узловые P — ИЗБ
+                            if (DisplaySettings.PumpHead) AddPart("pump_pressure", $"P в={DisplaySettings.PressureIn(pIn.Pressure, DisplaySettings.PressureUnit):0.##}→P вых={DisplaySettings.PressureIn(pOut.Pressure, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.110 + ПАКЕТ 64, Блок 2.1: узловые P — ИЗБ
                             // v58.9.111 (Дима П9г): вход компрессора/насоса. Выход уже показан
                             // строкой "T вых=" (В25: без гейта) — не дублируем его.
                             // Две соседние записи T вх / T вых дают видимый нагрев от сжатия.
                             if (!double.IsNaN(pIn.Temperature))
-                                parts.Add($"T вх={DisplaySettings.TemperatureIn(pIn.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}");
-                            if (DisplaySettings.PumpPower) parts.Add($"N={((Math.Abs(edge.Q)) * (dp * 1e5) / 1000.0 / 0.7):0.##} кВт"); // v43 (аудит 2.8): edge.Q уже м³/с — /3600 занижал в 3600 раз
+                                AddPart("pump_t_in", $"T вх={DisplaySettings.TemperatureIn(pIn.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}");
+                            if (DisplaySettings.PumpPower) AddPart("pump_power", $"N={((Math.Abs(edge.Q)) * (dp * 1e5) / 1000.0 / 0.7):0.##} кВт"); // v43 (аудит 2.8): edge.Q уже м³/с — /3600 занижал в 3600 раз
                         }
                     }
                     // v58.4.6: у компрессора на выноске — температура НАГНЕТАНИЯ (политропа сжатия).
@@ -1268,7 +1342,7 @@ namespace TechScheme
                     {
                         var tOutNz = HydraulicResult.Nodes.FirstOrDefault(n => n.ObjId == o.Id && n.Role == NozzleRole.PumpOut);
                         if (tOutNz != null && !double.IsNaN(tOutNz.Temperature))
-                            parts.Add($"T вых={DisplaySettings.TemperatureIn(tOutNz.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}"); // v58.9.75
+                            AddPart("pump_t_out", $"T вых={DisplaySettings.TemperatureIn(tOutNz.Temperature, DisplaySettings.TemperatureUnit):0.#}{DisplaySettings.TemperatureUnit}"); // v58.9.75
                     }
                 }
                 else
@@ -1281,7 +1355,7 @@ namespace TechScheme
                         // объекта устойчиво — используем его как fallback.
                         double? pr = HydraulicResult.ObjectPressure(o.Id);
                         double pShow55 = pr.HasValue ? pr.Value : o.GasPressure;
-                        parts.Add($"P={DisplaySettings.PressureIn(pShow55, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.75 + ПАКЕТ 64, Блок 2.1: базис P — ИЗБ (маркер явен)
+                        AddPart("pressure", $"P={DisplaySettings.PressureIn(pShow55, DisplaySettings.PressureUnit):0.##} {DisplaySettings.PressureUnit} (изб.)"); // v58.9.75 + ПАКЕТ 64, Блок 2.1: базис P — ИЗБ (маркер явен)
                     }
                     if (DisplaySettings.AppTemperature && !hxSkipPT)
                     {
@@ -1291,7 +1365,7 @@ namespace TechScheme
                             ? (cand.FirstOrDefault(n => n.Role == NozzleRole.FurnaceOut)
                                ?? cand.FirstOrDefault())
                             : cand.FirstOrDefault();
-                        if (node != null) parts.Add(o.Kind == ObjectKind.Furnace ? $"T вых={node.Temperature:0.#}°C" : $"T={node.Temperature:0.#}°C");
+                        if (node != null) AddPart("temperature", o.Kind == ObjectKind.Furnace ? $"T вых={node.Temperature:0.#}°C" : $"T={node.Temperature:0.#}°C");
                     }
                     // v47 (замечание «оформление» п.5): уровень в МЕТРАХ с одним знаком
                     // после запятой + стрелка тенденции (↑ набор / ↓ спад / — стоит) —
@@ -1300,20 +1374,29 @@ namespace TechScheme
                     {
                         double lvlM = o.LiquidLevel * o.Height;
                         string arrow = o.LevelTrend > 0.5 ? " ↑" : (o.LevelTrend < -0.5 ? " ↓" : "");
-                        parts.Add($"Ур={DisplaySettings.LevelIn(lvlM, DisplaySettings.LevelUnit):0.#} {DisplaySettings.LevelUnit}{arrow}"); // v58.9.75
+                        AddPart("level", $"Ур={DisplaySettings.LevelIn(lvlM, DisplaySettings.LevelUnit):0.#} {DisplaySettings.LevelUnit}{arrow}"); // v58.9.75
                     }
 
                     if (DisplaySettings.AppVolume && (o.IsPhaseSeparator || o.Kind == ObjectKind.Reactor || o.Kind == ObjectKind.Furnace))
-                        parts.Add($"V={DisplaySettings.VolumeIn(o.Volume, DisplaySettings.VolumeUnit):0.#} {DisplaySettings.VolumeUnit}"); // v58.9.75
+                        AddPart("volume", $"V={DisplaySettings.VolumeIn(o.Volume, DisplaySettings.VolumeUnit):0.#} {DisplaySettings.VolumeUnit}"); // v58.9.75
                 }
             }
             if (HydraulicResult != null && HydraulicResult.IsStale && parts.Count > 1)
-                parts.Add("(устар.)"); // v55.19 (реестр п.112)
+                AddPart("legacy", "(устар.)"); // v55.19 (реестр п.112)
             // 27–31 (сводка): пустой расчёт — понятно объясняем
             if (HydraulicResult == null && parts.Count > 0 && DisplaySettings.AppPressure)
-                parts.Add("расчёт не выполнялся — запустите симуляцию или стационарный расчёт");
-            // v2.3-w16 (п.131): режим детализации выносок
-            return string.Join(" | ", ApplyCalloutDetail(parts));
+                AddPart("no_calc_note", "расчёт не выполнялся — запустите симуляцию или стационарный расчёт");
+            // Скрытые пользователем разделы подписи (двойной клик → редактор подписи): в подпись канвы
+            // не выводятся, но в редакторе (includeHidden=true) видны для возврата
+            var hiddenParts = o.HiddenLabelParts;
+            var result = new List<KeyValuePair<string, string>>();
+            for (int pi = 0; pi < parts.Count; pi++)
+            {
+                string pkey = pi < keys.Count ? keys[pi] : "";
+                if (!includeHidden && pkey.Length > 0 && hiddenParts != null && hiddenParts.Contains(pkey)) continue; // раздел скрыт
+                result.Add(new KeyValuePair<string, string>(pkey, parts[pi]));
+            }
+            return result;
         }
 
         /// <summary>v27: краткая запись состава (до 2 главных компонентов по мол. долям).</summary>

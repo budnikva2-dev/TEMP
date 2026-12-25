@@ -1345,8 +1345,10 @@ private void Log(string message)
                 var form = new ObjectPropertiesForm(_selectedObject, _canvas, () => { if (_simRunning) StopSimulation("остановлена перед автонастройкой ПИД"); }, _hydraulicsData);
                 form.FormClosed += (s, ev) => _propForms.Remove(id);
                 _propForms[id] = form;
-                form.Show(this);
+                // Position before showing: assigning Location after Show made the window jump and repaint.
+                form.StartPosition = FormStartPosition.Manual;
                 form.Location = new Point(this.Location.X + 100 + (_propForms.Count * 20), this.Location.Y + 100 + (_propForms.Count * 20));
+                form.Show(this);
             }
         }
 

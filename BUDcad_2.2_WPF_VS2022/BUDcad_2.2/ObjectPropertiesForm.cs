@@ -26,6 +26,27 @@ namespace TechScheme
         private Action<int> _segSelect;
         private readonly Panel _drawPanel;
         private readonly Panel _editPanel;
+        // Field width that fits the properties panel together with its vertical scrollbar:
+        // panel 400 - 17 (scrollbar) - 14 - 12 (padding) - 184 (field x) = 173; 150 keeps the
+        // widest row (the 168 px duty slider at x = 184) inside the visible area.
+        private const int PropFieldW = 150;
+
+        /// <summary>Panel with WS_CLIPCHILDREN: the chrome plates painted by ModernUi.Chrome must not
+        /// draw over the native child inputs, otherwise the panel's paint leaves empty plates instead
+        /// of fields (the «ghost windows» the owner reported).</summary>
+        private sealed class ClipPanel : Panel
+        {
+            private const int WS_CLIPCHILDREN = 0x02000000;
+            protected override CreateParams CreateParams
+            {
+                get
+                {
+                    var cp = base.CreateParams;
+                    cp.Style |= WS_CLIPCHILDREN;
+                    return cp;
+                }
+            }
+        }
         private Panel _propsHost; // доставка 27.12: контейнер правой колонки (панель + ActionsBar)
         private Button _applyBtn;  // доставка 27.12: кнопка «Применить изменения» (ActionsBar)
         private readonly FlowLayoutPanel _calcPanel;
@@ -193,7 +214,9 @@ namespace TechScheme
             _drawPanel.Paint += OnDrawPanelPaint;
             typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _drawPanel, new object[] { true });
 
-            _editPanel = new Panel { Dock = DockStyle.Fill, BackColor = pal.PanelBg, AutoScroll = true, Padding = new Padding(14, 12, 12, 12) };
+            // ClipPanel (WS_CLIPCHILDREN): the panel paints chrome plates for its inputs in Paint; without
+            // the clip style that paint overwrote the native child windows, leaving empty plates (ghosts).
+            _editPanel = new ClipPanel { Dock = DockStyle.Fill, BackColor = pal.PanelBg, AutoScroll = true, Padding = new Padding(14, 12, 12, 12) };
 
             // --- вкладка «Расчёт»: поток значений (FlowLayoutPanel, как раньше)
             _calcHost = new Panel { Dock = DockStyle.Fill, BackColor = pal.FormBg, Visible = false };
@@ -226,7 +249,7 @@ namespace TechScheme
             // Доставка 27.12: правая колонка — панель свойств в контейнере с ActionsBar
             // (кнопки прижаты к низу, не прокручиваются вместе с секциями — как у DeepSeek).
             // v42 (замечание п.1): закрытие ПРИМЕНЯЕТ поля; плюс явные кнопки внизу справа.
-            var propsHost = new Panel { Dock = DockStyle.Right, Width = 384, BackColor = pal.PanelBg };
+            var propsHost = new Panel { Dock = DockStyle.Right, Width = 400, BackColor = pal.PanelBg };
             propsHost.Controls.Add(_editPanel);
             _applyBtn = ModernUi.Button("Применить изменения", 0, 0, 170, 36, null, primary: true);
             _applyBtn.Click += (s, e) =>
@@ -315,6 +338,10 @@ namespace TechScheme
         private void BuildEditProps()
         {
             _editPanel.SuspendLayout();
+            // The same rule as in BuildCalcTab: Controls.Clear() does not release the window handles of
+            // the removed controls, so a rebuild (section toggle, method load) would pile up leaked HWNDs.
+            var oldEditCtrls = new List<Control>(_editPanel.Controls.Cast<Control>());
+            foreach (var c in oldEditCtrls) { try { c.Dispose(); } catch { /* already disposed */ } }
             _editPanel.Controls.Clear();
             _applyActions.Clear();
             _simEditable.Clear(); // v24
@@ -339,7 +366,7 @@ namespace TechScheme
 
             Section("Общие", collapsible: false);
             _editPanel.Controls.Add(ModernUi.PropLabel("Подпись:", y));
-            var tb = new TextBox { Text = _obj.Label, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+            var tb = new TextBox { Text = _obj.Label, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
             _applyActions[tb] = () => _obj.Label = tb.Text;
             _editPanel.Controls.Add(tb);
             y += ModernUi.RowStep;
@@ -347,7 +374,7 @@ namespace TechScheme
             if (_obj.Kind != ObjectKind.Sensor)
             {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Отметка, м:", y));
-                var numElev = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numElev = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numElev] = () => _obj.Elevation = (float)numElev.Value;
                 _editPanel.Controls.Add(numElev);
                 y += ModernUi.RowStep;
@@ -385,13 +412,13 @@ namespace TechScheme
             {
                 // v48 (оформление п.4): «Отметка, м» — датчику, как и остальным объектам
                 _editPanel.Controls.Add(ModernUi.PropLabel("Отметка, м:", y));
-                var numElev48 = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numElev48 = new NumericUpDown { Minimum = 0, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Elevation, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numElev48] = () => _obj.Elevation = (float)numElev48.Value;
                 _editPanel.Controls.Add(numElev48);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Тип датчика:", y));
-                var cmbType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                var cmbType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbType.Items.AddRange(new[] { "Расход", "Давление", "Температура", "Плотность", "Теплоемкость", "Доля отгона" });
                 cmbType.SelectedIndex = (int)_obj.SensorType;
                 _applyActions[cmbType] = () =>
@@ -405,7 +432,7 @@ namespace TechScheme
                 // v58.9.131 (ПРАВКА 93, З154 B2): поле постоянной времени датчика —
                 // параметр сериализуется, но ввода не было; технолог не мог выставить τ.
                 _editPanel.Controls.Add(ModernUi.PropLabel("Постоянная времени датчика τ, с:", y));
-                var numTau131 = new NumericUpDown { Minimum = 0m, Maximum = 3600m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.SensorTauSeconds, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numTau131 = new NumericUpDown { Minimum = 0m, Maximum = 3600m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.SensorTauSeconds, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTau131] = () => _obj.SensorTauSeconds = (double)numTau131.Value;
                 new ToolTip().SetToolTip(numTau131, "Инерция показания прибора. 0 — показание мгновенное. 5.5 с — стандартное демпфирование преобразователя. Время задаётся в секундах и не зависит от шага расчёта.");
                 _editPanel.Controls.Add(numTau131);
@@ -495,7 +522,7 @@ namespace TechScheme
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Давление, бар:", y));
                 decimal pVal = double.IsNaN(_obj.Pressure) ? 1.0m : (decimal)Math.Max(0.0, Math.Min(1000.0, _obj.Pressure));
-                var numP = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Increment = 0.1m, Value = pVal, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numP = new NumericUpDown { Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Increment = 0.1m, Value = pVal, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numP] = () => _obj.Pressure = (double)numP.Value;
                 _simEditable.Add(numP); // v24: разрешено при симуляции
                 _editPanel.Controls.Add(numP);
@@ -503,7 +530,7 @@ namespace TechScheme
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Температура, °C:", y));
                 decimal tVal = double.IsNaN(_obj.Temperature) ? 20.0m : (decimal)Math.Max(-200.0, Math.Min(600.0, _obj.Temperature));
-                var numT = new NumericUpDown { Minimum = -200, Maximum = 600, DecimalPlaces = 1, Increment = 1m, Value = tVal, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numT = new NumericUpDown { Minimum = -200, Maximum = 600, DecimalPlaces = 1, Increment = 1m, Value = tVal, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numT] = () => _obj.Temperature = (double)numT.Value;
                 _simEditable.Add(numT); // v24: разрешено при симуляции
                 _editPanel.Controls.Add(numT);
@@ -534,7 +561,7 @@ namespace TechScheme
                 if (SectionOpen("Геометрия"))
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Форма:", y));
-                var cbShape = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                var cbShape = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cbShape.Items.AddRange(new[] { "Вертикальная", "Горизонтальная", "Шаровая" });
                 cbShape.SelectedIndex = (int)_obj.VesselShape;
                 _applyActions[cbShape] = () => _obj.VesselShape = (VesselShape)cbShape.SelectedIndex;
@@ -542,7 +569,7 @@ namespace TechScheme
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр, м:", y));
-                var numDia = new NumericUpDown { Minimum = 0.1m, Maximum = 10, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselDiameter, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDia = new NumericUpDown { Minimum = 0.1m, Maximum = 10, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselDiameter, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDia] = () => { var vol108 = _editPanel.Controls.Find("numVolOv108", true).FirstOrDefault() as NumericUpDown; if (vol108 != null) try { vol108.Value = Math.Max(0m, Math.Min(vol108.Maximum, (decimal)_obj.Volume)); } catch { /* страховка v55.19: некритичное обновление отображения объёма */ } _obj.VesselDiameter = (double)numDia.Value; };
                 _editPanel.Controls.Add(numDia);
                 y += ModernUi.RowStep;
@@ -550,7 +577,7 @@ namespace TechScheme
                 if (_obj.VesselShape == VesselShape.Horizontal)
                 {
                     _editPanel.Controls.Add(ModernUi.PropLabel("Длина, м:", y));
-                    var numLen = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselLength, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                    var numLen = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.VesselLength, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numLen] = () => { var vol108 = _editPanel.Controls.Find("numVolOv108", true).FirstOrDefault() as NumericUpDown; if (vol108 != null) try { vol108.Value = Math.Max(0m, Math.Min(vol108.Maximum, (decimal)_obj.Volume)); } catch { /* страховка v55.19: некритичное обновление отображения объёма */ } _obj.VesselLength = (double)numLen.Value; };
                     _editPanel.Controls.Add(numLen);
                     y += ModernUi.RowStep;
@@ -558,7 +585,7 @@ namespace TechScheme
                 else if (_obj.VesselShape == VesselShape.Vertical)
                 {
                     _editPanel.Controls.Add(ModernUi.PropLabel("Высота, м:", y));
-                    var numHgt = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Height, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                    var numHgt = new NumericUpDown { Minimum = 0.5m, Maximum = 20, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.Height, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                     // v47 (замечание «оформление» п.6): блокировка соотношения диаметр/высота —
                     // при H < 0.4·D аппарат «бесформенный». Значение тихо поджимается до минимума.
                     _applyActions[numHgt] = () =>
@@ -577,7 +604,7 @@ namespace TechScheme
                 }
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Уровень, %:", y));
-                var numLvl = new NumericUpDown { Minimum = 0, Maximum = 100, Value = (decimal)(_obj.LiquidLevel * 100), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numLvl = new NumericUpDown { Minimum = 0, Maximum = 100, Value = (decimal)(_obj.LiquidLevel * 100), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numLvl] = () => _obj.LiquidLevel = (double)numLvl.Value / 100.0;
                 if (_obj.Kind == ObjectKind.Separator)
                 {
@@ -603,14 +630,18 @@ namespace TechScheme
 
                 // v55.0: ручной объём аппарата (0 = по геометрии) — решение владельца
                 _editPanel.Controls.Add(ModernUi.PropLabel("Объём (расч.), м³:", y));
-                var numVolOv = new NumericUpDown { Minimum = 0, Maximum = 10000, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.0, _obj.Volume), ReadOnly = true, Name = "numVolOv108", Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numVolOv = new NumericUpDown { Minimum = 0, Maximum = 10000, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.0, _obj.Volume), ReadOnly = true, Name = "numVolOv108", Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 new ToolTip().SetToolTip(numVolOv, "Рассчитывается из диаметра/высоты/длины (v55.19, реестр п.108 — решение владельца: объём не вводится вручную).");
                 // v55.19 (реестр п.108): поле «Объём» — расчётное (только чтение); ручной ввод объёма убран.
                 _editPanel.Controls.Add(numVolOv);
                 y += ModernUi.RowStep;
                 // v55.15 (реестр п.107): подсказка обнаружимости — Дима не нашёл, где включать динамику
-                _editPanel.Controls.Add(new Label { Text = "Ёмкостная динамика (набор/слив уровня) — галочка «Ёмкостная динамика» в настройках расчёта (дефолт ВКЛ с v55.16 — решение владельца; выключить: настройки расчёта → галочка «Ёмкостная динамика», реестр п.107).", AutoSize = true, MaximumSize = new Size(250, 0), Font = new Font("Segoe UI", 7.25f), ForeColor = Color.FromArgb(125, 135, 150) });
-                y += 46;
+                // Layout fix: the hint had no Location and therefore sat at (0,0) on top of the
+                // «Общие» section and its fields; it is now placed at the y cursor and the
+                // row reserve is taken from its real height after auto-sizing.
+                var capHint107 = new Label { Text = "Ёмкостная динамика (набор/слив уровня) — галочка «Ёмкостная динамика» в настройках расчёта (дефолт ВКЛ с v55.16 — решение владельца; выключить: настройки расчёта → галочка «Ёмкостная динамика», реестр п.107).", AutoSize = true, MaximumSize = new Size(250, 0), Font = new Font("Segoe UI", 7.25f), ForeColor = Color.FromArgb(125, 135, 150), Location = new Point(0, y) };
+                _editPanel.Controls.Add(capHint107);
+                y += capHint107.Height + 6;
                 y = AddHeatLossField90(y); // v58.9.127 (Блок 6): теплопередача к среде — с полем ноль достижим
                 // v58.9.136 (замечание технолога): состав среды ёмкости был достижим
                 // только через «Задать составы фаз вручную...» — технолог его не находил
@@ -643,14 +674,14 @@ namespace TechScheme
                 if (SectionOpen("Рабочая точка"))
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Расход Q0, м³/ч:", y));
-                var numQ = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numQ = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQ] = () => _obj.PumpMaxFlow = (double)numQ.Value;
                 new ToolTip().SetToolTip(numQ, "Расход при нулевом напоре (максимальная подача насоса).");
                 _editPanel.Controls.Add(numQ);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Напор H0, бар:", y));
-                var numDp = new NumericUpDown { Minimum = 0.1m, Maximum = 100, Value = (decimal)_obj.PumpMaxDp, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDp = new NumericUpDown { Minimum = 0.1m, Maximum = 100, Value = (decimal)_obj.PumpMaxDp, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp] = () => _obj.PumpMaxDp = (double)numDp.Value;
                 new ToolTip().SetToolTip(numDp, "Напор при нулевом расходе. При поджатии задвижкой расход падает, P нагнетания растёт к P всаса + H0.");
                 _editPanel.Controls.Add(numDp);
@@ -658,7 +689,7 @@ namespace TechScheme
 
                 // v26 (запрос технолога, ТС-35): температура потока и задание давления на выходе
                 _editPanel.Controls.Add(ModernUi.PropLabel("Т потока (нач. усл.), °C:", y));
-                var numPT = new NumericUpDown { Minimum = -20m, Maximum = 400m, DecimalPlaces = 1, Value = (decimal)_obj.Temperature, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numPT = new NumericUpDown { Minimum = -20m, Maximum = 400m, DecimalPlaces = 1, Value = (decimal)_obj.Temperature, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numPT] = () => _obj.Temperature = (double)numPT.Value;
                 _editPanel.Controls.Add(numPT);
                 y += ModernUi.RowStep;
@@ -717,7 +748,7 @@ namespace TechScheme
                 // «Кривая ЧРП» лежали в ОДНОЙ строке и перекрывали друг друга
                 // («ЧРГ %: Линейная» на скриншоте владельца) — теперь СВОЯ строка
                 // на всю ширину под числовым полем.
-                var dutyBar = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, SmallChange = 5, LargeChange = 10, Value = Math.Max(0, Math.Min(100, (int)_obj.PumpDutyPercent)), Location = new Point(184, y - 2), Width = 168, Height = 26, BackColor = BgColor };
+                var dutyBar = new TrackBar { Minimum = 0, Maximum = 100, TickFrequency = 10, SmallChange = 5, LargeChange = 10, Value = Math.Max(0, Math.Min(100, (int)_obj.PumpDutyPercent)), Location = new Point(184, y - 2), Width = 168, Height = 26 };
                 // v55.15 (реестр п.109): ЧРП применяется НА ХОДУ (ApplySimLive — как пускатель):
                 // Дима — «нельзя воспользоваться в режиме симуляции».
                 dutyBar.ValueChanged += (s, e) => { if ((double)dutyBar.Value != _obj.PumpDutyPercent) { numDuty51.Value = dutyBar.Value; ApplySimLive(() => _obj.PumpDutyPercent = (double)dutyBar.Value); } };
@@ -746,38 +777,42 @@ namespace TechScheme
                 if (SectionOpen("Ограничения"))
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Мин. P всаса, бар:", y));
-                var numCav = new NumericUpDown { Minimum = 0m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.PumpCavPressureBar, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numCav = new NumericUpDown { Minimum = 0m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.PumpCavPressureBar, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numCav] = () => _obj.PumpCavPressureBar = (double)numCav.Value;
                 _editPanel.Controls.Add(numCav);
                 y += ModernUi.RowStep;
 
                 // v35: нижний предел напора при перегрузке (правится вручную)
-                _editPanel.Controls.Add(ModernUi.PropLabel("Мин. напор при перегрузке, % (не используется):", y));
-                var numMH = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Value = (decimal)_obj.PumpMinHeadPct, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var lblMH = ModernUi.PropLabel("Мин. напор при перегрузке, % (не используется):", y);
+                _editPanel.Controls.Add(lblMH);
+                var numMH = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 0, Value = (decimal)_obj.PumpMinHeadPct, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numMH] = () => _obj.PumpMinHeadPct = (double)numMH.Value;
                 _editPanel.Controls.Add(numMH);
-                y += ModernUi.RowStep;
+                // A three-line caption is taller than RowStep: advance by the real caption height so the
+                // hint below it never overlaps the text.
+                y += Math.Max(ModernUi.RowStep, lblMH.Height + 6);
                 var mhHint = new Label
                 {
                     Text = "С v58.9.134 поле НЕ участвует в расчёте: ограничение проротации снято, насос следует своей характеристике, а за её пределами поглощает перепад — это показывает индикатор в выноске. Поле сохранено для совместимости с ранее сохранёнными схемами.",
                     AutoSize = true, MaximumSize = new Size(250, 0),
                     Font = new Font("Segoe UI", 7.25f),
-                    ForeColor = Color.FromArgb(125, 135, 150)
+                    ForeColor = Color.FromArgb(125, 135, 150),
+                    Location = new Point(0, y)
                 };
                 _editPanel.Controls.Add(mhHint);
-                y += 82;
+                y += mhHint.Height + 6;
                 // v55.7 (реестр п.23): NPSH — опция кривой требуемого подпора (кавитация на всасе)
                 var chkNp23 = new CheckBox { Text = "NPSH-кривая (кавитация на всасе)", Checked = _obj.PumpNpshtEnabled, Location = new Point(0, y), AutoSize = true, ForeColor = TextColor };
                 _applyActions[chkNp23] = () => _obj.PumpNpshtEnabled = chkNp23.Checked;
                 _editPanel.Controls.Add(chkNp23);
                 y += 26;
                 _editPanel.Controls.Add(ModernUi.PropLabel("NPSHr базовый, м:", y));
-                var numNpB23 = new NumericUpDown { Minimum = 0m, Maximum = 50m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.PumpNpshtBaseM, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numNpB23 = new NumericUpDown { Minimum = 0m, Maximum = 50m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.PumpNpshtBaseM, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNpB23] = () => _obj.PumpNpshtBaseM = (double)numNpB23.Value;
                 _editPanel.Controls.Add(numNpB23);
                 y += ModernUi.RowStep;
                 _editPanel.Controls.Add(ModernUi.PropLabel("NPSHr крутизна, м/(м³/ч)²:", y));
-                var numNpK23 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)_obj.PumpNpshtCurveK, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numNpK23 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)_obj.PumpNpshtCurveK, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNpK23] = () => _obj.PumpNpshtCurveK = (double)numNpK23.Value;
                 _editPanel.Controls.Add(numNpK23);
                 y += ModernUi.RowStep;
@@ -786,10 +821,11 @@ namespace TechScheme
                     Text = "Кривая требуемого подпора: NPSHr(Q) = базовый + крутизна·Q² (Q — подача, м³/ч). Доступный подпор — от давления всаса и Psat жидкости. Если подпора меньше требуемого — подача ограничивается корнем кривой; ниже базового — срыв подачи (кавитация; событие в журнале, одноразово за сеанс).",
                     AutoSize = true, MaximumSize = new Size(250, 0),
                     Font = new Font("Segoe UI", 7.25f),
-                    ForeColor = Color.FromArgb(125, 135, 150)
+                    ForeColor = Color.FromArgb(125, 135, 150),
+                    Location = new Point(0, y)
                 };
                 _editPanel.Controls.Add(npHint23);
-                y += 60;
+                y += npHint23.Height + 6;
                 }
             }
             else if (_obj.Kind == ObjectKind.Column)
@@ -805,36 +841,36 @@ namespace TechScheme
                 _editPanel.Controls.Add(cmbType); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Число тарелок:", y));
-                var numTrays = new NumericUpDown { Minimum = 1, Maximum = 200, Value = Math.Max(1, _obj.ColumnTrays), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numTrays = new NumericUpDown { Minimum = 1, Maximum = 200, Value = Math.Max(1, _obj.ColumnTrays), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTrays] = () => { _obj.ColumnTrays = (int)numTrays.Value; ColumnEngine.EnsureStates(_obj); ColumnEngine.ResetWave(_obj); }; // v56: изменение тарелок — перезапуск волны
                 new ToolTip().SetToolTip(numTrays, "Число теоретических тарелок (= числу сепараторов-ячеек).");
                 _editPanel.Controls.Add(numTrays); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Высота, м:", y));
-                var numH = new NumericUpDown { Minimum = 0.5m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.5, _obj.ColumnHeightM), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numH = new NumericUpDown { Minimum = 0.5m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0.5, _obj.ColumnHeightM), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numH] = () => _obj.ColumnHeightM = (double)numH.Value;
                 new ToolTip().SetToolTip(numH, "Высота колонны; шаг тарелок выводится из H и N.");
                 _editPanel.Controls.Add(numH); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр, м:", y));
-                var numD = new NumericUpDown { Minimum = 0.05m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Max(0.05, _obj.ColumnDiameterM), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numD = new NumericUpDown { Minimum = 0.05m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Max(0.05, _obj.ColumnDiameterM), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numD] = () => _obj.ColumnDiameterM = (double)numD.Value;
                 _editPanel.Controls.Add(numD); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Релаксация, 0–1:", y));
-                var numR = new NumericUpDown { Minimum = 0.05m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.05m, Value = (decimal)Math.Max(0.05, _obj.ColumnRelaxFactor), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numR = new NumericUpDown { Minimum = 0.05m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.05m, Value = (decimal)Math.Max(0.05, _obj.ColumnRelaxFactor), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numR] = () => _obj.ColumnRelaxFactor = (double)numR.Value;
                 new ToolTip().SetToolTip(numR, "Чем меньше — тем плавнее переход режима (иллюзия динамики).");
                 _editPanel.Controls.Add(numR); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Бюджет тарелок/тик:", y));
-                var numB = new NumericUpDown { Minimum = 1, Maximum = 64, Value = Math.Max(1, _obj.ColumnTickBudget), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numB = new NumericUpDown { Minimum = 1, Maximum = 64, Value = Math.Max(1, _obj.ColumnTickBudget), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numB] = () => _obj.ColumnTickBudget = (int)numB.Value;
                 new ToolTip().SetToolTip(numB, "Сколько тарелок пересчитывает волна за один тик с каждой стороны (жидкость сверху, пар снизу).");
                 _editPanel.Controls.Add(numB); y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("ΔP тарелки, бар:", y));
-                var numDp = new NumericUpDown { Minimum = 0m, Maximum = 0.5m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Max(0, _obj.ColumnTrayDpBar), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDp = new NumericUpDown { Minimum = 0m, Maximum = 0.5m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Max(0, _obj.ColumnTrayDpBar), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp] = () => _obj.ColumnTrayDpBar = (double)numDp.Value;
                 new ToolTip().SetToolTip(numDp, "Давление по высоте линейно: P(t) = P_верх − ΔP·t.");
                 _editPanel.Controls.Add(numDp); y += ModernUi.RowStep;
@@ -905,28 +941,28 @@ namespace TechScheme
                 if (SectionOpen("Эжекция"))
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Расход эжекции Q0, м³/ч:", y));
-                var numQ42 = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numQ42 = new NumericUpDown { Minimum = 1, Maximum = 10000, Value = (decimal)_obj.PumpMaxFlow, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQ42] = () => _obj.PumpMaxFlow = (double)numQ42.Value;
                 new ToolTip().SetToolTip(numQ42, "Номинальный расход эжекции (максимальный активный поток): фактор эжекции f = (q_акт/q_ном)².");
                 _editPanel.Controls.Add(numQ42);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("ΔP всаса, бар:", y));
-                var numDp42 = new NumericUpDown { Minimum = 0m, Maximum = 20m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorSuctionDpBar, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDp42 = new NumericUpDown { Minimum = 0m, Maximum = 20m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorSuctionDpBar, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDp42] = () => _obj.EjectorSuctionDpBar = (double)numDp42.Value;
                 new ToolTip().SetToolTip(numDp42, "Подъём давления пассивной ветви при номинальной струе (умножается на f = (q_акт/q_ном)²).");
                 _editPanel.Controls.Add(numDp42);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("К эжекции (паспорт):", y));
-                var numK42 = new NumericUpDown { Minimum = 0.1m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorEntrainmentRatio, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numK42 = new NumericUpDown { Minimum = 0.1m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)_obj.EjectorEntrainmentRatio, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numK42] = () => _obj.EjectorEntrainmentRatio = (double)numK42.Value;
                 new ToolTip().SetToolTip(numK42, "Коэффициент эжекции K = q_пас/q_акт (паспортная величина; реальные эжекторы 0.2–1.5). Эжектор не может эжектировать больше K·q_акт.");
                 _editPanel.Controls.Add(numK42);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Диаметр сопла, м:", y));
-                var numD42 = new NumericUpDown { Minimum = 0.01m, Maximum = 2m, DecimalPlaces = 3, Increment = 0.01m, Value = (decimal)_obj.EjectorJetNozzleD, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numD42 = new NumericUpDown { Minimum = 0.01m, Maximum = 2m, DecimalPlaces = 3, Increment = 0.01m, Value = (decimal)_obj.EjectorJetNozzleD, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _editPanel.Controls.Add(new Label { Text = "Площадь сопла (расчёт):", Location = new Point(0, y + 36), Width = 165, AutoSize = false, ForeColor = Color.FromArgb(150, 160, 175) }); // ПРАВКА 90 (П8в п.5): read-only от диаметра — второй источник геометрии запрещён
                 var lblArea90 = new Label { Text = "", Location = new Point(184, y + 36), Width = 120, AutoSize = false, ForeColor = TextColor };
                 _editPanel.Controls.Add(lblArea90);
@@ -946,7 +982,7 @@ namespace TechScheme
                 _editPanel.Controls.Add(chkRun90);
                 y += 26;
                 _editPanel.Controls.Add(ModernUi.PropLabel("Пред. противодавление, бар:", y));
-                var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numBp90] = () => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value;
                 numBp90.ValueChanged += (s, e) => ApplySimLive(() => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value);
                 _simEditable.Add(numBp90);
@@ -961,25 +997,25 @@ namespace TechScheme
                 _editPanel.Controls.Add(chkLiq90);
                 y += 26;
                 _editPanel.Controls.Add(ModernUi.PropLabel("Площадь горловины, м²:", y));
-                var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTh90] = () => _obj.EjectorThroatAreaM2 = (double)numTh90.Value;
                 new ToolTip().SetToolTip(numTh90, "П.6: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца).");
                 _editPanel.Controls.Add(numTh90);
                 y += ModernUi.RowStep;
                 _editPanel.Controls.Add(ModernUi.PropLabel("КПД сопла:", y));
-                var numNe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorNozzleEff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numNe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorNozzleEff)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNe90] = () => _obj.EjectorNozzleEff = (double)numNe90.Value;
                 new ToolTip().SetToolTip(numNe90, "П.7: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.95.");
                 _editPanel.Controls.Add(numNe90);
                 y += ModernUi.RowStep;
                 _editPanel.Controls.Add(ModernUi.PropLabel("КПД диффузора:", y));
-                var numDe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorDiffuserEff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDe90 = new NumericUpDown { Minimum = 0m, Maximum = 1m, DecimalPlaces = 2, Increment = 0.01m, Value = (decimal)Math.Min(1.0, Math.Max(0.0, _obj.EjectorDiffuserEff)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDe90] = () => _obj.EjectorDiffuserEff = (double)numDe90.Value;
                 new ToolTip().SetToolTip(numDe90, "П.8: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). Типовое 0.85.");
                 _editPanel.Controls.Add(numDe90);
                 y += ModernUi.RowStep;
                 _editPanel.Controls.Add(ModernUi.PropLabel("Макс. коэффициент инжекции:", y));
-                var numKm90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorMaxEntrainmentRatio)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numKm90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorMaxEntrainmentRatio)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numKm90] = () => _obj.EjectorMaxEntrainmentRatio = (double)numKm90.Value;
                 new ToolTip().SetToolTip(numKm90, "П.9: ЗАДЕЛ ПОД ПОЛНУЮ МОДЕЛЬ СРЫВА — в расчёте пока не участвует (решение владельца). 0 = не задано.");
                 _editPanel.Controls.Add(numKm90);
@@ -991,20 +1027,22 @@ namespace TechScheme
                     Text = EjectorKrtSummary90(),
                     AutoSize = true, MaximumSize = new Size(260, 0),
                     Font = new Font("Segoe UI", 7.25f),
-                    ForeColor = Color.FromArgb(150, 160, 175)
+                    ForeColor = Color.FromArgb(150, 160, 175),
+                    Location = new Point(0, y)
                 };
                 _editPanel.Controls.Add(lblKrt90);
-                y += 46;
+                y += lblKrt90.Height + 6;
                 var ejHint42 = new Label
                 {
                     // v58.3.4 (Д-2, Дима 8b): порты эжектора — act/suc/out (легенда узла)
                     Text = "Физика эжектора (п.42): эжектор эжектирует не больше K·q_акт (энергия струи конечна). Эжекция работает только при активной струе (f > 5 %); без струи подъём пропадает; при противодавлении выше ΔP всаса — срыв эжекции. ΔP сопла и фактический K печатаются в журнал. Порты: act — активная среда (сопло), suc — подсос (пассивная ветвь), out — выход (акт + подсос).",
                     AutoSize = true, MaximumSize = new Size(250, 0),
                     Font = new Font("Segoe UI", 7.25f),
-                    ForeColor = Color.FromArgb(125, 135, 150)
+                    ForeColor = Color.FromArgb(125, 135, 150),
+                    Location = new Point(0, y)
                 };
                 _editPanel.Controls.Add(ejHint42);
-                y += 124; // v58.3.4 (Д-2): справка по портам — текст вырос
+                y += ejHint42.Height + 6; // v58.3.4 (Д-2): справка по портам — высота по факту
                 }
             }
             else if (_obj.Kind == ObjectKind.Cooler || _obj.Kind == ObjectKind.Heater)
@@ -1023,7 +1061,7 @@ namespace TechScheme
                 y += 26;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Мощность Q, кВт:", y));
-                var numQw = new NumericUpDown { Minimum = 0, Maximum = 50000, DecimalPlaces = 1, Increment = 5m, Value = (decimal)_obj.PowerKw, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numQw = new NumericUpDown { Minimum = 0, Maximum = 50000, DecimalPlaces = 1, Increment = 5m, Value = (decimal)_obj.PowerKw, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numQw] = () => _obj.PowerKw = (double)numQw.Value;
                 numQw.ValueChanged += (s, e) => ApplySimLive(() => _obj.PowerKw = (double)numQw.Value);
                 _simEditable.Add(numQw); // v42
@@ -1048,7 +1086,7 @@ namespace TechScheme
                 }
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("ΔT, °C (ручной режим):", y));
-                var numDt = new NumericUpDown { Minimum = -200, Maximum = 200, Value = (decimal)_obj.DeltaT, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numDt = new NumericUpDown { Minimum = -200, Maximum = 200, Value = (decimal)_obj.DeltaT, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numDt] = () => _obj.DeltaT = (double)numDt.Value;
                 numDt.ValueChanged += (s, e) => ApplySimLive(() => _obj.DeltaT = (double)numDt.Value);
                 _simEditable.Add(numDt); // v42: ΔT на ходу (ручной режим ВХ)
@@ -1062,7 +1100,7 @@ namespace TechScheme
                 if (SectionOpen("ПИД-регулятор"))
                 {
                 _editPanel.Controls.Add(ModernUi.PropLabel("Режим PV (измерение):", y));
-                var cmbMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
+                var cmbMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor, FlatStyle = FlatStyle.Flat };
                 cmbMode.Items.AddRange(new[] { "Расход", "Давление", "Температура", "Уровень" });
                 cmbMode.SelectedIndex = (int)_obj.PidMode;
                 _applyActions[cmbMode] = () => _obj.PidMode = (ControllerMode)Math.Max(0, Math.Min(3, cmbMode.SelectedIndex));
@@ -1077,25 +1115,25 @@ namespace TechScheme
                 }
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Kp:", y));
-                var numKp = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PidKp)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numKp = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 4, Increment = 0.01m, Value = (decimal)Math.Max(0, Math.Min(100, _obj.PidKp)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numKp] = () => _obj.PidKp = (double)numKp.Value;
                 _editPanel.Controls.Add(numKp);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Ti, с (0=выкл):", y));
-                var numTi = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0, Math.Min(10000, _obj.PidTi)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numTi = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)Math.Max(0, Math.Min(10000, _obj.PidTi)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTi] = () => _obj.PidTi = (double)numTi.Value;
                 _editPanel.Controls.Add(numTi);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Td, с (0=выкл):", y));
-                var numTd = new NumericUpDown { Minimum = 0m, Maximum = 1000m, DecimalPlaces = 3, Increment = 0.05m, Value = (decimal)Math.Max(0, Math.Min(1000, _obj.PidTd)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numTd = new NumericUpDown { Minimum = 0m, Maximum = 1000m, DecimalPlaces = 3, Increment = 0.05m, Value = (decimal)Math.Max(0, Math.Min(1000, _obj.PidTd)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTd] = () => _obj.PidTd = (double)numTd.Value;
                 _editPanel.Controls.Add(numTd);
                 y += ModernUi.RowStep;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Уставка SP:", y));
-                var numSp = new NumericUpDown { Minimum = -1000m, Maximum = 100000m, DecimalPlaces = 3, Increment = 0.1m, Value = (decimal)Math.Max(-1000, Math.Min(100000, _obj.PidSetpoint)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var numSp = new NumericUpDown { Minimum = -1000m, Maximum = 100000m, DecimalPlaces = 3, Increment = 0.1m, Value = (decimal)Math.Max(-1000, Math.Min(100000, _obj.PidSetpoint)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numSp] = () => _obj.PidSetpoint = (double)numSp.Value;
                 _editPanel.Controls.Add(numSp);
                 y += ModernUi.RowStep;
@@ -1236,7 +1274,7 @@ namespace TechScheme
             if (_obj.HasPorts)
             {
                 _editPanel.Controls.Add(ModernUi.PropLabel("KF, Вт/К:", y));
-                var tbKf = new TextBox { Text = _obj.HxKF.ToString("0.##"), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                var tbKf = new TextBox { Text = _obj.HxKF.ToString("0.##"), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[tbKf] = () => { if (double.TryParse(tbKf.Text, out double v)) _obj.HxKF = v; };
                 _editPanel.Controls.Add(tbKf);
                 y += ModernUi.RowStep;
@@ -1253,13 +1291,13 @@ namespace TechScheme
                     // ПРАВКА 90 (П6б, решение владельца): объёмы пространств ТО — физическая инерция
                     // наполнения/опорожнения; привязка горячего к трубному/межтрубному — явная.
                     _editPanel.Controls.Add(ModernUi.PropLabel("Объём трубного простр., м³:", y));
-                    var numTv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxTubeVolume)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                    var numTv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxTubeVolume)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numTv90] = () => _obj.HxTubeVolume = (double)numTv90.Value;
                     new ToolTip().SetToolTip(numTv90, "П6б: объём трубного пространства — из него считается физическая инерция наполнения (1→5 бар за секунды, не мгновенно). Ёмкость стороны = V/P.");
                     _editPanel.Controls.Add(numTv90);
                     y += ModernUi.RowStep;
                     _editPanel.Controls.Add(ModernUi.PropLabel("Объём межтрубн. простр., м³:", y));
-                    var numSv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxShellVolume)), Location = new Point(180, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+                    var numSv90 = new NumericUpDown { Minimum = 0.01m, Maximum = 1000m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(1000.0, Math.Max(0.01, _obj.HxShellVolume)), Location = new Point(180, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                     _applyActions[numSv90] = () => _obj.HxShellVolume = (double)numSv90.Value;
                     new ToolTip().SetToolTip(numSv90, "П6б: объём межтрубного пространства (та же физическая инерция для своей стороны).");
                     _editPanel.Controls.Add(numSv90);
@@ -1455,7 +1493,7 @@ namespace TechScheme
             // системных рамок, из палитры; перекраска ThemeManager маркер уважает.
             ModernUi.Chrome(_editPanel);
 
-            _editPanel.ResumeLayout();
+            _editPanel.ResumeLayout(true);
         }
 
         private string GetCompString(double[] moleFracs)
@@ -1973,7 +2011,7 @@ namespace TechScheme
         private int AddHeatLossField90(int y)
         {
             _editPanel.Controls.Add(ModernUi.PropLabel("Потери в среду, Вт/(м²·К):", y));
-            var numHL90 = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 1m, Value = (decimal)Math.Min(10000.0, Math.Max(0.0, _obj.HeatLossCoeff)), Location = new Point(184, y), Width = ModernUi.FieldW, BackColor = BgColor, ForeColor = TextColor };
+            var numHL90 = new NumericUpDown { Minimum = 0m, Maximum = 10000m, DecimalPlaces = 2, Increment = 1m, Value = (decimal)Math.Min(10000.0, Math.Max(0.0, _obj.HeatLossCoeff)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
             _applyActions[numHL90] = () => _obj.HeatLossCoeff = (double)numHL90.Value;
             new ToolTip().SetToolTip(numHL90, "10 — голая сталь на воздухе. 0 — идеальная изоляция (потерь нет). Ёмкость 1 м³ воды при 10: постоянная времени ≈ 24 ч.");
             _editPanel.Controls.Add(numHL90);

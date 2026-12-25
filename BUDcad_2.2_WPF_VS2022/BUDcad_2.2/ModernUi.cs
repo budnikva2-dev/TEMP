@@ -348,15 +348,20 @@ namespace TechScheme
         public static Label PropLabel(string text, int y, int maxW = 172)
         {
             var f = new Font("Segoe UI", 9f); // живёт дольше метода (владелец — Label)
-            var sz = TextRenderer.MeasureText(text, f);
-            bool two = sz.Width > maxW - 8;
+            // Count the real number of wrapped lines: the old width-only heuristic supported two lines at
+            // most and cut longer captions mid-word («Мин. напор при перегрузке, % (не использует…»).
+            int lineH = Math.Max(1, TextRenderer.MeasureText("Ag", f).Height);
+            var measured = TextRenderer.MeasureText(text, f, new Size(maxW - 8, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+            int lines = Math.Max(1, (measured.Height + lineH / 2) / lineH);
+            // 1 line keeps the old 30 px, 2 lines 34 px; every further line adds one text row.
+            int height = lines == 1 ? 30 : 34 + (lines - 2) * 14;
             return new Label
             {
                 Text = text,
                 AutoSize = false,
                 Width = maxW,
-                Height = two ? 34 : 30,
-                Location = new Point(2, two ? y + 4 : y + 6),
+                Height = height,
+                Location = new Point(2, lines > 1 ? y + 4 : y + 6),
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = TextDim,
                 Font = f,

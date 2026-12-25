@@ -118,6 +118,9 @@ namespace TechScheme.Wpf
             // WinForms-сайдбара; превью — ТЕ ЖЕ рендеры Canvas.GetObjectPreview.
             Window.SidebarVersion.Text = MainForm.AppVersionStamp;
             ApplySidebarIcons(); // доставка 26.12: кнопки-СИМВОЛЫ (пуск/рецикл и т.п.)
+            // Чипы сайдбара лежат внутри ScrollViewer: до Loaded его шаблон не применён,
+            // обход визуального дерева обрывается на нём и иконки не ставятся — повторяем после Loaded.
+            Window.Loaded += (s, e) => ApplySidebarIcons();
 
             SessionLog.BeginSession(MainForm.AppVersion);
             Log("INFO", "Добро пожаловать в BUDcad 2.2 (WPF-оболочка W-1). Кликните по штуцеру-кубу для связи.");
@@ -138,6 +141,10 @@ namespace TechScheme.Wpf
 
         private SceneObject _selected;
         private SceneConnection _selectedConn;
+        // Single WinForms properties window of the WPF shell: re-invoking «Свойства» used to create
+        // another ObjectPropertiesForm on top of the previous one (cf. MainForm._propForms registry).
+        private System.Windows.Forms.Form _propForm;
+        private int _propFormObjId = -1;
         private readonly DigitalTwinData _digitalTwinData = new DigitalTwinData();
         private readonly DigitalTwinManager _digitalTwin = new DigitalTwinManager();
 
@@ -383,20 +390,39 @@ namespace TechScheme.Wpf
             for (int i = 0; i < children; i++)
             {
                 var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
-                if (child is System.Windows.Controls.Button b && b.Tag is string iconKey && b.Style == (Style)Window.FindResource("SidebarIconBtn"))
+                if (child is System.Windows.Controls.Button b && b.Tag is string iconKey && IsSidebarIconButton(b))
                     SetSidebarIcon(b, iconKey);
                 else
                     ApplySidebarIcons(child);
             }
         }
 
+        private System.Windows.Style _sidebarIconBtnStyle;
+        private bool _sidebarIconStyleResolved;
+
+        /// <summary>Кнопка сайдбара с иконкой: стиль SidebarIconBtn из ресурсов (поиск через TryFindResource).</summary>
+        private bool IsSidebarIconButton(System.Windows.Controls.Button b)
+        {
+            if (!_sidebarIconStyleResolved)
+            {
+                _sidebarIconStyleResolved = true;
+                _sidebarIconBtnStyle = Window.TryFindResource("SidebarIconBtn") as System.Windows.Style;
+            }
+            return _sidebarIconBtnStyle == null || ReferenceEquals(b.Style, _sidebarIconBtnStyle);
+        }
+
+        private readonly Dictionary<System.Windows.Controls.Button, string> _sidebarIconKeys = new Dictionary<System.Windows.Controls.Button, string>();
+
         /// <summary>Поставить кнопке сайдбара иконку-символ (SidebarIcons, 40×40).</summary>
         private void SetSidebarIcon(System.Windows.Controls.Button b, string iconKey)
         {
             try
             {
+                // Повторный вызов (Loaded, переключение симуляции) с тем же ключом — не пересоздаём картинку
+                if (b.Content is System.Windows.Controls.Image && _sidebarIconKeys.TryGetValue(b, out var curKey) && curKey == iconKey) return;
                 b.Content = new System.Windows.Controls.Image
                 { Source = ToImageSource(SidebarIcons.Get(iconKey, 40)), Width = 40, Height = 40, Stretch = Stretch.Uniform };
+                _sidebarIconKeys[b] = iconKey;
             }
             catch (Exception exIcon) { Log("WARN", "САЙДБАР: иконка «" + iconKey + "» не отрендерена — " + exIcon.Message); }
         }
@@ -727,9 +753,22 @@ namespace TechScheme.Wpf
                     }
                     else if (_selected != null)
                     {
-                        var f = new ObjectPropertiesForm(_selected, Canvas);
-                        ThemeManager.ApplyFormTheme(f); // тёмная тема WinForms-окна — до показа (Р-7)
-                        f.Show(new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
+                        // Reuse the already open properties window of the same object instead of stacking copies.
+                        if (_propForm != null && !_propForm.IsDisposed && _propFormObjId == _selected.Id)
+                        {
+                            _propForm.Activate();
+                        }
+                        else
+                        {
+                            if (_propForm != null && !_propForm.IsDisposed) _propForm.Close();
+                            var f = new ObjectPropertiesForm(_selected, Canvas);
+                            ThemeManager.ApplyFormTheme(f); // тёмная тема WinForms-окна — до показа (Р-7)
+                            PlaceBesideObject(f, _selected); // окно свойств — рядом с объектом на канве, не в углу экрана
+                            _propForm = f;
+                            _propFormObjId = _selected.Id;
+                            f.FormClosed += (s, ev) => { if (ReferenceEquals(_propForm, f)) { _propForm = null; _propFormObjId = -1; } };
+                            f.Show(new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
+                        }
                     }
                     break;
                 }
@@ -1099,6 +1138,28 @@ namespace TechScheme.Wpf
         {
             ThemeManager.ApplyFormTheme(f);
             return ThemeManager.ShowDialogFade(f, new Win32WindowAdapter(new WindowInteropHelper(Window).Handle));
+        }
+
+        /// <summary>Поставить окно свойств рядом с объектом на канве: экранная точка объекта
+        /// через Canvas.Project + PointToScreen; окно справа от объекта (слева, если не влезает),
+        /// с клампом в рабочую область экрана — не открывается в левом верхнем углу.</summary>
+        private void PlaceBesideObject(System.Windows.Forms.Form f, SceneObject obj)
+        {
+            try
+            {
+                var client = Canvas.Project(obj.X, obj.Y, 0);
+                var screen = Canvas.PointToScreen(new System.Drawing.Point((int)client.X, (int)client.Y));
+                var wa = System.Windows.Forms.Screen.FromPoint(screen).WorkingArea;
+                int x = screen.X + 24;
+                int y = screen.Y - f.Height / 2;
+                if (x + f.Width > wa.Right) x = screen.X - f.Width - 24; // не влезает справа — ставим слева
+                if (x < wa.Left) x = wa.Left;
+                if (y < wa.Top) y = wa.Top;
+                if (y + f.Height > wa.Bottom) y = wa.Bottom - f.Height;
+                f.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+                f.Location = new System.Drawing.Point(x, y);
+            }
+            catch (Exception exPos) { Log("WARN", "СВОЙСТВА: позиция окна у объекта не рассчитана — " + exPos.Message); }
         }
 
         private sealed class Win32WindowAdapter : System.Windows.Forms.IWin32Window

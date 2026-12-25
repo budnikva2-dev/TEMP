@@ -75,6 +75,9 @@ namespace TechScheme
         public Color FillColor { get; set; } = Color.FromArgb(70, 130, 200);
         public Color OutlineColor { get; set; } = Color.FromArgb(25, 35, 50);
         public string Label { get; set; } = "";
+        /// <summary>Ключи разделов подписи объекта, скрытых двойным кликом (редактор подписи).
+        /// Например: "name", "level", "volume", "pressure". Пустой список — все разделы видны.</summary>
+        public List<string> HiddenLabelParts { get; set; } = new List<string>();
 
         public List<Nozzle> Nozzles { get; set; } = new List<Nozzle>();
         public FurnaceConfig FurnaceConfig { get; set; } = new FurnaceConfig();
@@ -697,6 +700,8 @@ namespace TechScheme
         {
             var copy = (SceneObject)this.MemberwiseClone();
             copy.Composition = this.Composition != null ? new List<double>(this.Composition) : new List<double>();
+            // Скрытые разделы подписи — глубокая копия (иначе Undo/копипаст потеряет скрытие)
+            copy.HiddenLabelParts = this.HiddenLabelParts != null ? new List<string>(this.HiddenLabelParts) : new List<string>();
             // v24 (оптимизация): история датчика в клон не копируется — её читают только живые
             // объекты (UpdateSensorHistories, отчёт, график). Воркеру и копипасту она не нужна:
             // клонирование до 200 значений на каждый датчик на каждом тике — лишние аллокации.

@@ -34,7 +34,8 @@ namespace TechScheme.Wpf
         /// <summary>Доставка 25.12: подпись кнопки «симуляция» на сайдбаре (Запустить/Остановить).</summary>
         public string SimSidebarHeader
         {
-            set { Dispatcher.Invoke(() => SimSidebarBtn.Content = value); }
+            // Подпись — в тултип: Content кнопки занят иконкой (SetSidebarIcon), текстом его не затираем
+            set { Dispatcher.Invoke(() => { SimSidebarBtn.ToolTip = value; System.Windows.Automation.AutomationProperties.SetName(SimSidebarBtn, value); }); }
         }
 
         /// <summary>Доступность кнопки «Пауза» (активна только при идущей симуляции, w20).</summary>
@@ -46,7 +47,8 @@ namespace TechScheme.Wpf
         /// <summary>Подпись кнопки «Пауза/Продолжить» (стоп-кадр w20).</summary>
         public string PauseSidebarHeader
         {
-            set { Dispatcher.Invoke(() => PauseSidebarBtn.Content = value); }
+            // Подпись — в тултип: Content кнопки занят иконкой (SetSidebarIcon)
+            set { Dispatcher.Invoke(() => { PauseSidebarBtn.ToolTip = value; System.Windows.Automation.AutomationProperties.SetName(PauseSidebarBtn, value); }); }
         }
     }
 }

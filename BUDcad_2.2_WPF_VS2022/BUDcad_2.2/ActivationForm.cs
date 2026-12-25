@@ -77,8 +77,8 @@ namespace TechScheme
             };
             brand.MouseDown += (s, e) => DragWindow(); // тянуть окно за любую точку бренд-панели
             brand.Controls.Add(MakeBrandLabel("BUDcad 2.2", new Font("Segoe UI", 24f, FontStyle.Bold), Color.White, 34, 44, 300));
-            brand.Controls.Add(MakeBrandLabel("(" + MainForm.AppVersion + ")", new Font("Consolas", 10f), Color.FromArgb(120, 135, 155), 36, 92, 300));
-            brand.Controls.Add(MakeBrandLabel("ИНЖЕНЕРНЫЙ СИМУЛЯТОР\nТЕХНОЛОГИЧЕСКИХ СХЕМ", new Font("Segoe UI Semibold", 9.75f), Color.FromArgb(0, 190, 170), 36, 122, 310));
+            brand.Controls.Add(MakeBrandLabel("(" + MainForm.AppVersion + ")", new Font("Consolas", 10f), Color.FromArgb(120, 135, 155), 36, 100, 300));
+            brand.Controls.Add(MakeBrandLabel("ИНЖЕНЕРНЫЙ СИМУЛЯТОР\nТЕХНОЛОГИЧЕСКИХ СХЕМ", new Font("Segoe UI Semibold", 9.75f), Color.FromArgb(0, 190, 170), 36, 130, 310));
             int fy = 190;
             foreach (var feature in new[]
             {
@@ -131,6 +131,7 @@ namespace TechScheme
                 Height = 40,
                 Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
                 ForeColor = TextColorDark,
+                TextAlign = HorizontalAlignment.Center,
                 BorderStyle = BorderStyle.FixedSingle
             };
             _txtLogin.Enter += (s, e) => HintFocus(_txtLogin, true);
@@ -154,6 +155,7 @@ namespace TechScheme
                 Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
                 ForeColor = TextColorDark,
                 PasswordChar = '●',
+                TextAlign = HorizontalAlignment.Center,
                 BorderStyle = BorderStyle.FixedSingle
             };
             _txtPassword.Enter += (s, e) => HintFocus(_txtPassword, true);

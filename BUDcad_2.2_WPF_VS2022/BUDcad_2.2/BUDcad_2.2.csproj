@@ -18,6 +18,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="ObjectLabelForm.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- W-0 (Ж14): palette.json — единый источник палитры; копируется в вывод
          (ThemePaletteSource + тесты W0; WPF-оболочка читает его же). -->
     <None Include="..\palette.json" Link="palette.json" CopyToOutputDirectory="PreserveNewest" />

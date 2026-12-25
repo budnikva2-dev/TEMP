@@ -550,6 +550,19 @@ namespace TechScheme
         protected override void OnMouseDoubleClick(MouseEventArgs e)
         {
             base.OnMouseDoubleClick(e);
+            // Двойной клик по подписи объекта → инлайн-редактор подписи на канве (крестик справа от раздела)
+            if (!EditingLocked)
+            {
+                var labelOwner = LabelOwnerAt(e.Location);
+                if (labelOwner != null)
+                {
+                    SelectObject(labelOwner);
+                    _labelEditObj = labelOwner; // правка разделов прямо на канве (DrawLabelEditor)
+                    _labelEditHits.Clear();
+                    Invalidate();
+                    return;
+                }
+            }
             // v24: во время симуляции двойной клик разрешён только по крайней точке
             // (давление/температура/состав — разрешённые правки); остальное — под замком.
             if (EditingLocked)
@@ -593,9 +606,52 @@ namespace TechScheme
             if (conn != null) { SelectedConnection = conn; ConnectionSelected?.Invoke(this, conn); ConnectionPropertiesRequested?.Invoke(this, EventArgs.Empty); Invalidate(); }
         }
 
+        /// <summary>Объект, в чью плашку подписи попал клик (хнт-тест по реестру _labelRects).
+        /// При нескольких попаданиях выбирается наименьшая плашка (верхняя).</summary>
+        private SceneObject LabelOwnerAt(Point p)
+        {
+            if (_labelRects.Count == 0) return null;
+            int bestId = -1;
+            float bestArea = float.MaxValue;
+            foreach (var kv in _labelRects)
+            {
+                if (!kv.Value.Contains(p.X, p.Y)) continue;
+                float area = kv.Value.Width * kv.Value.Height;
+                if (area < bestArea) { bestArea = area; bestId = kv.Key; }
+            }
+            if (bestId < 0) return null;
+            return Objects.FirstOrDefault(o => o != null && o.Id == bestId);
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e); Focus();
+            // Инлайн-редактор подписи: клик по красному крестику скрывает/возвращает раздел,
+            // клик мимо крестиков и мимо плашки — выход из режима (до остальных хит-тестов)
+            if (_labelEditObj != null && !EditingLocked)
+            {
+                foreach (var kv in _labelEditHits)
+                {
+                    if (!kv.Value.Contains(e.Location.X, e.Location.Y)) continue;
+                    PushUndoState();
+                    if (_labelEditObj.HiddenLabelParts == null) _labelEditObj.HiddenLabelParts = new List<string>();
+                    if (_labelEditObj.HiddenLabelParts.Contains(kv.Key)) _labelEditObj.HiddenLabelParts.Remove(kv.Key);
+                    else _labelEditObj.HiddenLabelParts.Add(kv.Key);
+                    Invalidate();
+                    NotifySceneChanged();
+                    return;
+                }
+                RectangleF plate;
+                bool insidePlate = _labelRects.TryGetValue(_labelEditObj.Id, out plate) && plate.Contains(e.Location.X, e.Location.Y);
+                if (!insidePlate)
+                {
+                    _labelEditObj = null;
+                    _labelEditHits.Clear();
+                    Invalidate();
+                    return;
+                }
+                return; // клик внутри плашки редактора — событие поглощается
+            }
             // v2.3-w4: клик по мини-карте — переместить камеру к точке (до остального хит-теста)
             if (ProcessMiniMapClick(e.Location)) return;
             // v48 (оформление п.4): перехват перетаскивания «отвязанного» конца связи —
@@ -1217,6 +1273,14 @@ namespace TechScheme
             // работает и при заблокированном редактировании (это не правка модели).
             if (e.KeyCode == Keys.Escape)
             {
+                if (_labelEditObj != null)
+                {
+                    _labelEditObj = null; // выход из инлайн-редактора подписи
+                    _labelEditHits.Clear();
+                    Invalidate();
+                    e.Handled = true;
+                    return;
+                }
                 if (CurrentMode == Mode.Link) CancelLink();
                 else ClearSelection();
                 e.Handled = true;
