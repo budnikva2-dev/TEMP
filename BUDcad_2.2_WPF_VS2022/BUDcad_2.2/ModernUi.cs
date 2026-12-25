@@ -115,14 +115,27 @@ namespace TechScheme
             catch { /* перекраска стиля — не влияет на логику */ }
         }
 
+        /// <summary>Чистая геометрия подложки строки — тот же прямоугольник, что рисует Chrome под вводом.
+        /// Поле с клиентскими координатами (left, top, width, height) и прокрутка панели
+        /// (scrollX/scrollY = host.AutoScrollPosition, при прокрутке вниз отрицательные).
+        /// Выделена отдельно, чтобы самотест 68-И сверял рисовку с Bounds полей без Graphics.</summary>
+        public static Rectangle RowPlateRect(int left, int top, int width, int height, int scrollX, int scrollY)
+        {
+            // ПАКЕТ 68-И: дети AutoScroll-панели УЖЕ сдвинуты прокруткой (WinForms двигает их Bounds),
+            // поэтому scrollX/scrollY в координаты подложки НЕ добавляются: прежнее двойное смещение
+            // и уводило подложку на дельту прокрутки. Параметры оставлены для сигнатуры самотеста.
+            return new Rectangle(left - 8, top - 5, width + 16, height + 10);
+        }
+
         private static void DrawChromeUnderInputs(object sender, PaintEventArgs e)
         {
             var host = sender as Panel;
             if (host == null || host.IsDisposed) return;
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            // координаты детей — виртуальные (AutoScroll): сдвигаем рисование на прокрутку
-            g.TranslateTransform(host.AutoScrollPosition.X, host.AutoScrollPosition.Y);
+            // v68-И: геометрия подложки — единая чистая функция RowPlateRect (с учётом прокрутки);
+            // рисование больше не пользуется TranslateTransform.
+            var sp = host.AutoScrollPosition;
             var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
             foreach (Control c in host.Controls)
             {
@@ -130,8 +143,8 @@ namespace TechScheme
                 try
                 {
                     if (!c.Visible || c.Width <= 0 || c.Height <= 0) continue;
-                    var pal2 = pal;
-                    DrawInputChrome(g, c, c.Left - 8, c.Top - 5, c.Width + 16, c.Height + 10, pal2);
+                    var r = RowPlateRect(c.Left, c.Top, c.Width, c.Height, sp.X, sp.Y);
+                    DrawInputChrome(g, c, r.X, r.Y, r.Width, r.Height, pal);
                 }
                 catch { /* пропущенный ввод не рушит панель */ }
             }

@@ -154,6 +154,7 @@
     <Compile Include="D97bProbeTests.cs" /> <!-- ПРОБНИК D97б (ТЗ п.2) -->
     <Compile Include="R57KlicheImportTests.cs" />
     <Compile Include="BudcadApiTests.cs" /> <!-- v58.9.174 (ЗАДАЧА F/G): тесты API-слоя + сверка руководства -->
+    <Compile Include="PropsPlateAlignmentTests.cs" /> <!-- ПАКЕТ 68-И, блок 1: самотест рассинхрона подложка/поле в окне свойств -->
   </ItemGroup>
 
   <ItemGroup>

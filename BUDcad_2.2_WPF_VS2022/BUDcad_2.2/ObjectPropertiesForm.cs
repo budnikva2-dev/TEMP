@@ -1488,12 +1488,57 @@ namespace TechScheme
                 }
             }
 
+            // ПАКЕТ 68-И (лечение рассинхрона): подписи центрируются по фактическим высотам полей,
+            // AutoScrollMinSize — по фактическому низу содержимого (единая геометрия строк).
+            SyncRowLabels68();
+
             // Доставка 27.12: финальный проход панели — ModernUi.Chrome: поля получают
             // скруглённые подложки-«хром» (рисует панель ПОД вводами), вводы — без
             // системных рамок, из палитры; перекраска ThemeManager маркер уважает.
             ModernUi.Chrome(_editPanel);
 
             _editPanel.ResumeLayout(true);
+        }
+
+        /// <summary>ПАКЕТ 68-И: единая геометрия строк панели свойств. Подписи (PropLabel) центрируются
+        /// по фактическому центру своих полей (высоты полей различаются по типу контрола), а
+        /// AutoScrollMinSize ставится по фактическому низу содержимого — ход ползунка равен ходу
+        /// содержимого.</summary>
+        private void SyncRowLabels68()
+        {
+            var fields = new List<Control>();
+            var labels = new List<Label>();
+            foreach (Control c in _editPanel.Controls)
+            {
+                if (c is TextBox || c is NumericUpDown || c is ComboBox) fields.Add(c);
+                else if (c is Label l && (l.Tag as string) == ModernUi.LabelTag) labels.Add(l);
+            }
+            var used = new HashSet<Label>();
+            foreach (var f in fields)
+            {
+                int fc = f.Top + f.Height / 2;
+                Label best = null;
+                int bestD = int.MaxValue;
+                foreach (var l in labels)
+                {
+                    if (used.Contains(l) || l.Left >= f.Left) continue;
+                    int d = Math.Abs(l.Top + l.Height / 2 - fc);
+                    if (d < bestD && d <= 30) { bestD = d; best = l; }
+                }
+                if (best == null) continue;
+                best.Top = f.Top + f.Height / 2 - best.Height / 2;
+                used.Add(best);
+            }
+            // AutoScroll-панель держит координаты детей в клиентских (уже сдвинутых прокруткой) единицах,
+            // поэтому виртуальный низ содержимого = Bottom − AutoScrollPosition.Y (отрицателен при прокрутке).
+            int scrollY = _editPanel.AutoScrollPosition.Y;
+            int maxBottom = 0;
+            foreach (Control c in _editPanel.Controls)
+            {
+                int bottom = c.Bottom - scrollY;
+                if (bottom > maxBottom) maxBottom = bottom;
+            }
+            _editPanel.AutoScrollMinSize = new Size(0, maxBottom + 5);
         }
 
         private string GetCompString(double[] moleFracs)

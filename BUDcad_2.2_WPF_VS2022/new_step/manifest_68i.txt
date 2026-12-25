@@ -1,0 +1,26 @@
+ПАКЕТ 68-И — БЛОК 0.1: ДАМП ТЕКУЩЕГО ДЕРЕВА (ДО ПРАВОК)
+
+Дата/время снятия: 2026-12-25 19:04:23 (+05:00)
+Git HEAD: 5001cdc6528e87aa967878e5e3d0d5bd8b65b3dd (2026-12-25 18:51:10 +0500, «1851»)
+Рабочий каталог: D:\Работа\И --- И ---\Репозитории GITHUB\CRM1\TEMP\BUDcad_2.2_WPF_VS2022
+
+Файл дампа: new_step\tree_dump_68i.txt
+Формат строки: <md5>  <size>  <relative path>
+Область: все файлы дерева КРОМЕ каталогов bin/, obj/, .vs/, .git/
+Файлов в дампе: 275 (по расширениям: .cs 247, .txt 8, .xaml 8, .csproj 5, .json 2, .bat 2, .sln 1, .manifest 1, .md 1)
+Размер файла дампа: 22291 байт
+
+Ключевые файлы (md5 / размер):
+- ObjectPropertiesForm.cs  7e203aaf4c7d03bf8da2c78defa21afc  156207
+- ModernUi.cs              441823fe673fa6cd84df2cf44f3645d2   29953
+- MainForm.cs              715339b8eae2087846212776498ce1c7  191289
+- WpfShell.cs              053c8aced44fda7247a2ebcf0a1ed139   71565
+- HydraulicEngine.cs       b8e7847cbae2cf6fd61c93d92ef65f3d  326403
+- TemperaturePropagator.cs 149e19d14249a0035c03a634a6605cf1  344764
+- GgaSolver.cs             15962079d8213cb03468ad5b494ba11e  102610
+- SceneObject.cs           5c6a2f22e69cec77ecdb5add7afa6f1a   66465
+- BUDcad_2.2.Tests.csproj  835a587b251cf6e80c8badc66e1c45a9   13738
+- BUDcad_2.2.Wpf.Tests.csproj 767a6c9c06b0fb68e51857de033cf30a    2010
+- Etalons\Hen\manifest.txt 62f70816b10c48f9f75bc9771d1c48ac     989
+
+Сборка: Release, -p:EnableWindowsTargeting=true (по заданию).

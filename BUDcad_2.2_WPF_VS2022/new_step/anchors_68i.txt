@@ -1,0 +1,117 @@
+ПАКЕТ 68-И — БЛОК 0.3: ЯКОРЯ (дословно, состояние ДО правок 68-И)
+
+Файл класса ModernUi: BUDcad_2.2\ModernUi.cs (public static class ModernUi, строка 22)
+
+=== ModernUi.cs ===
+:42   public const int RowStep = 42;
+:46   public const int FieldW = 168;
+:75   public static void Chrome(Panel host)
+:76   {
+:77       if (host == null || host.IsDisposed) return;
+:78       if (!_chromeHosts.TryGetValue(host, out _))
+:79       {
+:80           _chromeHosts.Add(host, null);
+:81           host.Paint += DrawChromeUnderInputs;
+:82       }
+:83       ChromeStyleInputs(host, host);
+:84       host.Invalidate();
+:85   }
+:102  private static bool IsChromeInput(Control c) => c is TextBox || c is NumericUpDown || c is ComboBox;
+:118  private static void DrawChromeUnderInputs(object sender, PaintEventArgs e)
+:119  {
+:120      var host = sender as Panel;
+:121      if (host == null || host.IsDisposed) return;
+:122      var g = e.Graphics;
+:123      g.SmoothingMode = SmoothingMode.AntiAlias;
+:124      // координаты детей — виртуальные (AutoScroll): сдвигаем рисование на прокрутку
+:125      g.TranslateTransform(host.AutoScrollPosition.X, host.AutoScrollPosition.Y);
+:126      var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
+:127      foreach (Control c in host.Controls)
+:128      {
+:129          if (!IsChromeInput(c)) continue;
+:130          try
+:131          {
+:132              if (!c.Visible || c.Width <= 0 || c.Height <= 0) continue;
+:133              var pal2 = pal;
+:134              DrawInputChrome(g, c, c.Left - 8, c.Top - 5, c.Width + 16, c.Height + 10, pal2);
+:135          }
+:136          catch { /* пропущенный ввод не рушит панель */ }
+:137      }
+:138  }
+:142  public static void DrawInputChrome(Graphics g, Control c, int x, int y, int w, int h, ThemePalette pal)
+:247  public static Panel Segmented(string[] captions, Action<int> onSelect, out Action<int> select)
+:303  public static Panel SectionBar(string title, int width, bool open, Action onToggle)
+:348  public static Label PropLabel(string text, int y, int maxW = 172)
+:349  {
+:350      var f = new Font("Segoe UI", 9f); // живёт дольше метода (владелец — Label)
+:351      // Count the real number of wrapped lines: the old width-only heuristic supported two lines at
+:352      // most and cut longer captions mid-word («Мин. напор при перегрузке, % (не использует…»).
+:353      int lineH = Math.Max(1, TextRenderer.MeasureText("Ag", f).Height);
+:354      var measured = TextRenderer.MeasureText(text, f, new Size(maxW - 8, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+:355      int lines = Math.Max(1, (measured.Height + lineH / 2) / lineH);
+:356      // 1 line keeps the old 30 px, 2 lines 34 px; every further line adds one text row.
+:357      int height = lines == 1 ? 30 : 34 + (lines - 2) * 14;
+:358      return new Label
+:359      {
+:360          Text = text,
+:361          AutoSize = false,
+:362          Width = maxW,
+:363          Height = height,
+:364          Location = new Point(2, lines > 1 ? y + 4 : y + 6),
+:365          TextAlign = ContentAlignment.MiddleLeft,
+:366          ForeColor = TextDim,
+:367          Font = f,
+:368          Tag = LabelTag,
+:369      };
+:370  }
+
+=== ObjectPropertiesForm.cs ===
+:28   private readonly Panel _editPanel;
+:29   // Field width that fits the properties panel together with its vertical scrollbar:
+:30   // panel 400 - 17 (scrollbar) - 14 - 12 (padding) - 184 (field x) = 173; 150 keeps the
+:31   // widest row (the 168 px duty slider at x = 184) inside the visible area.
+:32   private const int PropFieldW = 150;
+:34   /// <summary>Panel with WS_CLIPCHILDREN: the chrome plates painted by ModernUi.Chrome must not
+:35   /// draw over the native child inputs, otherwise the panel's paint leaves empty plates instead
+:36   /// of fields (the «ghost windows» the owner reported).</summary>
+:37   private sealed class ClipPanel : Panel
+:38   {
+:39       private const int WS_CLIPCHILDREN = 0x02000000;
+:40       protected override CreateParams CreateParams
+:41       {
+:42           get
+:43           {
+:44               var cp = base.CreateParams;
+:45               cp.Style |= WS_CLIPCHILDREN;
+:46               return cp;
+:47           }
+:48       }
+:49   }
+:62   int sy = -_editPanel.AutoScrollPosition.Y;
+:219  _editPanel = new ClipPanel { Dock = DockStyle.Fill, BackColor = pal.PanelBg, AutoScroll = true, Padding = new Padding(14, 12, 12, 12) };
+:252  var propsHost = new Panel { Dock = DockStyle.Right, Width = 400, BackColor = pal.PanelBg };
+:338  private void BuildEditProps()
+:355  int y = 6;
+:367  Section("Общие", collapsible: false);
+
+ToggleSection (AutoScrollPosition restore):
+:59   private void ToggleSection(string name)
+:60   {
+:61       ApplyPending(); // свёртывание фиксирует введённые значения (философия v42)
+:62       int sy = -_editPanel.AutoScrollPosition.Y;
+:63       _sectionsOpen[name] = !SectionOpen(name);
+:64       BuildEditProps();
+:65       try { _editPanel.AutoScrollPosition = new Point(0, sy); } catch { }
+:66   }
+
+Все места y += (после правок 26.12/27.12, ДО пакета 68-И):
+y += ModernUi.RowStep;           : 372, 380, 418, 430, 439, 529, 537, 569, 575, 583, 603, 629, 637, 665, 681, 688, 695, 745, 772, 783, 813, 818, 841*, 847*, 853*, 858*, 864*, 870*, 876*, 908*, 948, 955, 962, 991, 1004, 1010, 1016, 1022, 1069, 1094, 1108, 1121, 1127, 1133, 1139, 1155, 1186, 1205, 1280, 1288, 1298, 1304  (* — в одной строке с Controls.Add)
+y += 26;                         : 808, 886, 983, 998, 1061
+y += 64;                         : 974
+y += <label>.Height + 6         : 644 (capHint107), 803 (mhHint), 828 (npHint23), 1034 (lblKrt90), 1045 (ejHint42)
+y += Math.Max(ModernUi.RowStep, lblMH.Height + 6);  : 793
+
+Прочие фиксированные шаги (в теле BuildEditProps):
+y += 44; (Section bar)          : 347 (внутри локальной функции Section)
+y += 38; (пускатель)            : 719
+y += 44; (слайдер ЧРП)          : 741
