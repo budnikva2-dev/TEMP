@@ -63,6 +63,10 @@ namespace TechScheme
             _sectionsOpen[name] = !SectionOpen(name);
             BuildEditProps();
             try { _editPanel.AutoScrollPosition = new Point(0, sy); } catch { }
+            // ПАКЕТ 71-И: rebuilt controls have no handles yet, so SyncRowLabels68 inside BuildEditProps
+            // centred the labels on the default height 24 instead of the real ones (18/21). Re-centre
+            // after the handles exist; the tolerance and the row invariant are unchanged.
+            SyncRowLabels68();
         }
 
         // v43 (аудит 2.6): снимок значений контролов при показе окна — закрытие применяет поля
@@ -97,6 +101,9 @@ namespace TechScheme
         protected override void OnShown(EventArgs e) // v43: снимок после постройки панели
         {
             base.OnShown(e);
+            // ПАКЕТ 68-И: после создания хендлов высоты полей становятся окончательными (TextBox 18,
+            // NumericUpDown 21 вместо дефолтных 24) — подписи и ход прокрутки считаем заново по ним.
+            SyncRowLabels68();
             SnapshotControls();
         }
 
@@ -754,7 +761,9 @@ namespace TechScheme
                 dutyBar.ValueChanged += (s, e) => { if ((double)dutyBar.Value != _obj.PumpDutyPercent) { numDuty51.Value = dutyBar.Value; ApplySimLive(() => _obj.PumpDutyPercent = (double)dutyBar.Value); } };
                 _applyActions[numDuty51] = () => { double v109 = (double)numDuty51.Value; _obj.PumpDutyPercent = v109; dutyBar.Value = (int)Math.Max(0, Math.Min(100, numDuty51.Value)); ApplySimLive(() => _obj.PumpDutyPercent = v109); };
                 _editPanel.Controls.Add(dutyBar);
-                y += 44;
+                // TrackBar auto-sizes (≈45 px with ticks): row step reserves it plus the label
+                // raised by SyncRowLabels68 (bottom y+43, next caption y+51, gap 8 px).
+                y += 56;
 
                 // v55.17 (реестр п.110): выбор кривой ЧРП (замечание Димы про нелинейность)
                 _editPanel.Controls.Add(ModernUi.PropLabel("Кривая ЧРП:", y));
@@ -805,7 +814,9 @@ namespace TechScheme
                 var chkNp23 = new CheckBox { Text = "NPSH-кривая (кавитация на всасе)", Checked = _obj.PumpNpshtEnabled, Location = new Point(0, y), AutoSize = true, ForeColor = TextColor };
                 _applyActions[chkNp23] = () => _obj.PumpNpshtEnabled = chkNp23.Checked;
                 _editPanel.Controls.Add(chkNp23);
-                y += 26;
+                // 30 instead of 26: the label below rises 5 px (30 px caption over a 21 px field)
+                // and would touch the checkbox bottom otherwise.
+                y += 30;
                 _editPanel.Controls.Add(ModernUi.PropLabel("NPSHr базовый, м:", y));
                 var numNpB23 = new NumericUpDown { Minimum = 0m, Maximum = 50m, DecimalPlaces = 2, Increment = 0.5m, Value = (decimal)_obj.PumpNpshtBaseM, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numNpB23] = () => _obj.PumpNpshtBaseM = (double)numNpB23.Value;
@@ -980,7 +991,8 @@ namespace TechScheme
                 _simEditable.Add(chkRun90);
                 new ToolTip().SetToolTip(chkRun90, "Пускатель эжектора (п.11): ВЫКЛ — ребро всаса пассивно, эжектор не сосёт. Есть и кнопка на канве (тот же флаг).");
                 _editPanel.Controls.Add(chkRun90);
-                y += 26;
+                // 30 instead of 26: reserve for the centred label of the next row (see SyncRowLabels68).
+                y += 30;
                 _editPanel.Controls.Add(ModernUi.PropLabel("Пред. противодавление, бар:", y));
                 var numBp90 = new NumericUpDown { Minimum = 0m, Maximum = 100m, DecimalPlaces = 2, Increment = 0.1m, Value = (decimal)Math.Min(100.0, Math.Max(0.0, _obj.EjectorMaxBackpressureBar)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numBp90] = () => _obj.EjectorMaxBackpressureBar = (double)numBp90.Value;
@@ -995,7 +1007,8 @@ namespace TechScheme
                 _simEditable.Add(chkLiq90);
                 new ToolTip().SetToolTip(chkLiq90, "П.12: эжектор не качает жидкость — при доле пара β<0.5 на всасе (штатный flash) всас блокируется. Снять — только для моделей, где это осознанно.");
                 _editPanel.Controls.Add(chkLiq90);
-                y += 26;
+                // 30 instead of 26: reserve for the centred label of the next row (see SyncRowLabels68).
+                y += 30;
                 _editPanel.Controls.Add(ModernUi.PropLabel("Площадь горловины, м²:", y));
                 var numTh90 = new NumericUpDown { Minimum = 0m, Maximum = 10m, DecimalPlaces = 4, Increment = 0.001m, Value = (decimal)Math.Min(10.0, Math.Max(0.0, _obj.EjectorThroatAreaM2)), Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
                 _applyActions[numTh90] = () => _obj.EjectorThroatAreaM2 = (double)numTh90.Value;
@@ -1058,7 +1071,8 @@ namespace TechScheme
                 chkPower.CheckedChanged += (s, e) => ApplySimLive(() => _obj.UsePowerMode = chkPower.Checked);
                 _simEditable.Add(chkPower); // v42
                 _editPanel.Controls.Add(chkPower);
-                y += 26;
+                // 30 instead of 26: reserve for the centred label of the next row (see SyncRowLabels68).
+                y += 30;
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Мощность Q, кВт:", y));
                 var numQw = new NumericUpDown { Minimum = 0, Maximum = 50000, DecimalPlaces = 1, Increment = 5m, Value = (decimal)_obj.PowerKw, Location = new Point(184, y), Width = PropFieldW, BackColor = BgColor, ForeColor = TextColor };
@@ -1082,7 +1096,8 @@ namespace TechScheme
                     _simEditable.Add(trkLoad); // v42: нагрузка АВО на ходу
                     _editPanel.Controls.Add(trkLoad);
                     _editPanel.Controls.Add(labLoad);
-                    y += 38;
+                    // TrackBar auto-sizes (≈45 px): bottom y+45, next caption y+49, gap 4 px.
+                    y += 54;
                 }
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("ΔT, °C (ручной режим):", y));
@@ -1111,7 +1126,8 @@ namespace TechScheme
                 if (_obj.PidMode == ControllerMode.Level && !_canvas.Objects.Any(o53 => o53 != null && o53.Id != _obj.Id && (o53.Kind == ObjectKind.Tank || o53.Kind == ObjectKind.Separator || o53.Kind == ObjectKind.Reactor)))
                 {
                     _editPanel.Controls.Add(new Label { Text = "Регулятор уровня: не найдена подключённая ёмкость — PV уровня = 0", ForeColor = Color.FromArgb(230, 120, 90), AutoSize = false, Width = 356, Height = 36, Location = new Point(0, y) });
-                    y += 40;
+                    // 44 instead of 40: the caption of the next row rises 5 px (see SyncRowLabels68).
+                    y += 44;
                 }
 
                 _editPanel.Controls.Add(ModernUi.PropLabel("Kp:", y));
@@ -1516,6 +1532,8 @@ namespace TechScheme
             var used = new HashSet<Label>();
             foreach (var f in fields)
             {
+                // ПАКЕТ 71-И: force handle creation so Height is the real one (18/21), not the default 24.
+                f.CreateControl();
                 int fc = f.Top + f.Height / 2;
                 Label best = null;
                 int bestD = int.MaxValue;
@@ -1526,7 +1544,17 @@ namespace TechScheme
                     if (d < bestD && d <= 30) { bestD = d; best = l; }
                 }
                 if (best == null) continue;
-                best.Top = f.Top + f.Height / 2 - best.Height / 2;
+                int top = f.Top + f.Height / 2 - best.Height / 2;
+                // Clamp: the centred label must not rise into the control of the previous row
+                // (a 30 px label over a 21 px field rises 5 px and overlapped checkboxes by 1 px).
+                int prevBottom = int.MinValue;
+                foreach (Control c in _editPanel.Controls)
+                {
+                    if (c == f || c == best) continue;
+                    if (c.Bottom <= f.Top && c.Bottom > prevBottom) prevBottom = c.Bottom;
+                }
+                if (prevBottom != int.MinValue && top < prevBottom + 2) top = prevBottom + 2;
+                best.Top = top;
                 used.Add(best);
             }
             // AutoScroll-панель держит координаты детей в клиентских (уже сдвинутых прокруткой) единицах,
