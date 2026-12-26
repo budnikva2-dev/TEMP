@@ -1,0 +1,54 @@
+ПАКЕТ 72-И — БЛОК 0.3: ДАМП ДЕРЕВА ПОСЛЕ (чистое рабочее дерево, HEAD 2a65d6b)
+
+Дата/время снятия: 2026-12-26 02:12:38 (+05:00)
+Git HEAD: 2a65d6b (ветка main, «112»); предыдущие: af4e261 (1913), 5001cdc (1851)
+Рабочий каталог: D:\Работа\И --- И ---\Репозитории GITHUB\CRM1\TEMP\BUDcad_2.2_WPF_VS2022
+git status: пуст (рабочее дерево чистое, всё закоммичено владельцем)
+
+Файл дампа: new_step\tree_dump_72i.txt
+Формат строки: <md5>  <size>  <relative path>
+Область: все файлы дерева КРОМЕ каталогов bin/, obj/, .vs/, .git/
+Файлов в дампе: 279
+Размер файла дампа: см. sha256 ниже
+tree_dump_72i.txt  md5=5637606697ed9101c5115bb053c8730d
+                   sha256=ba444154354f311ed9b23a7401c4bcbb50b81e2953b2327764ca92d1b5d65006
+
+БЛОК 0.1 — md5 физики против дампа 66 (нормализация: снятие BOM, CRLF->LF, удаление пустых строк, Trim)
+Источник дампа 66: BUDCAD_new\GLM5.3\new_step\gvr_dump_BUDcad_2.3-66_24122026.txt (секции BEGIN/END ./BUDcad_2.2/<file>)
+Нормализованный md5 (дамп 66 == рабочее дерево, все 5 MATCH):
+- Component.cs             4139bbbb101b397c81bbe5e0fd3530a9
+- GgaSolver.cs             6d72a926665a2ad095eb8ce0c62f054b
+- HydraulicEngine.cs       f789076608ff205862dede1488f00645
+- PropertyCache.cs         3f488367912edb3c5cb910539e95e6bb
+- TemperaturePropagator.cs 82e3fdf0c8de4b128096a4da8b1fe5cf
+Сырой (без нормализации) md5 рабочего дерева (совпадает с дампом 68-И):
+- Component.cs             26cf4aa15990d86760f4d6de576aba77   47287
+- GgaSolver.cs             15962079d8213cb03468ad5b494ba11e  102610
+- HydraulicEngine.cs       b8e7847cbae2cf6fd61c93d92ef65f3d  326403
+- PropertyCache.cs         5b4e92a0ab7ef8e8244b03cb8ebe5f8b    6194
+- TemperaturePropagator.cs 149e19d14249a0035c03a634a6605cf1  344764
+Разница с дампом 66 в сыром виде: ровно -2 байта по каждому из 5 файлов (EOL/BOM), после нормализации — побайтово идентично.
+
+БЛОК 0.2 — git diff --stat 5001cdc..HEAD (8 файлов, узкий):
+- BUDcad_2.2.Tests\BUDcad_2.2.Tests.csproj            |   1 +
+- BUDcad_2.2.Tests\PropsPlateAlignmentTests.cs         | 395 +++++
+- BUDcad_2.2.Wpf.Tests\W3_ModernDialogsTests.cs        | 129 +++-
+- BUDcad_2.2\ModernUi.cs                               |  21 +-
+- BUDcad_2.2\ObjectPropertiesForm.cs                   |  87 +++-
+- new_step\anchors_68i.txt                             | 117 +++
+- new_step\manifest_68i.txt                            |  26 +
+- new_step\tree_dump_68i.txt                           | 275 +++++
+Коммиты: af4e261 (ModernUi.cs, ObjectPropertiesForm.cs, PropsPlateAlignmentTests.cs, csproj, new_step/*) и 2a65d6b (ObjectPropertiesForm.cs, PropsPlateAlignmentTests.cs, W3_ModernDialogsTests.cs).
+Физика в diff отсутствует.
+
+БЛОК 0.4 — собранные dll, md5-паритет Ж13:
+- BUDcad_2.2\bin\Release\net8.0-windows\BUDcad_2.2.dll      241434792195AF3B1DC474FBB4EDD57B  1600512  2026-12-26 01:09
+- BUDcad_2.2.Tests\bin\Release\net8.0-windows\BUDcad_2.2.dll 241434792195AF3B1DC474FBB4EDD57B  1600512  2026-12-26 01:09
+- BUDcad_2.2.Wpf\bin\Release\net8.0-windows\BUDcad_2.2.dll   D5745C104B90A220F5B36B404E3D047A  1599488  2026-12-25 18:43
+- BUDcad_2.2.Wpf\bin\Release\net8.0-windows\BUDcad_2.2.Wpf.dll 77B9B68C47ED342D0DCA2673F8E652A9  100352  2026-12-25 18:43
+- BUDcad_2.2.Wpf.Tests\bin\Release\...\BUDcad_2.2.dll       D5745C104B90A220F5B36B404E3D047A  1599488  2026-12-25 18:43
+ПАРИТЕТ Ж13 НЕ ПОДТВЕРЖДЁН: WinForms-dll пересобран 2026-12-26 01:09 (полный прогон Release),
+WPF-вывод датирован 2026-12-25 18:43 (до правок 71-И) и отличается по md5 и размеру.
+Нужна пересборка WPF (полный прогон WPF-набора) — переносится в 73-И.
+
+Сборка в этом шаге НЕ выполнялась (верификация — только финальный шаг).
