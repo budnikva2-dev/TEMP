@@ -1139,6 +1139,9 @@ namespace TechScheme.Tests
             Assert.True(true, rep);
         }
 
+        // ПАКЕТ 74-И, Блок 5.4: B1 — СТРУКТУРНАЯ проверка (не баланс): тест-бенчмарк
+        // сходимости/инвариантов схемы (два фазных входа в один штуцер), а не балансовая
+        // приёмка массы аппарата. Балансовые приёмки — P50_closure / прочие *_Closure.
         [Fact]
         [Trait("Category", "Bench")]
         public void B1_ComponentMassBalance_TwoPhasesOneNozzle()

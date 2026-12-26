@@ -15,6 +15,9 @@ using Xunit;
 
 namespace TechScheme.Wpf.Tests
 {
+    // ПАКЕТ 74-И, Блок 4.3 (Q1а): проверки этого класса — СТРУКТУРНЫЕ (не приёмочные):
+    // они читают исходники дерева. Приёмочные ИЗМЕРЕНИЯ этих же окон — в
+    // BUDcad_2.2.Tests\ModernWindowsMeasurementsTests.cs и PropsPlateAlignmentTests.cs.
     public class W4_PropsSketchTests
     {
         static string RepoRoot()

@@ -1,0 +1,199 @@
+{
+  "version": "budcad-palette-1 (canvas 2.3 бит-в-бит + INDUSTRIAL-DARK chrome)",
+  "generatedBy": "scripts/gen_palette_json.py (источник: ThemeManager.cs/Theme.cs дословно; правки ТОЛЬКО перегенерацией — Ж14/R7)",
+  "generated": "2026-12-24",
+  "canvas": {
+    "light": {
+      "CanvasBgTop": "#FFF6FAFD",
+      "CanvasBgBottom": "#FFD6E8C2",
+      "CanvasBgSolid": "#FFD6E8C2",
+      "GridMinor": "#37965A64",
+      "GridMajor": "#48465569",
+      "AxisX": "#BECD5C5C",
+      "AxisY": "#BE3CB371",
+      "ScaleBar": "#A028323C",
+      "ScaleBarText": "DimGray",
+      "LabelPlate": "#B9FCFDFF",
+      "LabelPlateSel": "#E1FFEBCD",
+      "LabelFg": "#FF28374B",
+      "LabelFgSel": "#FF963C00",
+      "BendPlate": "#AFFFFFFF",
+      "BendFg": "#FF37465A",
+      "InfoPlate": "#8CFFFFFF",
+      "InfoFg": "#FF3C4655",
+      "ObjectTextPrimary": "#FF37465A",
+      "ObjectTextSecondary": "#FF626262",
+      "ObjectTextInfo": "#FF3C4655",
+      "ShadowColor": "#161E2D41",
+      "FlowColor": "#8C28374B",
+      "FormBg": "#FFF0F3F7",
+      "FormFg": "#FF1E242C",
+      "PanelBg": "#FFF0F3F7",
+      "ButtonBg": "#FFF0F3F7",
+      "ButtonFg": "#FF1E242C",
+      "InputBg": "White",
+      "InputFg": "#FF1E242C",
+      "InputBorder": "#FFA0A4AC",
+      "GridBg": "White",
+      "GridAlt": "#FFF6F8FB",
+      "GridHeader": "#FFE4E8EE",
+      "MenuBg": "#FFF0F3F7",
+      "MenuFg": "#FF1E242C",
+      "MenuHover": "#FFDCE0E8",
+      "LinkFg": "#FF0066CC"
+    },
+    "dark": {
+      "CanvasBgTop": "#FF1C1E24",
+      "CanvasBgBottom": "#FF262930",
+      "CanvasBgSolid": "#FF1E2026",
+      "GridMinor": "#26E1E6F0",
+      "GridMajor": "#55E1E6F0",
+      "AxisX": "#C8FF6E6E",
+      "AxisY": "#C86EEBA0",
+      "ScaleBar": "#A0CDD4E1",
+      "ScaleBarText": "#FFC3C3CD",
+      "LabelPlate": "#C8262A34",
+      "LabelPlateSel": "#EB5F4818",
+      "LabelFg": "#EBE0EBF5",
+      "LabelFgSel": "#FFFFD678",
+      "BendPlate": "#BE282C36",
+      "BendFg": "#EBE0EBF5",
+      "InfoPlate": "#96222630",
+      "InfoFg": "#D7D2DCEB",
+      "ObjectTextPrimary": "#E1D6E0EE",
+      "ObjectTextSecondary": "#FFAAAFBE",
+      "ObjectTextInfo": "#D7D2DCEB",
+      "ShadowColor": "#24000000",
+      "FlowColor": "#AAEBF0FA",
+      "FormBg": "#FF121418",
+      "FormFg": "#FFE1E4EB",
+      "PanelBg": "#FF181B20",
+      "ButtonBg": "#FF262A32",
+      "ButtonFg": "#FFE4E7EE",
+      "InputBg": "#FF0E1014",
+      "InputFg": "#FFE4E7EE",
+      "InputBorder": "#FF484E5A",
+      "GridBg": "#FF14161B",
+      "GridAlt": "#FF1B1E24",
+      "GridHeader": "#FF262A32",
+      "MenuBg": "#FF181B20",
+      "MenuFg": "#FFE4E7EE",
+      "MenuHover": "#FF2E323C",
+      "LinkFg": "#FF569CFF"
+    }
+  },
+  "menu": {
+    "bg": "#FF1E2128",
+    "fg": "#FFE6EBF0",
+    "itemHover": "#FF323741",
+    "border": "#FF3C414B",
+    "statusOk": "#FF50C878",
+    "statusWarn": "#FFF0B43C",
+    "statusError": "#FFDC5050",
+    "statusNeutral": "#FF8291A5"
+  },
+  "forms": {
+    "pairs": {
+      "sidebar": [
+        "#FFF3F5F7",
+        "#FF1B222B"
+      ],
+      "sidebarActive": [
+        "#FFE0F2F1",
+        "#FF24404A"
+      ],
+      "panel": [
+        "#FFFFFFFF",
+        "#FF232B36"
+      ],
+      "field": [
+        "#FFFAFBFC",
+        "#FF2A3441"
+      ],
+      "border": [
+        "#FFD8DEE4",
+        "#FF3A4654"
+      ],
+      "text": [
+        "#FF1E2632",
+        "#FFE6EBF0"
+      ],
+      "textDim": [
+        "#FF6B7684",
+        "#FF8D99A6"
+      ]
+    },
+    "accents": {
+      "accent": "#FF00787B",
+      "accentHover": "#FF009094",
+      "success": "#FF2E7D32",
+      "warning": "#FFE65100",
+      "error": "#FFC62828",
+      "info": "#FF1565C0",
+      "flowCold": "#FF1565C0",
+      "flowHot": "#FFE65100"
+    }
+  },
+  "chrome": {
+    "dark": {
+      "bgBase": "#FF0B0E13",
+      "bgRaised": "#FF141922",
+      "panelL1": "#FF1A2029",
+      "panelL2": "#FF212A36",
+      "divider": "#FF2A3543",
+      "grid": "#FF1E2631",
+      "textPrimary": "#FFE8EDF2",
+      "textSecondary": "#FFA6B4C2",
+      "textMuted": "#FF8B99A9",
+      "dataCold": "#FF00B8D9",
+      "dataHot": "#FFFFB300",
+      "dataOk": "#FF2ECC71",
+      "dataAlarm": "#FFE53935",
+      "telemetryFont": "Consolas",
+      "uiFont": "Segoe UI Semibold"
+    },
+    "light": {
+      "bgBase": "#FFFFFFFF",
+      "bgRaised": "#FFF7F9FA",
+      "panelL1": "#FFF1F4F6",
+      "panelL2": "#FFE7EBEF",
+      "divider": "#FFD5DBE2",
+      "grid": "#FFE2E7EC",
+      "textPrimary": "#FF1B2430",
+      "textSecondary": "#FF4E5A68",
+      "textMuted": "#FF5A6573",
+      "dataCold": "#FF007A93",
+      "dataHot": "#FF9A6500",
+      "dataOk": "#FF177A47",
+      "dataAlarm": "#FFC62828",
+      "telemetryFont": "Consolas",
+      "uiFont": "Segoe UI Semibold"
+    }
+  },
+  "typography": {
+    "telemetry": "Consolas",
+    "ui": "Segoe UI Semibold",
+    "minSetpointPt": 12,
+    "calloutPt": 11
+  },
+  "metrics": {
+    "gap": [
+      4,
+      8,
+      16
+    ],
+    "radius": [
+      4,
+      6
+    ],
+    "border": 1,
+    "selection": 2
+  },
+  "animation": {
+    "microMs": [
+      150,
+      200
+    ],
+    "canDisable": true
+  }
+}

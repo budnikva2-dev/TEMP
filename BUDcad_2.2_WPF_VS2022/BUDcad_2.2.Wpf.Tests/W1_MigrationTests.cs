@@ -8,6 +8,7 @@
 // ============================================================================
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -179,13 +180,90 @@ namespace TechScheme.Wpf.Tests
             }
         }
 
+        // ПАКЕТ 74-И, Блок 3 (Q5б/R7): штамп-комментарий заменён измерением — генератор
+        // запускается ВО ВРЕМЕННЫЙ КАТАЛОГ и его вывод сравнивается побайтово с деревом.
+        // Ручная правка словаря/палитры теперь ловится как расхождение байтов (A/B:
+        // испортить генератор → тест падает), а не как отсутствие строки-штампа.
         [Fact]
         public void ThemeDictionaries_GeneratedByScript_Stamp()
         {
-            foreach (var theme in new[] { "Dark", "Light" })
+            var root = RepoRoot();
+            Assert.NotNull(root);
+            string tmp = Path.Combine(Path.GetTempPath(), "budcad_gen_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
             {
-                var dict = Read($"BUDcad_2.2.Wpf/Themes/Theme.{theme}.xaml");
-                Assert.Contains("СГЕНЕРИРОВАНО scripts/gen_theme_dict.py", dict); // R7: ручная правка запрещена
+                // словари тем: scripts/gen_theme_dict.py palette.json -> Themes/Theme.{Dark,Light}.xaml
+                RunPython(root, "scripts/gen_theme_dict.py --out \"" + tmp + "\"");
+                foreach (var theme in new[] { "Dark", "Light" })
+                {
+                    string expected = Path.Combine(root, "BUDcad_2.2.Wpf", "Themes", "Theme." + theme + ".xaml");
+                    string actual = Path.Combine(tmp, "Theme." + theme + ".xaml");
+                    Assert.True(File.Exists(actual), "генератор не создал Theme." + theme + ".xaml");
+                    byte[] exp = File.ReadAllBytes(expected);
+                    byte[] act = File.ReadAllBytes(actual);
+                    Assert.True(exp.Length == act.Length,
+                        $"Theme.{theme}.xaml: размер генератора {act.Length} != эталона {exp.Length} (ручная правка запрещена, R7)");
+                    Assert.True(exp.SequenceEqual(act),
+                        $"Theme.{theme}.xaml: содержимое не совпадает с генератором (ручная правка запрещена, R7)");
+                }
+                // палитра: scripts/gen_palette_json.py литералы C# -> palette.json
+                string paletteTmp = Path.Combine(tmp, "palette.json");
+                RunPython(root, "scripts/gen_palette_json.py --out \"" + paletteTmp + "\"");
+                byte[] expPal = File.ReadAllBytes(Path.Combine(root, "palette.json"));
+                byte[] actPal = File.ReadAllBytes(paletteTmp);
+                Assert.True(expPal.Length == actPal.Length,
+                    $"palette.json: размер генератора {actPal.Length} != эталона {expPal.Length}");
+                Assert.True(expPal.SequenceEqual(actPal),
+                    "palette.json: содержимое не совпадает с генератором (ручная правка запрещена, R7)");
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch { /* temp dir guard */ }
+            }
+        }
+
+        // Запуск python-генератора из теста: пробуем python / python3 / py -3.
+        // Ненулевой код возврата или отсутствие интерпретатора — падение теста с stderr.
+        static void RunPython(string workDir, string arguments)
+        {
+            foreach (var exe in new[] { "python", "python3" })
+                if (TryRun(exe, arguments, workDir, out string err)) return;
+            if (TryRun("py", "-3 " + arguments, workDir, out string err2)) return;
+            Assert.Fail("python не найден/генератор упал: " + err2);
+        }
+
+        static bool TryRun(string exe, string arguments, string workDir, out string err)
+        {
+            err = "";
+            try
+            {
+                var psi = new ProcessStartInfo(exe, arguments)
+                {
+                    WorkingDirectory = workDir,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                using (var p = Process.Start(psi))
+                {
+                    if (p == null) { err = exe + ": не запущен"; return false; }
+                    string so = p.StandardOutput.ReadToEnd();
+                    string se = p.StandardError.ReadToEnd();
+                    p.WaitForExit(120000);
+                    if (p.ExitCode != 0)
+                    {
+                        err = exe + " exit=" + p.ExitCode + ": " + se.Trim() + " " + so.Trim();
+                        return false;
+                    }
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                err = exe + ": " + ex.Message;
+                return false;
             }
         }
 

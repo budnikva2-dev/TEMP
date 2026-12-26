@@ -2,9 +2,37 @@
 // ==============================================================================
 // Direct measurement of TemperaturePropagator.IsochoricSplit on a pure-water tank.
 // Invariant: above pure water at equilibrium the pad pressure equals Psat(T).
-// At 25 C Psat = 0.003158 MPa = 0.03158 bar, while the live network tank held
-// 0.316996 bar (10x). The R30 relaxation block is dead for pure water (nUv == 0),
-// so this call isolates the main iteration of the function from all network code.
+// The R30 relaxation block is dead for pure water (nUv == 0), so this call isolates
+// the main iteration of the function from all network code.
+//
+// ПАКЕТ 74-И, Блок 5 (WATERPAD, дооформление без изменения физики): порог 0.005
+// и расчёт НЕ менялись — только документация чисел.
+//
+// ---- Таблица «старый ассерт / новый ассерт» (25 °C, V = 6.63 m3, чистая вода) ----
+//   старый ассерт (v58.9.173, тест физически некорректен):  pBar = 0.31 ± 0.01 bar
+//       — требовал БАГОВОГО значения 0.316996 bar (реальная живая сеть, 10× Psat);
+//   новый ассерт (инвариант Psat):                          |pBar − Psat(25 °C)| ≤ 0.005 bar
+//       — Psat(25 °C) = 0.0316974685 bar, физический фикс-поинт;
+//   СТАРЫЙ АССЕРТ ВОСПРОИЗВОДИЛ ДЕФЕКТ ×10 (0.316996 ≈ 10 × 0.0316997).
+//
+// ---- Источник Psat ----
+//   ComponentLibrary.SaturationPressure(T, out ext, out noData): возвращает МПа,
+//   перевод в бар — ×10 (`psatBar = psatMpa * 10.0`, дословно в обоих тестах ниже).
+//   Фактическое значение при 25 °C: 0.00316974685495237 МПа = 0.0316974685495237 bar
+//   (артефакт IsochoricSplit_24combos.txt, строка grid psatBar=0.0316974685495237).
+//
+// ---- Сопоставление чисел ----
+//   библиотека: 0.0316974685 bar
+//   IF97:       0.031699 bar   → расхождение +1.53e-6 bar (0.0048 %)
+//   шапка (старая запись «0.003158 МПа = 0.03158 bar»): 0.03158 bar
+//              → расхождение −1.1747e-4 bar (0.37 %): запись 0.03158 — округлённая/
+//                ручная, библиотечному значению НЕ равна; расхождение не замалчивается,
+//                но сам тест сравнивается с библиотечным Psat, а не с записи 0.03158.
+//
+// ---- Полоса 24 комбинаций (артефакт новый, new_step\IsochoricSplit_24combos.txt) ----
+//   min pBar = 0.03225469224376291   max pBar = 0.0326430764903933
+//   центр = 0.0324488843670781       ширина = 3.88384246630E-4 bar
+//   nGas = 8.477997304577096E-05 kmol во ВСЕХ 24 строках; inBand=True во всех 24 строках.
 // ==============================================================================
 using System;
 using System.Globalization;

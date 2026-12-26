@@ -21,6 +21,8 @@
 
   <ItemGroup>
         <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+        <Compile Include="HiddenLabelPartsTests.cs" />
+        <Compile Include="ModernWindowsMeasurementsTests.cs" />
         <Compile Include="R34AnalyticTests.cs" />
         <Compile Include="R35AnalyticTests.cs" />
         <Compile Include="BMethodTests.cs" />
@@ -155,6 +157,7 @@
     <Compile Include="R57KlicheImportTests.cs" />
     <Compile Include="BudcadApiTests.cs" /> <!-- v58.9.174 (ЗАДАЧА F/G): тесты API-слоя + сверка руководства -->
     <Compile Include="PropsPlateAlignmentTests.cs" /> <!-- ПАКЕТ 68-И, блок 1: самотест рассинхрона подложка/поле в окне свойств -->
+    <Compile Include="W75ActivationRpcTests.cs" /> <!-- ПАКЕТ 75-И, блок 3: юнит-тесты RPC-активации (без сети) + контракт-тесты Category=Live -->
   </ItemGroup>
 
   <ItemGroup>

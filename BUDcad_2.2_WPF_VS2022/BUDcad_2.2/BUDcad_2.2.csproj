@@ -10,9 +10,9 @@
     <Nullable>disable</Nullable>
     <RootNamespace>TechScheme</RootNamespace>
     <AssemblyName>BUDcad_2.2</AssemblyName>
-    <Version>2.3.56</Version>
-    <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.2.0.0</FileVersion>
+    <Version>2.3.66</Version>
+    <AssemblyVersion>2.3.66.0</AssemblyVersion>
+    <FileVersion>2.3.66.0</FileVersion>
     <LangVersion>latest</LangVersion>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

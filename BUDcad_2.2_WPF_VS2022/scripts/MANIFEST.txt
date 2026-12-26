@@ -1,0 +1,5 @@
+﻿# scripts manifest (ПАКЕТ 74-И, Блок 3 / Q5б, Ж14/R7)
+# generator                      md5(generator)                    output                                md5(output)
+d452961477c7b710e4d96bf5ed7286d5  scripts\gen_palette_json.py  ->  78ace8e630d2649683bacb25f2ce9a01  palette.json
+60ac9537f6c0ff7da48accc5212c8466  scripts\gen_theme_dict.py  ->  13c136118ed25e470383e903ade2744d  BUDcad_2.2.Wpf\Themes\Theme.Dark.xaml
+60ac9537f6c0ff7da48accc5212c8466  scripts\gen_theme_dict.py  ->  517dc76822873f3518047c0401ff2595  BUDcad_2.2.Wpf\Themes\Theme.Light.xaml

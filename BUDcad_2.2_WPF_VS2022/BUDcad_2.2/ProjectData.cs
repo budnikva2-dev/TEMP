@@ -42,6 +42,9 @@ namespace TechScheme
         public string Fill { get; set; }
         public string Outline { get; set; }
         public string Label { get; set; }
+        /// <summary>v2.3.66 (ПАКЕТ 74-И, Блок 1 / санкция Q4): keys of the label sections hidden by the user
+        /// (from SceneObject.HiddenLabelParts). Old projects without the field get an empty list.</summary>
+        public List<string> HiddenLabelParts { get; set; } = new List<string>();
         public double LocalResistance { get; set; } = 5.0;
         public double HeatLossCoeff { get; set; } = 0.0;
         // v58.9.127 (ПРАВКА 90, Блок 6, решение владельца): признак «задано явно» для HeatLossCoeff.

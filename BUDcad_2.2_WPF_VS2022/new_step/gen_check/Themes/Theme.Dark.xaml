@@ -1,0 +1,49 @@
+<!--
+  СГЕНЕРИРОВАНО scripts/gen_theme_dict.py из palette.json (Ж14/R7).
+  РУЧНАЯ ПРАВКА ЗАПРЕЩЕНА — правка только через palette.json + перегенерацию.
+  Тема: тёмная (chrome.dark).
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <FontFamily x:Key="FontTelemetry">Consolas</FontFamily>
+    <FontFamily x:Key="FontUi">Segoe UI Semibold</FontFamily>
+
+    <Color x:Key="ColorBgBase">#FF0B0E13</Color>
+    <SolidColorBrush x:Key="BrushBgBase" Color="{StaticResource ColorBgBase}" />
+    <Color x:Key="ColorBgRaised">#FF141922</Color>
+    <SolidColorBrush x:Key="BrushBgRaised" Color="{StaticResource ColorBgRaised}" />
+    <Color x:Key="ColorPanelL1">#FF1A2029</Color>
+    <SolidColorBrush x:Key="BrushPanelL1" Color="{StaticResource ColorPanelL1}" />
+    <Color x:Key="ColorPanelL2">#FF212A36</Color>
+    <SolidColorBrush x:Key="BrushPanelL2" Color="{StaticResource ColorPanelL2}" />
+    <Color x:Key="ColorDivider">#FF2A3543</Color>
+    <SolidColorBrush x:Key="BrushDivider" Color="{StaticResource ColorDivider}" />
+    <Color x:Key="ColorGridLine">#FF1E2631</Color>
+    <SolidColorBrush x:Key="BrushGridLine" Color="{StaticResource ColorGridLine}" />
+    <Color x:Key="ColorTextPrimary">#FFE8EDF2</Color>
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}" />
+    <Color x:Key="ColorTextSecondary">#FFA6B4C2</Color>
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}" />
+    <Color x:Key="ColorTextMuted">#FF8B99A9</Color>
+    <SolidColorBrush x:Key="BrushTextMuted" Color="{StaticResource ColorTextMuted}" />
+    <Color x:Key="ColorDataCold">#FF00B8D9</Color>
+    <SolidColorBrush x:Key="BrushDataCold" Color="{StaticResource ColorDataCold}" />
+    <Color x:Key="ColorDataHot">#FFFFB300</Color>
+    <SolidColorBrush x:Key="BrushDataHot" Color="{StaticResource ColorDataHot}" />
+    <Color x:Key="ColorDataOk">#FF2ECC71</Color>
+    <SolidColorBrush x:Key="BrushDataOk" Color="{StaticResource ColorDataOk}" />
+    <Color x:Key="ColorDataAlarm">#FFE53935</Color>
+    <SolidColorBrush x:Key="BrushDataAlarm" Color="{StaticResource ColorDataAlarm}" />
+
+    <Color x:Key="ColorStatusOk">#FF50C878</Color>
+    <SolidColorBrush x:Key="BrushStatusOk" Color="{StaticResource ColorStatusOk}" />
+    <Color x:Key="ColorStatusWarn">#FFF0B43C</Color>
+    <SolidColorBrush x:Key="BrushStatusWarn" Color="{StaticResource ColorStatusWarn}" />
+    <Color x:Key="ColorStatusError">#FFDC5050</Color>
+    <SolidColorBrush x:Key="BrushStatusError" Color="{StaticResource ColorStatusError}" />
+    <Color x:Key="ColorStatusNeutral">#FF8291A5</Color>
+    <SolidColorBrush x:Key="BrushStatusNeutral" Color="{StaticResource ColorStatusNeutral}" />
+
+</ResourceDictionary>
