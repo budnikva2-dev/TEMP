@@ -1,0 +1,13 @@
+=== TEMP-DIAG 81-И: Hx_NaN_Probe_FreshIds ===
+dummies=200 firstDummyId=1 lastDummyId=200
+dummyRun errors=0
+art=Hx_NaN_Probe_FreshIds PreferPR=False Items.Count=52 iMeth=33
+fp_lib_first5=Метан:16.04 | Этан:30.07 | Пропан:44.1 | н-Бутан:58.12 | н-Пентан:72.15
+Ids: hot=201 hx=203 sink=202 cIn=1 cOut=2
+t=1 errors=0 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+t=2 errors=0 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+t=3 errors=0 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+t=4 errors=0 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+t=5 errors=0 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+HxThermalT keys=0 anyNaN=False 
+RESULT=PASS

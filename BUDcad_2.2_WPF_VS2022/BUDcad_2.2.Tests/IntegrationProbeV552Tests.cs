@@ -200,10 +200,139 @@ namespace TechScheme.Tests
             var conns = new List<SceneConnection> { cIn, cOut };
             var state = new SimulationState();
             HydraulicResult r = null;
+            // TEMP-DIAG 81-И (удалить после атрибуции): артефакт Hx_NaN_diag.txt пишется на КАЖДОМ прогоне
+            var diag81 = new System.Text.StringBuilder();
+            bool preferPrBefore81 = FlashEngine.PreferPR;
+            diag81.AppendLine("=== TEMP-DIAG 81-И: Hx_PipeTemperaturesFollow ===");
+            diag81.AppendLine("PreferPR_before=" + preferPrBefore81);
+            diag81.AppendLine("ComponentLibrary.Items.Count=" + ComponentLibrary.Items.Count + " iMeth=" + iMeth);
+            // fingerprint библиотеки: имена всех компонентов (хэш) + имена/M первых пяти
+            diag81.AppendLine("fp_lib_first5=" + string.Join(" | ", ComponentLibrary.Items.Take(5).Select(c => c.Name + ":" + c.MolarMass.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))));
+            diag81.AppendLine("Ids: hot=" + hot.Id + " hx=" + hx.Id + " sink=" + sink.Id + " cIn=" + cIn.Id + " cOut=" + cOut.Id);
             for (int t = 1; t <= 5; t++)
             {
                 r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
                 Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3)));
+                // TEMP-DIAG 81-И (удалить после атрибуции): снимок тика
+                {
+                    var ndHot81 = r.Nodes.FirstOrDefault(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxHotOut);
+                    var ndCold81 = r.Nodes.FirstOrDefault(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxColdOut);
+                    var edIn81 = r.Edges.FirstOrDefault(e2 => e2.ConnId == cIn.Id);
+                    var edOut81 = r.Edges.FirstOrDefault(e2 => e2.ConnId == cOut.Id);
+                    double pIn81, pOut81;
+                    bool hasIn81 = state.PipeCellTemperatures.TryGetValue(cIn.Id, out pIn81);
+                    bool hasOut81 = state.PipeCellTemperatures.TryGetValue(cOut.Id, out pOut81);
+                    diag81.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "t={0} hotOut.T={1} coldOut.T={2} pipe[cIn]={3} pipe[cOut]={4} eIn.TIn={5} eIn.TOut={6} eOut.TIn={7} eOut.TOut={8}",
+                        t,
+                        ndHot81 != null ? ndHot81.Temperature.ToString("R") : "no-node",
+                        ndCold81 != null ? ndCold81.Temperature.ToString("R") : "no-node",
+                        hasIn81 ? pIn81.ToString("R") : "absent",
+                        hasOut81 ? pOut81.ToString("R") : "absent",
+                        edIn81 != null ? edIn81.TIn.ToString("R") : "no-edge",
+                        edIn81 != null ? edIn81.TOut.ToString("R") : "no-edge",
+                        edOut81 != null ? edOut81.TIn.ToString("R") : "no-edge",
+                        edOut81 != null ? edOut81.TOut.ToString("R") : "no-edge"));
+                }
+            }
+            string diagPath81 = System.AppContext.BaseDirectory + "Hx_NaN_diag.txt";
+            // TEMP-DIAG 81-И (удалить после атрибуции): базовый дамп (пишется на каждом прогоне)
+            {
+                diag81.AppendLine("PreferPR_after=" + FlashEngine.PreferPR);
+                var hxKeys81 = state.HxThermalT.Keys.OrderBy(k => k).ToList();
+                bool anyNaN81 = false;
+                var hxTxt81 = new System.Text.StringBuilder();
+                foreach (var k81 in hxKeys81)
+                {
+                    var arr81 = state.HxThermalT[k81];
+                    for (int i81 = 0; i81 < arr81.Length; i81++) if (double.IsNaN(arr81[i81])) anyNaN81 = true;
+                    hxTxt81.Append(k81).Append("=[");
+                    hxTxt81.Append(string.Join(",", arr81.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+                    hxTxt81.Append("] ");
+                }
+                diag81.AppendLine("HxThermalT keys=" + hxKeys81.Count + " anyNaN=" + anyNaN81 + " " + hxTxt81.ToString());
+                System.IO.File.WriteAllText(diagPath81, diag81.ToString());
+            }
+            try
+            {
+                Assert.True(state.PipeCellTemperatures.ContainsKey(cOut.Id), "выходная труба ТО не получила температуру из ТО");
+                var hotOut = r.Nodes.First(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxHotOut);
+                Assert.True(Math.Abs(state.PipeCellTemperatures[cOut.Id] - hotOut.Temperature) < 1.5,
+                    $"T ячейки выходной трубы {state.PipeCellTemperatures[cOut.Id]:0.##} ≠ T выхода ТО {hotOut.Temperature:0.##} (первый порядок — допуск ±1.5 °C)");
+                var eOut = r.Edges.First(e2 => e2.ConnId == cOut.Id);
+                Assert.False(double.IsNaN(eOut.TOut), "выноска TOut ребра — NaN");
+            }
+            catch (Exception)
+            {
+                // TEMP-DIAG 81-И (удалить после атрибуции): расширенный дамп при падении
+                var fail81 = new System.Text.StringBuilder(diag81.ToString());
+                fail81.AppendLine("--- FAILURE dump: all r.Nodes with Role=Hx* ---");
+                foreach (var n81 in r.Nodes.Where(n => n.Role.ToString().StartsWith("Hx")))
+                    fail81.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "Node objId={0} role={1} T={2}", n81.ObjId, n81.Role, n81.Temperature.ToString("R")));
+                fail81.AppendLine("PreferPR_after_fail=" + FlashEngine.PreferPR + " ComponentLibrary.Items.Count=" + ComponentLibrary.Items.Count + " iMeth=" + iMeth);
+                System.IO.File.WriteAllText(diagPath81, fail81.ToString());
+                throw;
+            }
+        }
+
+        // ---- TEMP-DIAG 81-И (удалить после атрибуции): временные пробы механизма NaN ----
+        // Общий сценарий проб (тот же, что в Hx_PipeTemperaturesFollow), пишет снимки в sb и выполняет те же ассерты.
+        private static void RunHxNaNProbe81(string artifactName, System.Text.StringBuilder sb)
+        {
+            if (ComponentLibrary.Items.Count == 0) ComponentLibrary.Load();
+            int iMeth = IdxOf("Метанол");
+            sb.AppendLine("art=" + artifactName + " PreferPR=" + FlashEngine.PreferPR + " Items.Count=" + ComponentLibrary.Items.Count + " iMeth=" + iMeth);
+            sb.AppendLine("fp_lib_first5=" + string.Join(" | ", ComponentLibrary.Items.Take(5).Select(c => c.Name + ":" + c.MolarMass.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))));
+            var hot = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Горячий", X = 0, Y = 0, Pressure = 5.0, Temperature = 200.0 };
+            hot.Composition[iMeth] = 1.0; hot.EnsureDefaultNozzles();
+            var sink = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Сток", X = 900, Y = 0, Pressure = 1.0, Temperature = 20.0 };
+            sink.Composition[iMeth] = 1.0; sink.EnsureDefaultNozzles();
+            var hx = new SceneObject { Kind = ObjectKind.HeatExchanger, Name = "ТО", X = 450, Y = 0, HxKF = 50.0, HxHotTemperature = 220.0 };
+            hx.EnsureDefaultNozzles();
+            var cIn = new SceneConnection { Name = "Гор-в", FromId = hot.Id, ToId = hx.Id, FromPort = "main", ToPort = "hot_1", Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
+            var cOut = new SceneConnection { Name = "Гор-из", FromId = hx.Id, ToId = sink.Id, FromPort = "hot_2", ToPort = "main", Diameter = 0.1, Length = 10.0, FrictionFactor = 0.02, Branches = new List<ArmatureBranch>() };
+            sb.AppendLine("Ids: hot=" + hot.Id + " hx=" + hx.Id + " sink=" + sink.Id + " cIn=" + cIn.Id + " cOut=" + cOut.Id);
+            var objs = new List<SceneObject> { hot, sink, hx };
+            var conns = new List<SceneConnection> { cIn, cOut };
+            var state = new SimulationState();
+            HydraulicResult r = null;
+            for (int t = 1; t <= 5; t++)
+            {
+                r = HydraulicEngine.SimulateTick(objs, conns, SimSettings(), state, 1.0);
+                var ndHot = r.Nodes.FirstOrDefault(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxHotOut);
+                var ndCold = r.Nodes.FirstOrDefault(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxColdOut);
+                var edIn = r.Edges.FirstOrDefault(e2 => e2.ConnId == cIn.Id);
+                var edOut = r.Edges.FirstOrDefault(e2 => e2.ConnId == cOut.Id);
+                double pIn, pOut;
+                bool hasIn = state.PipeCellTemperatures.TryGetValue(cIn.Id, out pIn);
+                bool hasOut = state.PipeCellTemperatures.TryGetValue(cOut.Id, out pOut);
+                sb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "t={0} errors={1} hotOut.T={2} coldOut.T={3} pipe[cIn]={4} pipe[cOut]={5} eIn.TIn={6} eIn.TOut={7} eOut.TIn={8} eOut.TOut={9}",
+                    t, r.Errors.Count,
+                    ndHot != null ? ndHot.Temperature.ToString("R") : "no-node",
+                    ndCold != null ? ndCold.Temperature.ToString("R") : "no-node",
+                    hasIn ? pIn.ToString("R") : "absent",
+                    hasOut ? pOut.ToString("R") : "absent",
+                    edIn != null ? edIn.TIn.ToString("R") : "no-edge",
+                    edIn != null ? edIn.TOut.ToString("R") : "no-edge",
+                    edOut != null ? edOut.TIn.ToString("R") : "no-edge",
+                    edOut != null ? edOut.TOut.ToString("R") : "no-edge"));
+                Assert.True(r.Errors.Count == 0, "ошибки: " + string.Join("; ", r.Errors.Take(3)));
+            }
+            {
+                var hxKeys = state.HxThermalT.Keys.OrderBy(k => k).ToList();
+                bool anyNaN = false;
+                var hxTxt = new System.Text.StringBuilder();
+                foreach (var k in hxKeys)
+                {
+                    var arr = state.HxThermalT[k];
+                    for (int i = 0; i < arr.Length; i++) if (double.IsNaN(arr[i])) anyNaN = true;
+                    hxTxt.Append(k).Append("=[");
+                    hxTxt.Append(string.Join(",", arr.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+                    hxTxt.Append("] ");
+                }
+                sb.AppendLine("HxThermalT keys=" + hxKeys.Count + " anyNaN=" + anyNaN + " " + hxTxt.ToString());
             }
             Assert.True(state.PipeCellTemperatures.ContainsKey(cOut.Id), "выходная труба ТО не получила температуру из ТО");
             var hotOut = r.Nodes.First(n => n.ObjId == hx.Id && n.Role == NozzleRole.HxHotOut);
@@ -211,6 +340,72 @@ namespace TechScheme.Tests
                 $"T ячейки выходной трубы {state.PipeCellTemperatures[cOut.Id]:0.##} ≠ T выхода ТО {hotOut.Temperature:0.##} (первый порядок — допуск ±1.5 °C)");
             var eOut = r.Edges.First(e2 => e2.ConnId == cOut.Id);
             Assert.False(double.IsNaN(eOut.TOut), "выноска TOut ребра — NaN");
+        }
+
+        // TEMP-DIAG 81-И (удалить после атрибуции): проба PreferPR=true
+        [Fact]
+        public void Hx_NaN_Probe_PreferPR_True()
+        {
+            bool savedPreferPR = FlashEngine.PreferPR;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== TEMP-DIAG 81-И: Hx_NaN_Probe_PreferPR_True ===");
+            try
+            {
+                FlashEngine.PreferPR = true;
+                RunHxNaNProbe81("Hx_NaN_Probe_PreferPR_True", sb);
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("RESULT=FAIL " + ex.GetType().Name + ": " + ex.Message);
+                sb.AppendLine("PreferPR_after_fail=" + FlashEngine.PreferPR);
+                System.IO.File.WriteAllText(System.AppContext.BaseDirectory + "Hx_NaN_Probe_PreferPR_True.txt", sb.ToString());
+                throw;
+            }
+            finally
+            {
+                FlashEngine.PreferPR = savedPreferPR;
+            }
+            sb.AppendLine("RESULT=PASS");
+            System.IO.File.WriteAllText(System.AppContext.BaseDirectory + "Hx_NaN_Probe_PreferPR_True.txt", sb.ToString());
+        }
+
+        // TEMP-DIAG 81-И (удалить после атрибуции): проба со сдвинутыми Id (200 фиктивных объектов)
+        [Fact]
+        public void Hx_NaN_Probe_FreshIds()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== TEMP-DIAG 81-И: Hx_NaN_Probe_FreshIds ===");
+            try
+            {
+                // Сдвиг статических счётчиков Id: 200 фиктивных объектов и один «прогон» с ними.
+                var dummies = new List<SceneObject>();
+                for (int i = 0; i < 200; i++)
+                {
+                    var dummy = new SceneObject { Kind = ObjectKind.TerminalPoint, Name = "Фиктивный-" + i, X = i, Y = 0, Pressure = 1.0, Temperature = 20.0 };
+                    dummy.EnsureDefaultNozzles();
+                    dummies.Add(dummy);
+                }
+                sb.AppendLine("dummies=" + dummies.Count + " firstDummyId=" + dummies[0].Id + " lastDummyId=" + dummies[dummies.Count - 1].Id);
+                try
+                {
+                    var dummyState = new SimulationState();
+                    var dummyResult = HydraulicEngine.SimulateTick(dummies, new List<SceneConnection>(), SimSettings(), dummyState, 1.0);
+                    sb.AppendLine("dummyRun errors=" + (dummyResult != null ? dummyResult.Errors.Count : -1));
+                }
+                catch (Exception exDummy)
+                {
+                    sb.AppendLine("dummyRun threw " + exDummy.GetType().Name + ": " + exDummy.Message);
+                }
+                RunHxNaNProbe81("Hx_NaN_Probe_FreshIds", sb);
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("RESULT=FAIL " + ex.GetType().Name + ": " + ex.Message);
+                System.IO.File.WriteAllText(System.AppContext.BaseDirectory + "Hx_NaN_Probe_FreshIds.txt", sb.ToString());
+                throw;
+            }
+            sb.AppendLine("RESULT=PASS");
+            System.IO.File.WriteAllText(System.AppContext.BaseDirectory + "Hx_NaN_Probe_FreshIds.txt", sb.ToString());
         }
 
         // ---- Эталон ревью п.5/56: fingerprint не меняется от фазных составов ----

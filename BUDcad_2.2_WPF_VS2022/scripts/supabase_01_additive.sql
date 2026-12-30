@@ -17,6 +17,13 @@
 --   * ни одного изменения существующих функций (prune_activity и т.п.);
 --   * ни одного изменения OfflineGuard / локальной лицензии / кодов.
 --
+-- ХРАНЕНИЕ ОТКРЫТОГО ПАРОЛЯ (ПАКЕТ 77-И, БЛОК 1.3):
+--   users.password хранится ОТКРЫТЫМ ТЕКСТОМ ПО САНКЦИИ ВЛАДЕЛЬЦА — пароль
+--   ПОКАЗЫВАЕТСЯ владельцу в панели Yaseek (панель papa-only, вызов идёт
+--   серверным ключом Yaseek). Защита — закрытие anon на фазе 2 (доступ к users
+--   только серверным ключом). ОСТАТОЧНЫЙ РИСК: бэкап БД и сервисный ключ
+--   открывают доступ к открытым паролям; это принятое владельцем решение.
+--
 -- ПОРЯДОК ПРИМЕНЕНИЯ: один раз целиком в SQL-редакторе Supabase под ролью
 -- postgres. Клиент до применения работает по-старому (аддитивность).
 --
@@ -80,6 +87,31 @@ ALTER TABLE public.login_requests ENABLE ROW LEVEL SECURITY;
 -- Индекс под лимит запросов «не более 3 с machine_id за час».
 CREATE INDEX IF NOT EXISTS login_requests_machine_created_idx
     ON public.login_requests (machine_id, created_at DESC);
+
+-- =============================================================================
+-- 1.2а Таблица login_grants (ПАКЕТ 76-И, БЛОК 3.1, вариант А): ВРЕМЕННАЯ выдача —
+-- отдельная сущность со сроком и числом использований, привязанная к пользователю
+-- приложения (по умолчанию 001 BUDCAD). Постоянный users.logins_left при временном
+-- входе НЕ уменьшается — его расходуется только эта таблица.
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.login_grants (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id       int  NOT NULL,
+    app_id        int,
+    logins_total  int  NOT NULL DEFAULT 1,
+    logins_left   int  NOT NULL DEFAULT 1,
+    request_id    uuid,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    expires_at    timestamptz NOT NULL,
+    used_at       timestamptz
+);
+
+-- Доступ только через SECURITY DEFINER функции: RLS включён, ПОЛИТИК ДЛЯ anon НЕТ.
+ALTER TABLE public.login_grants ENABLE ROW LEVEL SECURITY;
+
+-- Поиск активной выдачи пользователя (расход в redeem_code).
+CREATE INDEX IF NOT EXISTS login_grants_user_left_idx
+    ON public.login_grants (user_id, expires_at);
 
 -- =============================================================================
 -- 1.3 Функции (все: SECURITY DEFINER, search_path фиксирован, владелец postgres)
@@ -172,8 +204,9 @@ $$;
 
 -- -----------------------------------------------------------------------------
 -- redeem_code: ввод одноразового кода. Атомарно: проверка секрета/срока/хеша кода,
--- пометка used, списание 1 входа (UPDATE ... WHERE logins_left > 0 RETURNING),
+-- пометка used, списание 1 входа ИЗ ВРЕМЕННОЙ ВЫДАЧИ (login_grants),
 -- запись login_history. Повторный ввод того же кода невозможен (статус used).
+-- ПАКЕТ 76-И (БЛОК 3.1, вариант А): постоянный users.logins_left НЕ уменьшается.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.redeem_code(
     p_request_id uuid,
@@ -221,12 +254,21 @@ BEGIN
         RETURN QUERY SELECT false, NULL::int, NULL::int; RETURN;
     END IF;
 
-    -- Атомарное списание входа: строка обновится только при logins_left > 0.
-    UPDATE public.users u
-       SET logins_left = u.logins_left - 1
-     WHERE u.id = v_user_id
-       AND u.logins_left > 0
-    RETURNING u.logins_left INTO v_left;
+    -- ПАКЕТ 76-И (БЛОК 3.1, вариант А): списывается ВРЕМЕННАЯ выдача (login_grants),
+    -- постоянный users.logins_left НЕ уменьшается. Берём самую раннюю активную выдачу.
+    UPDATE public.login_grants g
+       SET logins_left = g.logins_left - 1,
+           used_at = now()
+     WHERE g.id = (
+            SELECT g2.id
+            FROM public.login_grants g2
+            WHERE g2.user_id = v_user_id
+              AND g2.logins_left > 0
+              AND g2.expires_at > now()
+            ORDER BY g2.expires_at, g2.created_at
+            LIMIT 1
+            FOR UPDATE)
+    RETURNING g.logins_left INTO v_left;
     IF v_left IS NULL THEN
         RETURN QUERY SELECT false, v_user_id, 0; RETURN;
     END IF;
@@ -330,14 +372,32 @@ END;
 $$;
 
 -- -----------------------------------------------------------------------------
+-- resolve_app: id приложения по app_code (клиентский трекер активности).
+-- ПАКЕТ 76-И (БЛОК 2.1): клиент больше НЕ читает таблицу apps — только эта функция.
+-- Неизвестный код → NULL (без исключения).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.resolve_app(p_app_code text)
+RETURNS int
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+    SELECT a.id FROM public.apps a WHERE a.app_code = p_app_code LIMIT 1;
+$$;
+
+-- -----------------------------------------------------------------------------
 -- approve_request: ТОЛЬКО service_role (Yaseek). Генерирует одноразовый код
 -- (8 символов из алфавита дневного кода BUDcad), пишет только его bcrypt-хеш,
 -- срок 10 минут, возвращает ОТКРЫТЫЙ код ОДИН РАЗ (показать в Yaseek).
--- D3: создаёт пользователя, если его нет, и пополняет входы на p_logins_grant.
+-- D3 / БЛОК 3.1–3.2: создаёт пользователя со СЛУЧАЙНЫМ паролем (хеш, пароль никому
+-- не известен) и ВРЕМЕННУЮ выдачу в login_grants на p_logins_grant входов;
+-- постоянный users.logins_left НЕ меняется.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.approve_request(
     p_request_id  uuid,
-    p_logins_grant int DEFAULT 1)
+    p_logins_grant int DEFAULT 1,
+    p_days int DEFAULT 7) -- ПАКЕТ 79-И, блок 3.2: срок выдачи — параметр (санкция владельца: 7 дней, не 30)
 RETURNS TABLE (ok boolean, code text, expires_at timestamptz, user_id int, logins_left int)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -351,8 +411,11 @@ DECLARE
     v_user_id int;
     v_left   int;
     v_exp    timestamptz := now() + interval '10 minutes';
+    v_grant_exp timestamptz := now() + (greatest(coalesce(p_days, 7), 1) * interval '1 day'); -- ПАКЕТ 79-И, блок 3.2: срок временной выдачи — параметр p_days (дефолт 7 дней, санкция владельца)
+    v_grant_id uuid;
     i        int;
     v_byte   int;
+    v_pwd    text;
 BEGIN
     -- Защита в дополнение к грантам: вызов разрешён только service_role.
     v_role := NULLIF(current_setting('request.jwt.claim.role', true), '');
@@ -384,23 +447,31 @@ BEGIN
         v_code := v_code || substr('0123456789DFGJLNQRSUVWZ', 1 + (v_byte % 23), 1);
     END LOOP;
 
-    -- D3: пользователь создаётся, если его нет; входы пополняются.
+    -- D3 / БЛОК 3.2: пользователь создаётся со СЛУЧАЙНЫМ паролем.
+    -- ПАКЕТ 77-И (БЛОК 1.1): открытый пароль пишется в users.password — по санкции
+    -- владельца он ПОКАЗЫВАЕТСЯ в панели Yaseek; вторая колонка — bcrypt-хеш
+    -- password_hash. NULL больше не используется. Из самой функции открытый пароль
+    -- по-прежнему НЕ возвращается (наружу отдаётся только одноразовый код).
     SELECT u.id INTO v_user_id
     FROM public.users u
     WHERE u.app_id = v_row.app_id AND u.username = v_row.username
     LIMIT 1;
 
     IF v_user_id IS NULL THEN
+        v_pwd := encode(gen_random_bytes(24), 'hex');
         INSERT INTO public.users (app_id, username, password, password_hash, logins_left)
-        VALUES (v_row.app_id, v_row.username, NULL, NULL, v_grant)
+        VALUES (v_row.app_id, v_row.username, v_pwd, crypt(v_pwd, gen_salt('bf', 10)), 0)
         RETURNING id INTO v_user_id;
-        v_left := v_grant;
-    ELSE
-        UPDATE public.users u
-           SET logins_left = coalesce(u.logins_left, 0) + v_grant
-         WHERE u.id = v_user_id
-        RETURNING u.logins_left INTO v_left;
     END IF;
+
+    -- БЛОК 3.1 (вариант А): временная выдача — отдельная сущность; постоянный
+    -- users.logins_left НЕ меняется (ни при создании, ни при пополнении).
+    INSERT INTO public.login_grants
+        (user_id, app_id, logins_total, logins_left, request_id, created_at, expires_at)
+    VALUES
+        (v_user_id, v_row.app_id, v_grant, v_grant, p_request_id, now(), v_grant_exp)
+    RETURNING id INTO v_grant_id;
+    v_left := v_grant;
 
     UPDATE public.login_requests r
        SET status       = 'approved',
@@ -447,6 +518,47 @@ BEGIN
 END;
 $$;
 
+-- -----------------------------------------------------------------------------
+-- set_user_password (ПАКЕТ 76-И, БЛОК 3.3): создание/смена пароля из Yaseek.
+-- Пншет и открытый password (до фазы 2), и bcrypt-хеш password_hash ОДНОЙ функцией.
+-- ТОЛЬКО service_role: вызывает Yaseek серверным ключом, клиент — никогда.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_user_password(
+    p_user_id  int,
+    p_password text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+    v_role text;
+    v_rows int;
+BEGIN
+    v_role := NULLIF(current_setting('request.jwt.claim.role', true), '');
+    IF v_role IS NULL THEN
+        v_role := coalesce(
+            (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'), '');
+    END IF;
+    IF v_role <> 'service_role' THEN
+        RAISE EXCEPTION 'forbidden' USING ERRCODE = 'BC403';
+    END IF;
+
+    IF p_user_id IS NULL OR p_password IS NULL
+       OR length(p_password) = 0 OR length(p_password) > 100 THEN
+        RAISE EXCEPTION 'bad_arguments' USING ERRCODE = 'BC400';
+    END IF;
+
+    UPDATE public.users u
+       SET password      = p_password,
+           password_hash = crypt(p_password, gen_salt('bf', 10))
+     WHERE u.id = p_user_id;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+
+    RETURN v_rows > 0;
+END;
+$$;
+
 -- Владелец функций — postgres (как требует фаза 1). Ошибка смены владельца
 -- не валит миграцию: она лишь фиксируется в NOTICE.
 DO $$
@@ -460,7 +572,8 @@ BEGIN
         WHERE n.nspname = 'public'
           AND p.proname IN ('request_login', 'poll_request', 'redeem_code',
                             'verify_login', 'log_code_login',
-                            'approve_request', 'reject_request')
+                            'approve_request', 'reject_request', 'resolve_app',
+                            'set_user_password')
     LOOP
         BEGIN
             EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', r.sig);
@@ -482,8 +595,10 @@ REVOKE EXECUTE ON FUNCTION public.poll_request(uuid, text)         FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.redeem_code(uuid, text, text)    FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.verify_login(text, text, text)   FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.log_code_login(text, text)       FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.approve_request(uuid, int)       FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.approve_request(uuid, int, int) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.reject_request(uuid)             FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.resolve_app(text)                FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.set_user_password(int, text)     FROM PUBLIC;
 
 -- Клиентские функции — роли anon (клиент ходит с publishable-ключом).
 -- approve/reject — только service_role, роли anon НЕ выдаются.
@@ -495,21 +610,24 @@ BEGIN
         GRANT EXECUTE ON FUNCTION public.redeem_code(uuid, text, text)   TO anon;
         GRANT EXECUTE ON FUNCTION public.verify_login(text, text, text)  TO anon;
         GRANT EXECUTE ON FUNCTION public.log_code_login(text, text)      TO anon;
+        GRANT EXECUTE ON FUNCTION public.resolve_app(text)               TO anon;
     ELSE
         RAISE NOTICE 'роль anon отсутствует — гранты клиентских функций пропущены';
     END IF;
 
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
-        GRANT EXECUTE ON FUNCTION public.approve_request(uuid, int) TO service_role;
+        GRANT EXECUTE ON FUNCTION public.approve_request(uuid, int, int) TO service_role;
         GRANT EXECUTE ON FUNCTION public.reject_request(uuid)       TO service_role;
+        GRANT EXECUTE ON FUNCTION public.set_user_password(int, text) TO service_role;
     ELSE
         RAISE NOTICE 'роль service_role отсутствует — гранты approve/reject пропущены';
     END IF;
 
     -- Подстраховка: даже если anon получит грант по умолчанию — отзываем.
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        REVOKE EXECUTE ON FUNCTION public.approve_request(uuid, int) FROM anon;
+        REVOKE EXECUTE ON FUNCTION public.approve_request(uuid, int, int) FROM anon;
         REVOKE EXECUTE ON FUNCTION public.reject_request(uuid)       FROM anon;
+        REVOKE EXECUTE ON FUNCTION public.set_user_password(int, text) FROM anon;
     END IF;
 END $$;
 

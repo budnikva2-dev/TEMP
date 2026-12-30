@@ -8,6 +8,7 @@
 // чтения/применения полей — 1:1 (OnFormClosed по DialogResult.OK).
 // ============================================================================
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -61,14 +62,16 @@ namespace TechScheme
             {
                 var l = new Label { Text = text, AutoSize = false, Width = 356, Height = 34, ForeColor = pal.IsDark ? Color.FromArgb(128, 137, 152) : Color.FromArgb(112, 122, 136), Location = new Point(2, y), Font = new Font("Segoe UI", 8f) };
                 _rows.Controls.Add(l);
-                y += 38;
+                // ПАКЕТ 76-И: +6 px — центрированная подпись следующей строки поднимается на 5 px
+                y += 44;
             }
             void Check(string text, CheckBox chk)
             {
                 chk.Text = text;
                 chk.AutoSize = false; chk.Width = 356; chk.Height = 34; chk.Location = new Point(2, y); chk.ForeColor = pal.FormFg;
                 _rows.Controls.Add(chk);
-                y += 38;
+                // ПАКЕТ 76-И: +6 px — та же причина (центровка подписи следующей строки)
+                y += 44;
             }
 
             Section("Решатель");
@@ -154,8 +157,69 @@ namespace TechScheme
             AcceptButton = ok;
             CancelButton = cancel;
 
+            // ПАКЕТ 76-И: центровка подписей по фактическому центру полей (см. SyncRowLabels).
+            SyncRowLabels();
+
             // Доставка 27.12: финальный проход — хром полей
             ModernUi.Chrome(_rows);
+        }
+
+        /// <summary>ПАКЕТ 76-И: центровка подписей (LabelTag) по фактическому центру своих полей.
+        /// Хендлы полей создаются до замера (иначе Height дефолтный, а не фактический), поэтому
+        /// метод вызывается и после постройки панели, и в OnShown — когда хендлы уже есть.
+        /// Ход прокрутки (AutoScrollMinSize) ставится по фактическому низу содержимого.</summary>
+        private void SyncRowLabels()
+        {
+            var fields = new List<Control>();
+            var labels = new List<Label>();
+            foreach (Control c in _rows.Controls)
+            {
+                if (c is TextBox || c is NumericUpDown || c is ComboBox) fields.Add(c);
+                else if (c is Label l && (l.Tag as string) == ModernUi.LabelTag) labels.Add(l);
+            }
+            var used = new HashSet<Label>();
+            foreach (var f in fields)
+            {
+                // реализация хендла до замера: без неё Height — дефолтный, а не фактический
+                f.CreateControl();
+                int fc = f.Top + f.Height / 2;
+                Label best = null;
+                int bestD = int.MaxValue;
+                foreach (var l in labels)
+                {
+                    if (used.Contains(l) || l.Left >= f.Left) continue;
+                    int d = Math.Abs(l.Top + l.Height / 2 - fc);
+                    if (d < bestD && d <= 30) { bestD = d; best = l; }
+                }
+                if (best == null) continue;
+                int top = f.Top + f.Height / 2 - best.Height / 2;
+                // центрированная подпись не должна залезать в контрол предыдущей строки
+                int prevBottom = int.MinValue;
+                foreach (Control c in _rows.Controls)
+                {
+                    if (c == f || c == best) continue;
+                    if (c.Bottom <= f.Top && c.Bottom > prevBottom) prevBottom = c.Bottom;
+                }
+                if (prevBottom != int.MinValue && top < prevBottom + 2) top = prevBottom + 2;
+                best.Top = top;
+                used.Add(best);
+            }
+            // AutoScroll-панель держит координаты детей в клиентских единицах (с учётом прокрутки).
+            int scrollY = _rows.AutoScrollPosition.Y;
+            int maxBottom = 0;
+            foreach (Control c in _rows.Controls)
+            {
+                int bottom = c.Bottom - scrollY;
+                if (bottom > maxBottom) maxBottom = bottom;
+            }
+            _rows.AutoScrollMinSize = new Size(0, maxBottom + 5);
+        }
+
+        /// <summary>ПАКЕТ 76-И: после создания хендлов высоты полей окончательные — центруем повторно.</summary>
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            SyncRowLabels();
         }
 
         private static NumericUpDown Num(decimal min, decimal max, decimal val, int decimals)

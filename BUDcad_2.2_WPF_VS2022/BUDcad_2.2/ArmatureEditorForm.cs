@@ -352,6 +352,10 @@ namespace TechScheme
                 f.Controls.Add(ModernUi.ActionsBar(ok, cancel));
                 f.AcceptButton = ok;
                 f.CancelButton = cancel;
+                // ПАКЕТ 79-И: центровка подписей по фактическому центру полей (образец —
+                // ConnectionPropertiesForm.SyncRowLabels); повторно — в Shown, когда хендлы есть.
+                SyncRowLabels(panel);
+                f.Shown += (s, e) => SyncRowLabels(panel);
                 // v91 (ревью 17:3x, Н.11): предупреждение показывается при попытке СОХРАНИТЬ (OK),
                 // а не при КАЖДОМ открытии диалога — просмотр с «Отмена» больше не раздражает.
                 // NaN/Inf добавлены в условие (старые сравнения их не ловили — двойной дефект Н.2).
@@ -414,6 +418,58 @@ namespace TechScheme
             }
         }
 
+        /// <summary>ПАКЕТ 79-И: центровка подписей (LabelTag) по фактическому центру своих полей
+        /// (образец — ConnectionPropertiesForm.SyncRowLabels). Хендлы полей создаются до замера
+        /// (иначе Height дефолтный, а не фактический), поэтому метод вызывается и после сборки
+        /// панели, и в Shown диалога — когда хендлы уже есть. AutoScrollMinSize — по фактическому низу.</summary>
+        private static void SyncRowLabels(Panel panel)
+        {
+            if (panel == null) return;
+            var fields = new List<Control>();
+            var labels = new List<Label>();
+            foreach (Control c in panel.Controls)
+            {
+                if (c is TextBox || c is NumericUpDown || c is ComboBox) fields.Add(c);
+                else if (c is Label l && (l.Tag as string) == ModernUi.LabelTag) labels.Add(l);
+            }
+            var used = new HashSet<Label>();
+            foreach (var f in fields)
+            {
+                // реализация хендла до замера: без неё Height — дефолтный, а не фактический
+                f.CreateControl();
+                int fc = f.Top + f.Height / 2;
+                Label best = null;
+                int bestD = int.MaxValue;
+                foreach (var l in labels)
+                {
+                    if (used.Contains(l) || l.Left >= f.Left) continue;
+                    int d = Math.Abs(l.Top + l.Height / 2 - fc);
+                    if (d < bestD && d <= 30) { bestD = d; best = l; }
+                }
+                if (best == null) continue;
+                int top = f.Top + f.Height / 2 - best.Height / 2;
+                // центрированная подпись не должна залезать в контрол предыдущей строки
+                int prevBottom = int.MinValue;
+                foreach (Control c in panel.Controls)
+                {
+                    if (c == f || c == best) continue;
+                    if (c.Bottom <= f.Top && c.Bottom > prevBottom) prevBottom = c.Bottom;
+                }
+                if (prevBottom != int.MinValue && top < prevBottom + 2) top = prevBottom + 2;
+                best.Top = top;
+                used.Add(best);
+            }
+            // AutoScroll-панель держит координаты детей в клиентских единицах (с учётом прокрутки).
+            int scrollY = panel.AutoScrollPosition.Y;
+            int maxBottom = 0;
+            foreach (Control c in panel.Controls)
+            {
+                int bottom = c.Bottom - scrollY;
+                if (bottom > maxBottom) maxBottom = bottom;
+            }
+            panel.AutoScrollMinSize = new Size(0, maxBottom + 5);
+        }
+
         private string Prompt(string title, string initial)
         {
             var pal = ThemeManager.GetPalette(ThemeManager.CurrentDark);
@@ -430,6 +486,9 @@ namespace TechScheme
                 f.Controls.Add(panel);
                 f.Controls.Add(ModernUi.ActionsBar(ok, cancel));
                 f.AcceptButton = ok; f.CancelButton = cancel;
+                // ПАКЕТ 79-И: центровка подписи «Новое имя» по фактическому центру TextBox
+                SyncRowLabels(panel);
+                f.Shown += (s, e) => SyncRowLabels(panel);
                 return ThemeManager.ShowDialogFade(f, this) == DialogResult.OK ? tb.Text : null;
             }
         }

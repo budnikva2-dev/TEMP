@@ -340,9 +340,10 @@ namespace TechScheme
 
         private const string CodeAlphabet = "0123456789DFGJLNQRSUVWZ";
 
-        private string GenerateDailyCode(int dayOffset = 0)
+        /// <summary>w76: ядро дневного кода по строке даты «yyyyMMdd» (алгоритм/соль/алфавит/длина
+        /// НЕ менялись с 75-И: MD5(дата + соль), 8 символов по модулю алфавита).</summary>
+        internal static string DailyCodeForDate(string dateStr)
         {
-            string dateStr = DateTime.Now.AddDays(dayOffset).ToString("yyyyMMdd");
             using (var md5 = MD5.Create())
             {
                 byte[] inputBytes = Encoding.ASCII.GetBytes(dateStr + Salt);
@@ -353,6 +354,20 @@ namespace TechScheme
                     sb.Append(CodeAlphabet[hashBytes[i] % CodeAlphabet.Length]);
                 return sb.ToString();
             }
+        }
+
+        private string GenerateDailyCode(int dayOffset = 0)
+        {
+            string dateStr = DateTime.Now.AddDays(dayOffset).ToString("yyyyMMdd");
+            return DailyCodeForDate(dateStr);
+        }
+
+        /// <summary>w76 (санкция 2): тот же дневной код, но по дате UTC+5 — так его считает Yaseek
+        /// (UtcNow + 300 минут). Принимаем ОБА варианта: локальную дату и дату UTC+5.</summary>
+        private string GenerateDailyCodeUtc5(int dayOffset = 0)
+        {
+            string dateStr = DateTime.UtcNow.AddHours(5).AddDays(dayOffset).ToString("yyyyMMdd");
+            return DailyCodeForDate(dateStr);
         }
 
         private void ActivationForm_Paint(object sender, PaintEventArgs e)
@@ -427,8 +442,9 @@ namespace TechScheme
                 return;
             }
 
-            // 3. ЕЖЕДНЕВНЫЙ КОД
-            if (string.IsNullOrEmpty(password) && login == GenerateDailyCode())
+            // 3. ЕЖЕДНЕВНЫЙ КОД — w76 (санкция 2): принимается код по ЛОКАЛЬНОЙ дате ИЛИ по дате UTC+5
+            // (второй вариант считает Yaseek: UtcNow + 300 минут). Алгоритм/соль/алфавит/длина не менялись.
+            if (string.IsNullOrEmpty(password) && (login == GenerateDailyCode() || login == GenerateDailyCodeUtc5()))
             {
                 OfflineGuard.SaveLoginDate(); // <--- ЗАПИСЬ В ЖУРНАЛ
                 _ = WriteCodeLoginHistoryAsync("вход по дневному коду"); // w49: фиксация и кодового входа

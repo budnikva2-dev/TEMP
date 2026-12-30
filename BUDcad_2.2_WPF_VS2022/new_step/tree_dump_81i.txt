@@ -1,0 +1,47 @@
+﻿HEAD: ff29340
+FILES: 271
+ M BUDcad_2.2.Tests/BUDcad_2.2.Tests.csproj
+ M BUDcad_2.2.Tests/Etalons/Hen/manifest.txt
+ M BUDcad_2.2.Tests/W75ActivationRpcTests.cs
+ M BUDcad_2.2/ActivationForm.cs
+ M BUDcad_2.2/ActivityTracker.cs
+ M BUDcad_2.2/ArmatureEditorForm.cs
+ M BUDcad_2.2/ConnectionPropertiesForm.cs
+ M BUDcad_2.2/DisplaySettingsForm.cs
+ M BUDcad_2.2/HydraulicsSettingsForm.cs
+ M new_step/yaseek_instruction_75i.md
+ M scripts/supabase_01_additive.sql
+?? ../.opencode/
+?? ../AGENTS.md
+?? .opencode/
+?? AGENTS.md
+?? BUDcad_2.2.Tests/Etalons/Hen/HEN_CROSS.png
+?? BUDcad_2.2.Tests/Etalons/Hen/HEN_DEMO.png
+?? BUDcad_2.2.Tests/Etalons/Hen/HEN_TWOEX.png
+?? BUDcad_2.2.Tests/SyncRowLabelsMeasurementsTests.cs
+?? BUDcad_2.2.Tests/W77GrantTests.cs
+?? BUDcad_2.2.Wpf/.opencode/
+?? BUDcad_2.2.Wpf/AGENTS.md
+?? HIST.txt
+?? new_step/manifest_76i.txt
+?? new_step/manifest_79i_after.txt
+?? new_step/manifest_79i_before.txt
+?? new_step/manifest_80i_after.txt
+?? new_step/manifest_80i_before.txt
+?? new_step/manifest_81i_before.txt
+?? new_step/tree_dump_76i.txt
+?? new_step/tree_dump_79i.txt
+?? new_step/tree_dump_79i_after.txt
+?? new_step/tree_dump_80i.txt
+?? new_step/tree_dump_80i_after.txt
+?? new_step/tree_dump_81i.txt
+?? new_step/yaseek_instruction_76i.md
+?? new_step/yaseek_instruction_77i.md
+?? scripts/supabase_02_functions.sql
+?? ../vs74_task2/
+--- md5 control ---
+BUDcad_2.2.Tests\IntegrationProbeV552Tests.cs | 19817 | 4C364BA28A3A9608AB77C03671755CF8
+BUDcad_2.2.Tests\SyncRowLabelsMeasurementsTests.cs | 17699 | C89100CA52B05E2043AEAFD0D4D6EF41
+BUDcad_2.2\ArmatureEditorForm.cs | 30731 | EB9CB00F8526313C2C1D4DDD573E3A07
+BUDcad_2.2\DisplaySettingsForm.cs | 19058 | 05DED10990A9342792A9C590DB140568
+BUDcad_2.2\HydraulicEngine.cs | 326403 | B8E7847CBAE2CF6FD61C93D92EF65F3D

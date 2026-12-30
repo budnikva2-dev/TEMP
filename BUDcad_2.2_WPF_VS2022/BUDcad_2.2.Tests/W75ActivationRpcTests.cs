@@ -123,6 +123,44 @@ namespace TechScheme.Tests
             Assert.Contains("OfflineGuard.IsTimeRolledBack()", src);
         }
 
+        // ---------- w76 (санкция 2): дневной код — локальная дата ИЛИ дата UTC+5 ----------
+
+        [Fact]
+        public void DailyCode_LocalDate_Or_Utc5_BothAccepted_AlgorithmUnchanged()
+        {
+            string alphabet = Const("CodeAlphabet");
+            Assert.Equal(23, alphabet.Length);
+            Assert.Equal("BUDcad_Secret_Salt_2026", Const("Salt"));
+
+            var core = typeof(ActivationForm).GetMethod("DailyCodeForDate", PrivStatic);
+            Assert.NotNull(core);
+
+            // зеркало алгоритма: MD5(yyyyMMdd + соль), 8 символов по модулю алфавита
+            const string dateStr = "20260101";
+            byte[] hash;
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                hash = md5.ComputeHash(Encoding.ASCII.GetBytes(dateStr + Const("Salt")));
+            var sb = new StringBuilder(8);
+            for (int i = 0; i < 8; i++) sb.Append(alphabet[hash[i] % alphabet.Length]);
+
+            string code = (string)core.Invoke(null, new object[] { dateStr });
+            Assert.Equal(8, code.Length);
+            Assert.Equal(sb.ToString(), code); // формула НЕ изменилась
+            Assert.All(code.ToCharArray(), ch => Assert.Contains(ch, alphabet));
+
+            string src = File.ReadAllText(RepoFile("BUDcad_2.2/ActivationForm.cs"));
+            // оба варианта даты принимаются в одной ветке входа
+            Assert.Contains("login == GenerateDailyCode() || login == GenerateDailyCodeUtc5()", src);
+            Assert.Contains("DateTime.UtcNow.AddHours(5)", src); // как считает Yaseek (UTC+5)
+            // клиент передаёт свой код приложения в verify_login (реестр 001/002/003/004)
+            Assert.Contains("\"p_app_code\", AppCode", src);
+
+            string sql = File.ReadAllText(RepoFile("scripts/supabase_01_additive.sql"));
+            // функции ищут приложение по коду (реестр расширяемый) и есть resolve_app для трекера
+            Assert.Contains("WHERE a.app_code = p_app_code", sql);
+            Assert.Contains("FUNCTION public.resolve_app", sql);
+        }
+
         // ---------- 3.1: локальное состояние (machine_id, секрет запроса) ----------
 
         [Fact]
@@ -206,7 +244,14 @@ namespace TechScheme.Tests
                                 .Where(l => l.Length > 0 && !l.StartsWith("--"))
                                 .ToArray();
 
+            // ПАКЕТ 80-И, БЛОК 1.3 (уточнение правила для файла 01):
+            // запрещены DROP TABLE / DROP POLICY / TRUNCATE / REVOKE на таблицы;
+            // DROP FUNCTION в файле 01 не встречается вовсе.
             Assert.DoesNotContain(statements, l => l.StartsWith("DROP ", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("DROP FUNCTION", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("DROP TABLE", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("DROP POLICY", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("TRUNCATE", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(statements, l => l.StartsWith("REVOKE ", StringComparison.OrdinalIgnoreCase)
                                                    && !l.Contains("EXECUTE ON FUNCTION"));
             // клиентские функции выданы anon, approve/reject — только service_role
@@ -214,6 +259,69 @@ namespace TechScheme.Tests
                                              && l.EndsWith("TO anon;"));
             Assert.Contains(statements, l => l.Contains("GRANT EXECUTE ON FUNCTION public.approve_request")
                                              && l.EndsWith("TO service_role;"));
+        }
+
+        // ПАКЕТ 80-И, БЛОК 1.3: SQL-функции фазы 2 (scripts\supabase_02_functions.sql).
+        // Разрешён РОВНО один DROP FUNCTION (снятие устаревшей перегрузки approve_request).
+        // spend_login: SECURITY DEFINER, фиксированный search_path, bcrypt через crypt,
+        // атомарное списание входа (WHERE logins_left > 0 ... RETURNING) и GRANT только anon.
+        [Fact]
+        public void SqlFunctions_Phase2_SpendLogin_AtomicDebit_OnlyOneDropFunction()
+        {
+            string sql = File.ReadAllText(RepoFile("scripts/supabase_02_functions.sql"));
+
+            // строки-операторы (без комментариев)
+            var statements = sql.Split('\n')
+                                .Select(l => l.Trim())
+                                .Where(l => l.Length > 0 && !l.StartsWith("--"))
+                                .ToArray();
+
+            // снятие устаревшей перегрузки: ровно один DROP FUNCTION
+            var drops = statements
+                .Where(l => l.StartsWith("DROP FUNCTION", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            Assert.Single(drops);
+            Assert.Equal("DROP FUNCTION IF EXISTS public.approve_request(uuid, int);", drops[0]);
+
+            // удаление/очистка таблиц и политик запрещены полностью, включая комментарии
+            Assert.DoesNotContain(statements, l => l.StartsWith("DROP TABLE", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("DROP POLICY", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(statements, l => l.StartsWith("TRUNCATE", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(sql, "DROP TABLE");
+            Assert.DoesNotContain(sql, "DROP POLICY");
+            Assert.DoesNotContain(sql, "TRUNCATE");
+            // REVOKE допускается только на функции (EXECUTE ON FUNCTION)
+            Assert.DoesNotContain(statements, l => l.StartsWith("REVOKE ", StringComparison.OrdinalIgnoreCase)
+                                                   && !l.Contains("EXECUTE ON FUNCTION"));
+
+            // spend_login: сигнатура, SECURITY DEFINER, фиксированный search_path
+            Assert.Contains("CREATE OR REPLACE FUNCTION public.spend_login(", sql);
+            Assert.Contains("p_app_id int, p_username text, p_password text)", sql);
+            Assert.Contains("RETURNS TABLE (ok boolean, user_id int, message text)", sql);
+            Assert.Contains("LANGUAGE plpgsql SECURITY DEFINER", sql);
+            Assert.Contains("SET search_path = public, extensions, pg_temp", sql);
+
+            // пароль: bcrypt через crypt, открытый password — только фолбэк
+            Assert.Contains("crypt(coalesce(p_password,''), v_user.password_hash)", sql);
+
+            // атомарное списание: уменьшение только при logins_left > 0 и возврат остатка
+            Assert.Contains("logins_left = u.logins_left - 1", sql);
+            Assert.Contains("WHERE u.id = v_user.id AND u.logins_left > 0", sql);
+            Assert.Contains("RETURNING u.logins_left INTO v_left", sql);
+            Assert.Contains("IF v_left IS NULL THEN", sql);
+            Assert.Contains("'лимит входов исчерпан'", sql);
+
+            // права: PUBLIC отозван, EXECUTE выдан только роли anon (и только если она есть)
+            Assert.Contains(statements, l => l.Equals(
+                "REVOKE EXECUTE ON FUNCTION public.spend_login(int, text, text) FROM PUBLIC;",
+                StringComparison.OrdinalIgnoreCase));
+            var grants = statements
+                .Where(l => l.StartsWith("GRANT ", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            Assert.Single(grants);
+            Assert.Contains("GRANT EXECUTE ON FUNCTION public.spend_login(int, text, text) TO anon;", grants[0]);
+            Assert.DoesNotContain(grants, l => l.Contains("service_role") || l.Contains("TO PUBLIC"));
+            Assert.Contains("rolname='anon'", sql);
         }
     }
 

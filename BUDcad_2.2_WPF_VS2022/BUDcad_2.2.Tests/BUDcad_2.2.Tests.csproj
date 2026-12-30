@@ -158,6 +158,8 @@
     <Compile Include="BudcadApiTests.cs" /> <!-- v58.9.174 (ЗАДАЧА F/G): тесты API-слоя + сверка руководства -->
     <Compile Include="PropsPlateAlignmentTests.cs" /> <!-- ПАКЕТ 68-И, блок 1: самотест рассинхрона подложка/поле в окне свойств -->
     <Compile Include="W75ActivationRpcTests.cs" /> <!-- ПАКЕТ 75-И, блок 3: юнит-тесты RPC-активации (без сети) + контракт-тесты Category=Live -->
+    <Compile Include="W77GrantTests.cs" /> <!-- ПАКЕТ 77-И, блок 2: тесты выдачи входов (verify_login/redeem_code/границы anon) -->
+    <Compile Include="SyncRowLabelsMeasurementsTests.cs" /> <!-- ПАКЕТ 79-И, блок 2: измерительные тесты центровки подписей (DisplaySettingsForm «Единицы», ArmatureEditorForm диалоги) -->
   </ItemGroup>
 
   <ItemGroup>

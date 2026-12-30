@@ -1,0 +1,18 @@
+=== TEMP-DIAG 81-И: Hx_PipeTemperaturesFollow ===
+PreferPR_before=False
+ComponentLibrary.Items.Count=52 iMeth=33
+fp_lib_first5=Метан:16.04 | Этан:30.07 | Пропан:44.1 | н-Бутан:58.12 | н-Пентан:72.15
+Ids: hot=1031 hx=1033 sink=1032 cIn=576 cOut=577
+t=1 hotOut.T=220 coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=220 eOut.TOut=20
+t=2 hotOut.T=не число coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=не число eOut.TOut=20
+t=3 hotOut.T=не число coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=не число eOut.TOut=20
+t=4 hotOut.T=не число coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=не число eOut.TOut=20
+t=5 hotOut.T=не число coldOut.T=не число pipe[cIn]=absent pipe[cOut]=220 eIn.TIn=200 eIn.TOut=220 eOut.TIn=не число eOut.TOut=20
+PreferPR_after=False
+HxThermalT keys=0 anyNaN=False 
+--- FAILURE dump: all r.Nodes with Role=Hx* ---
+Node objId=1033 role=HxHotIn T=220
+Node objId=1033 role=HxHotOut T=не число
+Node objId=1033 role=HxColdIn T=не число
+Node objId=1033 role=HxColdOut T=не число
+PreferPR_after_fail=False ComponentLibrary.Items.Count=52 iMeth=33

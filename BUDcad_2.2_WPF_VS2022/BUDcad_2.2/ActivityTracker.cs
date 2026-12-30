@@ -163,6 +163,8 @@ namespace TechScheme
             return sb.ToString();
         }
 
+        /// <summary>w76: id приложения по коду — через серверную функцию resolve_app.
+        /// Таблицу apps клиент больше НЕ читает (GET apps убран санкцией БЛОКА 2.1).</summary>
         private static async Task<int?> ResolveAppIdAsync()
         {
             try
@@ -171,12 +173,15 @@ namespace TechScheme
                 {
                     client.DefaultRequestHeaders.Add("apikey", SupabaseKey);
                     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SupabaseKey);
-                    var res = await client.GetAsync(SupabaseUrl + "apps?app_code=eq." + AppCode + "&select=id");
+                    string body = "{\"p_app_code\":\"" + AppCode + "\"}";
+                    using var req = new HttpRequestMessage(HttpMethod.Post, SupabaseUrl + "rpc/resolve_app")
+                    { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+                    var res = await client.SendAsync(req);
                     if (!res.IsSuccessStatusCode) return null;
                     var json = await res.Content.ReadAsStringAsync();
                     using var doc = System.Text.Json.JsonDocument.Parse(json);
-                    if (doc.RootElement.GetArrayLength() == 0) return null;
-                    return doc.RootElement[0].GetProperty("id").GetInt32();
+                    if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Number) return null;
+                    return doc.RootElement.GetInt32();
                 }
             }
             catch { return null; }
